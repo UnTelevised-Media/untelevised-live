@@ -1,0 +1,376 @@
+'use client'
+
+import { useState, useEffect, useCallback } from 'react'
+import { 
+  VideoDisplayMode, 
+  VideoModeConfig, 
+  PrimaryVideoConfig, 
+  StreamWallConfig,
+  LayoutTemplate 
+} from '@/types'
+
+interface UseVideoModeReturn {
+  currentMode: VideoModeConfig | null
+  isLoading: boolean
+  error: string | null
+  switchMode: (mode: VideoDisplayMode, config?: Partial<VideoModeConfig>) => Promise<void>
+  updatePrimaryVideo: (config: Partial<PrimaryVideoConfig>) => Promise<void>
+  updateStreamWall: (config: Partial<StreamWallConfig>) => Promise<void>
+  getAvailableLayouts: () => Promise<LayoutTemplate[]>
+  refreshConfig: () => Promise<void>
+}
+
+// Default layout templates
+const DEFAULT_LAYOUTS: LayoutTemplate[] = [
+  {
+    id: 'single',
+    name: 'Single Stream',
+    rows: 1,
+    cols: 1,
+    cells: [
+      {
+        id: 'cell-0-0',
+        x: 0,
+        y: 0,
+        width: 1,
+        height: 1,
+        overlayPosition: 'bottom-left',
+      },
+    ],
+  },
+  {
+    id: 'dual-horizontal',
+    name: '2x1 Grid',
+    rows: 1,
+    cols: 2,
+    cells: [
+      {
+        id: 'cell-0-0',
+        x: 0,
+        y: 0,
+        width: 1,
+        height: 1,
+        overlayPosition: 'bottom-left',
+      },
+      {
+        id: 'cell-1-0',
+        x: 1,
+        y: 0,
+        width: 1,
+        height: 1,
+        overlayPosition: 'bottom-left',
+      },
+    ],
+  },
+  {
+    id: 'quad',
+    name: '2x2 Grid',
+    rows: 2,
+    cols: 2,
+    cells: [
+      {
+        id: 'cell-0-0',
+        x: 0,
+        y: 0,
+        width: 1,
+        height: 1,
+        overlayPosition: 'bottom-left',
+      },
+      {
+        id: 'cell-1-0',
+        x: 1,
+        y: 0,
+        width: 1,
+        height: 1,
+        overlayPosition: 'bottom-left',
+      },
+      {
+        id: 'cell-0-1',
+        x: 0,
+        y: 1,
+        width: 1,
+        height: 1,
+        overlayPosition: 'bottom-left',
+      },
+      {
+        id: 'cell-1-1',
+        x: 1,
+        y: 1,
+        width: 1,
+        height: 1,
+        overlayPosition: 'bottom-left',
+      },
+    ],
+  },
+  {
+    id: 'nine-grid',
+    name: '3x3 Grid',
+    rows: 3,
+    cols: 3,
+    cells: Array.from({ length: 9 }, (_, i) => ({
+      id: `cell-${i % 3}-${Math.floor(i / 3)}`,
+      x: i % 3,
+      y: Math.floor(i / 3),
+      width: 1,
+      height: 1,
+      overlayPosition: 'bottom-left' as const,
+    })),
+  },
+]
+
+export function useVideoMode(): UseVideoModeReturn {
+  const [currentMode, setCurrentMode] = useState<VideoModeConfig | null>(null)
+  const [isLoading, setIsLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  // Load current video mode configuration
+  const loadCurrentMode = useCallback(async () => {
+    try {
+      setIsLoading(true)
+      setError(null)
+
+      const response = await fetch('/api/admin/video-mode')
+      if (!response.ok) {
+        throw new Error(`Failed to load video mode: ${response.statusText}`)
+      }
+
+      const data = await response.json()
+      setCurrentMode(data.mode || null)
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : 'Failed to load video mode'
+      setError(errorMessage)
+      console.error('Error loading video mode:', err)
+    } finally {
+      setIsLoading(false)
+    }
+  }, [])
+
+  // Switch video display mode
+  const switchMode = useCallback(async (
+    mode: VideoDisplayMode, 
+    config?: Partial<VideoModeConfig>
+  ) => {
+    try {
+      setError(null)
+
+      const payload = {
+        mode,
+        ...config,
+        lastUpdated: new Date().toISOString(),
+      }
+
+      const response = await fetch('/api/admin/video-mode', {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(payload),
+      })
+
+      if (!response.ok) {
+        throw new Error(`Failed to switch video mode: ${response.statusText}`)
+      }
+
+      const data = await response.json()
+      setCurrentMode(data.mode)
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : 'Failed to switch video mode'
+      setError(errorMessage)
+      throw err
+    }
+  }, [])
+
+  // Update primary video configuration
+  const updatePrimaryVideo = useCallback(async (config: Partial<PrimaryVideoConfig>) => {
+    try {
+      setError(null)
+
+      if (!currentMode || currentMode.mode !== 'primary') {
+        throw new Error('Current mode is not primary video')
+      }
+
+      const updatedConfig: VideoModeConfig = {
+        ...currentMode,
+        primaryVideo: {
+          ...currentMode.primaryVideo!,
+          ...config,
+        },
+        lastUpdated: new Date(),
+      }
+
+      const response = await fetch('/api/admin/video-mode/primary', {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(config),
+      })
+
+      if (!response.ok) {
+        throw new Error(`Failed to update primary video: ${response.statusText}`)
+      }
+
+      setCurrentMode(updatedConfig)
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : 'Failed to update primary video'
+      setError(errorMessage)
+      throw err
+    }
+  }, [currentMode])
+
+  // Update stream wall configuration
+  const updateStreamWall = useCallback(async (config: Partial<StreamWallConfig>) => {
+    try {
+      setError(null)
+
+      if (!currentMode || currentMode.mode !== 'stream-wall') {
+        throw new Error('Current mode is not stream wall')
+      }
+
+      const updatedConfig: VideoModeConfig = {
+        ...currentMode,
+        streamWall: {
+          ...currentMode.streamWall!,
+          ...config,
+        },
+        lastUpdated: new Date(),
+      }
+
+      const response = await fetch('/api/admin/video-mode/stream-wall', {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(config),
+      })
+
+      if (!response.ok) {
+        throw new Error(`Failed to update stream wall: ${response.statusText}`)
+      }
+
+      setCurrentMode(updatedConfig)
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : 'Failed to update stream wall'
+      setError(errorMessage)
+      throw err
+    }
+  }, [currentMode])
+
+  // Get available layout templates
+  const getAvailableLayouts = useCallback(async (): Promise<LayoutTemplate[]> => {
+    try {
+      const response = await fetch('/api/admin/layouts')
+      if (!response.ok) {
+        // Fallback to default layouts if API fails
+        console.warn('Failed to load layouts from API, using defaults')
+        return DEFAULT_LAYOUTS
+      }
+
+      const data = await response.json()
+      return data.layouts || DEFAULT_LAYOUTS
+    } catch (err) {
+      console.warn('Error loading layouts:', err)
+      return DEFAULT_LAYOUTS
+    }
+  }, [])
+
+  // Refresh configuration
+  const refreshConfig = useCallback(async () => {
+    await loadCurrentMode()
+  }, [loadCurrentMode])
+
+  // Load initial configuration
+  useEffect(() => {
+    loadCurrentMode()
+  }, [loadCurrentMode])
+
+  // Set up real-time updates via WebSocket or polling
+  useEffect(() => {
+    let pollInterval: NodeJS.Timeout
+
+    // For now, use polling. In production, you might want to use WebSocket
+    const startPolling = () => {
+      pollInterval = setInterval(() => {
+        if (!document.hidden) {
+          loadCurrentMode()
+        }
+      }, 30000) // Poll every 30 seconds
+    }
+
+    // Handle visibility change to pause/resume polling
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        clearInterval(pollInterval)
+      } else {
+        startPolling()
+      }
+    }
+
+    startPolling()
+    document.addEventListener('visibilitychange', handleVisibilityChange)
+
+    return () => {
+      clearInterval(pollInterval)
+      document.removeEventListener('visibilitychange', handleVisibilityChange)
+    }
+  }, [loadCurrentMode])
+
+  return {
+    currentMode,
+    isLoading,
+    error,
+    switchMode,
+    updatePrimaryVideo,
+    updateStreamWall,
+    getAvailableLayouts,
+    refreshConfig,
+  }
+}
+
+// Helper function to create default video mode config
+export function createDefaultVideoModeConfig(mode: VideoDisplayMode): VideoModeConfig {
+  const baseConfig: VideoModeConfig = {
+    mode,
+    lastUpdated: new Date(),
+  }
+
+  if (mode === 'primary') {
+    baseConfig.primaryVideo = {
+      streamUrl: process.env.NEXT_PUBLIC_DEFAULT_HLS_URL || '',
+      title: 'UnTelevised Live',
+      autoplay: true,
+      controls: true,
+      muted: false,
+    }
+  } else if (mode === 'stream-wall') {
+    baseConfig.streamWall = {
+      layoutTemplate: DEFAULT_LAYOUTS[1], // Default to 2x1 grid
+      selectedStreams: [],
+      showOverlays: true,
+      overlayConfig: {
+        showTitle: true,
+        showStreamerName: true,
+        showViewerCount: true,
+        showStatus: true,
+        position: 'bottom-left',
+        style: {
+          backgroundColor: 'rgba(0, 0, 0, 0.8)',
+          textColor: '#ffffff',
+          fontSize: 12,
+          padding: 8,
+          borderRadius: 4,
+          opacity: 0.9,
+        },
+      },
+      compositeSettings: {
+        outputResolution: '1920x1080',
+        outputBitrate: 6000,
+        outputFps: 30,
+        audioMixing: 'single',
+        transitionEffects: false,
+      },
+    }
+  }
+
+  return baseConfig
+}
