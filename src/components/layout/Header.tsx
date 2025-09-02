@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useUser } from "@/stores/user-store";
+import { useAuth } from "@/components/auth/SimpleAuthProvider";
 import { useChat } from "@/stores/chat-store";
+import { LoginButton } from "@/components/auth/LoginButton";
 import { cn } from "@/lib/utils";
 import {
   Menu,
@@ -17,7 +18,7 @@ import {
 } from "lucide-react";
 
 export function Header() {
-  const { state: userState, logout } = useUser();
+  const { user, isAuthenticated, logout } = useAuth();
   const { state: chatState } = useChat();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
@@ -89,7 +90,7 @@ export function Header() {
             </div>
 
             {/* User menu */}
-            {userState.isAuthenticated ? (
+            {isAuthenticated ? (
               <div className="relative">
                 <button
                   onClick={() => setShowUserMenu(!showUserMenu)}
@@ -97,11 +98,13 @@ export function Header() {
                 >
                   <div className="w-8 h-8 bg-primary-600 rounded-full flex items-center justify-center">
                     <span className="text-white text-sm font-medium">
-                      {userState.currentUser?.username?.charAt(0).toUpperCase()}
+                      {user?.username?.charAt(0).toUpperCase() ||
+                        user?.email?.charAt(0).toUpperCase() ||
+                        "U"}
                     </span>
                   </div>
                   <span className="text-white text-sm hidden sm:block">
-                    {userState.currentUser?.username}
+                    {user?.username || user?.displayName || "User"}
                   </span>
                 </button>
 
@@ -110,11 +113,13 @@ export function Header() {
                     <div className="absolute right-0 top-12 w-48 bg-dark-800 rounded-lg shadow-xl border border-dark-600 py-2 z-50">
                       <div className="px-4 py-2 border-b border-dark-600">
                         <p className="text-sm font-medium text-white">
-                          {userState.currentUser?.displayName ||
-                            userState.currentUser?.username}
+                          {user?.displayName ||
+                            user?.username ||
+                            user?.email ||
+                            "User"}
                         </p>
                         <p className="text-xs text-gray-400 capitalize">
-                          {userState.currentUser?.role}
+                          {user?.role || "user"}
                         </p>
                       </div>
 
@@ -151,20 +156,7 @@ export function Header() {
                 )}
               </div>
             ) : (
-              <div className="flex items-center space-x-2">
-                <Link
-                  href="/login"
-                  className="px-4 py-2 text-gray-300 hover:text-white transition-colors"
-                >
-                  Sign In
-                </Link>
-                <Link
-                  href="/register"
-                  className="px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-lg transition-colors"
-                >
-                  Sign Up
-                </Link>
-              </div>
+              <LoginButton />
             )}
 
             {/* Mobile menu button */}

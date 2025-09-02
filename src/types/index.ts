@@ -17,6 +17,12 @@ export type StreamType =
   | "twitch"
   | "youtube"
   | "facebook"
+  | "tiktok"
+  | "rumble"
+  | "instagram"
+  | "twitter"
+  | "threads"
+  | "embed"
   | "custom";
 
 export type StreamStatus = "live" | "offline" | "starting" | "error";

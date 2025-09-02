@@ -1,71 +1,89 @@
-'use client'
+"use client";
 
-import { useState, useCallback } from 'react'
-import { useStream } from '@/stores/stream-store'
-import { useUser } from '@/stores/user-store'
-import { StreamManager } from '@/lib/stream-utils'
-import { cn } from '@/lib/utils'
-import { 
-  Plus, 
-  Play, 
-  Pause, 
-  Square, 
-  Volume2, 
-  VolumeX, 
+import { useState, useCallback } from "react";
+import { useStream } from "@/stores/stream-store";
+import { useAuth } from "@/components/auth/SimpleAuthProvider";
+import { StreamManager } from "@/lib/stream-utils";
+import { cn } from "@/lib/utils";
+import {
+  Plus,
+  Play,
+  Pause,
+  Square,
+  Volume2,
+  VolumeX,
   Settings,
   Users,
   Eye,
-  Wifi
-} from 'lucide-react'
+  Wifi,
+} from "lucide-react";
 
 interface StreamControlsProps {
-  className?: string
+  className?: string;
 }
 
 export function StreamControls({ className }: StreamControlsProps) {
-  const { state: streamState, getAllStreams, setActiveStream } = useStream()
-  const { state: userState, hasPermission } = useUser()
-  const [showAddStream, setShowAddStream] = useState(false)
-  const [globalMuted, setGlobalMuted] = useState(false)
-  const [globalVolume, setGlobalVolume] = useState(0.7)
+  const { state: streamState, getAllStreams, setActiveStream } = useStream();
+  const { user, isAuthenticated } = useAuth();
 
-  const streams = getAllStreams()
-  const liveStreams = streams.filter(s => s.status === 'live')
-  const totalViewers = streams.reduce((sum, s) => sum + (s.viewerCount || 0), 0)
+  const hasPermission = (permission: string) => {
+    if (!user) return false;
+    if (user.role === "admin") return true;
+    return user.permissions.includes(permission);
+  };
+  const [showAddStream, setShowAddStream] = useState(false);
+  const [globalMuted, setGlobalMuted] = useState(false);
+  const [globalVolume, setGlobalVolume] = useState(0.7);
 
-  const canManageStreams = hasPermission('stream.manage') || hasPermission('stream.create')
+  const streams = getAllStreams();
+  const liveStreams = streams.filter((s) => s.status === "live");
+  const totalViewers = streams.reduce(
+    (sum, s) => sum + (s.viewerCount || 0),
+    0
+  );
 
-  const handleAddStream = useCallback(async (url: string, title?: string) => {
-    try {
-      const streamManager = StreamManager.getInstance()
-      const stream = await streamManager.createStream({
-        url,
-        title,
-        type: 'hls', // Will be auto-detected
-        autoplay: true,
-        muted: globalMuted,
-      })
-      
-      // Stream will be automatically added to the store via the manager
-      setShowAddStream(false)
-    } catch (error) {
-      console.error('Failed to add stream:', error)
-    }
-  }, [globalMuted])
+  const canManageStreams =
+    hasPermission("stream.manage") || hasPermission("stream.create");
+
+  const handleAddStream = useCallback(
+    async (url: string, title?: string) => {
+      try {
+        const streamManager = StreamManager.getInstance();
+        const stream = await streamManager.createStream({
+          url,
+          title,
+          type: "hls", // Will be auto-detected
+          autoplay: true,
+          muted: globalMuted,
+        });
+
+        // Stream will be automatically added to the store via the manager
+        setShowAddStream(false);
+      } catch (error) {
+        console.error("Failed to add stream:", error);
+      }
+    },
+    [globalMuted]
+  );
 
   const handleGlobalMute = useCallback(() => {
-    setGlobalMuted(!globalMuted)
+    setGlobalMuted(!globalMuted);
     // In a real implementation, this would mute all active video players
-  }, [globalMuted])
+  }, [globalMuted]);
 
   const handleVolumeChange = useCallback((volume: number) => {
-    setGlobalVolume(volume)
-    setGlobalMuted(volume === 0)
+    setGlobalVolume(volume);
+    setGlobalMuted(volume === 0);
     // In a real implementation, this would update all active video players
-  }, [])
+  }, []);
 
   return (
-    <div className={cn('flex items-center justify-between p-4 bg-dark-800 rounded-lg', className)}>
+    <div
+      className={cn(
+        "flex items-center justify-between p-4 bg-dark-800 rounded-lg",
+        className
+      )}
+    >
       {/* Left side - Stream info */}
       <div className="flex items-center space-x-6">
         <div className="flex items-center space-x-2">
@@ -86,7 +104,10 @@ export function StreamControls({ className }: StreamControlsProps) {
           <div className="flex items-center space-x-1">
             <Eye className="w-4 h-4 text-purple-500" />
             <span className="text-sm text-gray-300">
-              {streams.filter(s => s.id === streamState.activeStreamId).length > 0 ? 'Watching' : 'Idle'}
+              {streams.filter((s) => s.id === streamState.activeStreamId)
+                .length > 0
+                ? "Watching"
+                : "Idle"}
             </span>
           </div>
         </div>
@@ -99,7 +120,7 @@ export function StreamControls({ className }: StreamControlsProps) {
           <button
             onClick={handleGlobalMute}
             className="p-2 rounded-lg bg-dark-700 hover:bg-dark-600 transition-colors"
-            title={globalMuted ? 'Unmute All' : 'Mute All'}
+            title={globalMuted ? "Unmute All" : "Mute All"}
           >
             {globalMuted ? (
               <VolumeX className="w-4 h-4 text-red-400" />
@@ -129,8 +150,11 @@ export function StreamControls({ className }: StreamControlsProps) {
             <div className="w-2 h-2 bg-gray-500 rounded-full" />
           )}
           <span className="text-xs text-gray-400">
-            {streamState.isLoading ? 'Loading...' : 
-             liveStreams.length > 0 ? 'Live' : 'Offline'}
+            {streamState.isLoading
+              ? "Loading..."
+              : liveStreams.length > 0
+                ? "Live"
+                : "Offline"}
           </span>
         </div>
       </div>
@@ -163,7 +187,7 @@ export function StreamControls({ className }: StreamControlsProps) {
         />
       )}
     </div>
-  )
+  );
 }
 
 // Add Stream Modal Component
@@ -171,41 +195,47 @@ function AddStreamModal({
   onAdd,
   onClose,
 }: {
-  onAdd: (url: string, title?: string) => void
-  onClose: () => void
+  onAdd: (url: string, title?: string) => void;
+  onClose: () => void;
 }) {
-  const [url, setUrl] = useState('')
-  const [title, setTitle] = useState('')
-  const [isValidUrl, setIsValidUrl] = useState(false)
+  const [url, setUrl] = useState("");
+  const [title, setTitle] = useState("");
+  const [isValidUrl, setIsValidUrl] = useState(false);
 
   const handleUrlChange = (value: string) => {
-    setUrl(value)
+    setUrl(value);
     try {
-      new URL(value)
-      setIsValidUrl(true)
+      new URL(value);
+      setIsValidUrl(true);
     } catch {
-      setIsValidUrl(false)
+      setIsValidUrl(false);
     }
-  }
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
+    e.preventDefault();
     if (isValidUrl) {
-      onAdd(url, title || undefined)
+      onAdd(url, title || undefined);
     }
-  }
+  };
 
   const quickStreams = [
-    { name: 'Main HLS Stream', url: 'https://live.untelevised.live/hls.m3u8' },
-    { name: 'Secondary Stream', url: 'https://live2.untelevised.live/hls.m3u8' },
-    { name: 'Test Stream', url: 'https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8' },
-  ]
+    { name: "Main HLS Stream", url: "https://live.untelevised.live/hls.m3u8" },
+    {
+      name: "Secondary Stream",
+      url: "https://live2.untelevised.live/hls.m3u8",
+    },
+    {
+      name: "Test Stream",
+      url: "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8",
+    },
+  ];
 
   return (
     <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
       <div className="bg-dark-800 rounded-lg p-6 max-w-md w-full mx-4">
         <h2 className="text-lg font-medium text-white mb-4">Add New Stream</h2>
-        
+
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-sm font-medium text-gray-300 mb-2">
@@ -245,9 +275,9 @@ function AddStreamModal({
                   key={index}
                   type="button"
                   onClick={() => {
-                    setUrl(stream.url)
-                    setTitle(stream.name)
-                    setIsValidUrl(true)
+                    setUrl(stream.url);
+                    setTitle(stream.name);
+                    setIsValidUrl(true);
                   }}
                   className="w-full text-left p-2 bg-dark-700 hover:bg-dark-600 rounded text-sm text-gray-300 transition-colors"
                 >
@@ -276,5 +306,5 @@ function AddStreamModal({
         </form>
       </div>
     </div>
-  )
+  );
 }

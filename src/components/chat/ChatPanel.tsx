@@ -2,13 +2,14 @@
 
 import { useState, useRef, useEffect } from "react";
 import { useChat } from "@/stores/chat-store";
-import { useUser } from "@/stores/user-store";
+import { useAuth } from "@/components/auth/SimpleAuthProvider";
+import { LoginButton } from "@/components/auth/LoginButton";
 import { cn } from "@/lib/utils";
 import { Send, Users, Settings, Smile } from "lucide-react";
 
 export function ChatPanel() {
   const { state: chatState, addMessage, resetUnreadCount } = useChat();
-  const { state: userState } = useUser();
+  const { user, isGuest, isAuthenticated } = useAuth();
   const [message, setMessage] = useState("");
   const [isTyping, setIsTyping] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -27,22 +28,18 @@ export function ChatPanel() {
   const handleSendMessage = (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!message.trim() || !userState.currentUser) return;
+    if (!message.trim() || !user || !isAuthenticated) return;
 
     const newMessage = {
       id: `msg-${Date.now()}`,
-      userId: userState.currentUser.id,
-      username: userState.currentUser.username,
+      userId: user.id,
+      username: user.username || user.email?.split("@")[0] || "User",
       content: message.trim(),
       timestamp: new Date(),
       type: "message" as const,
       metadata: {
-        isModerator:
-          userState.currentUser.role === "moderator" ||
-          userState.currentUser.role === "admin",
-        isStreamer:
-          userState.currentUser.role === "streamer" ||
-          userState.currentUser.role === "admin",
+        isModerator: user.role === "moderator" || user.role === "admin",
+        isStreamer: user.role === "streamer" || user.role === "admin",
       },
     };
 
@@ -166,7 +163,14 @@ export function ChatPanel() {
 
       {/* Chat input */}
       <div className="border-t border-dark-700 p-4">
-        {userState.isAuthenticated ? (
+        {isGuest ? (
+          <div className="text-center py-4">
+            <p className="text-gray-400 text-sm mb-3">
+              Sign in to join the conversation
+            </p>
+            <LoginButton />
+          </div>
+        ) : (
           <form onSubmit={handleSendMessage} className="flex space-x-2">
             <div className="flex-1 relative">
               <input
@@ -195,15 +199,6 @@ export function ChatPanel() {
               <Send className="w-4 h-4" />
             </button>
           </form>
-        ) : (
-          <div className="text-center py-4">
-            <p className="text-gray-400 text-sm mb-3">
-              Sign in to join the conversation
-            </p>
-            <button className="px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-lg transition-colors">
-              Sign In
-            </button>
-          </div>
         )}
 
         {/* Connection status */}

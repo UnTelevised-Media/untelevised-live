@@ -1,44 +1,49 @@
-'use client'
+"use client";
 
-import { useState, useEffect } from 'react'
-import { VideoModeControls } from '@/components/admin/VideoModeControls'
-import { VideoDisplayManager } from '@/components/video/VideoDisplayManager'
-import { useVideoMode } from '@/hooks/useVideoMode'
-import { VideoDisplayMode, VideoModeConfig } from '@/types'
-import { cn } from '@/lib/utils'
-import { 
-  Monitor, 
-  Grid3X3, 
-  Eye, 
-  Settings, 
+import { useState, useEffect } from "react";
+import { VideoModeControls } from "@/components/admin/VideoModeControls";
+import { VideoDisplayManager } from "@/components/video/VideoDisplayManager";
+import { useVideoMode } from "@/hooks/useVideoMode";
+import { VideoDisplayMode, VideoModeConfig } from "@/types";
+import { cn } from "@/lib/utils";
+import {
+  Monitor,
+  Grid3X3,
+  Eye,
+  Settings,
   RefreshCw,
   AlertTriangle,
   CheckCircle,
   Clock,
   Users,
-  Activity
-} from 'lucide-react'
+  Activity,
+} from "lucide-react";
 
 export default function AdminVideoPage() {
-  const { currentMode, isLoading, error, refreshConfig } = useVideoMode()
-  const [previewMode, setPreviewMode] = useState<'live' | 'preview'>('preview')
-  const [lastUpdate, setLastUpdate] = useState<Date | null>(null)
+  const { currentMode, isLoading, error, refreshConfig } = useVideoMode();
+  const [previewMode, setPreviewMode] = useState<"live" | "preview">("preview");
+  const [lastUpdate, setLastUpdate] = useState<Date | null>(null);
 
   useEffect(() => {
     if (currentMode?.lastUpdated) {
-      setLastUpdate(currentMode.lastUpdated)
+      // Ensure lastUpdated is converted to Date object
+      const date =
+        currentMode.lastUpdated instanceof Date
+          ? currentMode.lastUpdated
+          : new Date(currentMode.lastUpdated);
+      setLastUpdate(date);
     }
-  }, [currentMode])
+  }, [currentMode]);
 
   const handleModeChange = (mode: VideoDisplayMode) => {
-    console.log('Video mode changed to:', mode)
-    setLastUpdate(new Date())
-  }
+    console.log("Video mode changed to:", mode);
+    setLastUpdate(new Date());
+  };
 
   const handleConfigUpdate = (config: VideoModeConfig) => {
-    console.log('Video configuration updated:', config)
-    setLastUpdate(new Date())
-  }
+    console.log("Video configuration updated:", config);
+    setLastUpdate(new Date());
+  };
 
   if (isLoading) {
     return (
@@ -46,12 +51,16 @@ export default function AdminVideoPage() {
         <div className="flex items-center justify-center min-h-[400px]">
           <div className="text-center">
             <RefreshCw className="w-12 h-12 mx-auto mb-4 animate-spin text-primary-500" />
-            <h2 className="text-xl font-semibold text-white mb-2">Loading Video Configuration</h2>
-            <p className="text-gray-400">Please wait while we load the current settings...</p>
+            <h2 className="text-xl font-semibold text-white mb-2">
+              Loading Video Configuration
+            </h2>
+            <p className="text-gray-400">
+              Please wait while we load the current settings...
+            </p>
           </div>
         </div>
       </div>
-    )
+    );
   }
 
   return (
@@ -60,12 +69,14 @@ export default function AdminVideoPage() {
       <div className="mb-8">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold text-white mb-2">Video Management</h1>
+            <h1 className="text-3xl font-bold text-white mb-2">
+              Video Management
+            </h1>
             <p className="text-gray-400">
               Configure video display modes, layouts, and streaming settings
             </p>
           </div>
-          
+
           <div className="flex items-center space-x-4">
             {/* Status Indicator */}
             <div className="flex items-center space-x-2">
@@ -103,32 +114,40 @@ export default function AdminVideoPage() {
           <div className="mt-6 grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="bg-dark-800 rounded-lg p-4">
               <div className="flex items-center space-x-2 mb-2">
-                {currentMode.mode === 'primary' ? (
+                {currentMode.mode === "primary" ? (
                   <Monitor className="w-5 h-5 text-primary-500" />
                 ) : (
                   <Grid3X3 className="w-5 h-5 text-primary-500" />
                 )}
-                <span className="text-sm font-medium text-gray-300">Current Mode</span>
+                <span className="text-sm font-medium text-gray-300">
+                  Current Mode
+                </span>
               </div>
               <p className="text-lg font-semibold text-white capitalize">
-                {currentMode.mode === 'primary' ? 'Primary Video' : 'Stream Wall'}
+                {currentMode.mode === "primary"
+                  ? "Primary Video"
+                  : "Stream Wall"}
               </p>
             </div>
 
             <div className="bg-dark-800 rounded-lg p-4">
               <div className="flex items-center space-x-2 mb-2">
                 <Clock className="w-5 h-5 text-gray-400" />
-                <span className="text-sm font-medium text-gray-300">Last Updated</span>
+                <span className="text-sm font-medium text-gray-300">
+                  Last Updated
+                </span>
               </div>
               <p className="text-lg font-semibold text-white">
-                {lastUpdate ? lastUpdate.toLocaleTimeString() : 'Never'}
+                {lastUpdate ? lastUpdate.toLocaleTimeString() : "Never"}
               </p>
             </div>
 
             <div className="bg-dark-800 rounded-lg p-4">
               <div className="flex items-center space-x-2 mb-2">
                 <Activity className="w-5 h-5 text-gray-400" />
-                <span className="text-sm font-medium text-gray-300">Status</span>
+                <span className="text-sm font-medium text-gray-300">
+                  Status
+                </span>
               </div>
               <p className="text-lg font-semibold text-green-400">
                 Operational
@@ -153,26 +172,26 @@ export default function AdminVideoPage() {
           <div className="bg-dark-800 rounded-lg p-6">
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-lg font-semibold text-white">Live Preview</h3>
-              
+
               <div className="flex items-center space-x-2">
                 <button
-                  onClick={() => setPreviewMode('preview')}
+                  onClick={() => setPreviewMode("preview")}
                   className={cn(
-                    'px-3 py-1 rounded text-sm transition-colors',
-                    previewMode === 'preview'
-                      ? 'bg-primary-600 text-white'
-                      : 'bg-dark-700 text-gray-300 hover:bg-dark-600'
+                    "px-3 py-1 rounded text-sm transition-colors",
+                    previewMode === "preview"
+                      ? "bg-primary-600 text-white"
+                      : "bg-dark-700 text-gray-300 hover:bg-dark-600"
                   )}
                 >
                   Preview
                 </button>
                 <button
-                  onClick={() => setPreviewMode('live')}
+                  onClick={() => setPreviewMode("live")}
                   className={cn(
-                    'px-3 py-1 rounded text-sm transition-colors',
-                    previewMode === 'live'
-                      ? 'bg-primary-600 text-white'
-                      : 'bg-dark-700 text-gray-300 hover:bg-dark-600'
+                    "px-3 py-1 rounded text-sm transition-colors",
+                    previewMode === "live"
+                      ? "bg-primary-600 text-white"
+                      : "bg-dark-700 text-gray-300 hover:bg-dark-600"
                   )}
                 >
                   Live
@@ -192,7 +211,9 @@ export default function AdminVideoPage() {
                   <div className="text-center">
                     <Eye className="w-12 h-12 mx-auto mb-2" />
                     <p className="text-sm">No preview available</p>
-                    <p className="text-xs opacity-70">Configure a video mode first</p>
+                    <p className="text-xs opacity-70">
+                      Configure a video mode first
+                    </p>
                   </div>
                 </div>
               )}
@@ -204,83 +225,105 @@ export default function AdminVideoPage() {
                 <div className="flex justify-between text-sm">
                   <span className="text-gray-400">Mode:</span>
                   <span className="text-white capitalize">
-                    {currentMode.mode === 'primary' ? 'Primary Video' : 'Stream Wall'}
+                    {currentMode.mode === "primary"
+                      ? "Primary Video"
+                      : "Stream Wall"}
                   </span>
                 </div>
-                
-                {currentMode.mode === 'primary' && currentMode.primaryVideo && (
+
+                {currentMode.mode === "primary" && currentMode.primaryVideo && (
                   <>
                     <div className="flex justify-between text-sm">
                       <span className="text-gray-400">Stream URL:</span>
                       <span className="text-white text-right truncate max-w-32">
-                        {currentMode.primaryVideo.streamUrl || 'Not set'}
+                        {currentMode.primaryVideo.streamUrl || "Not set"}
                       </span>
                     </div>
                     <div className="flex justify-between text-sm">
                       <span className="text-gray-400">Autoplay:</span>
                       <span className="text-white">
-                        {currentMode.primaryVideo.autoplay ? 'Enabled' : 'Disabled'}
+                        {currentMode.primaryVideo.autoplay
+                          ? "Enabled"
+                          : "Disabled"}
                       </span>
                     </div>
                   </>
                 )}
-                
-                {currentMode.mode === 'stream-wall' && currentMode.streamWall && (
-                  <>
-                    <div className="flex justify-between text-sm">
-                      <span className="text-gray-400">Layout:</span>
-                      <span className="text-white">
-                        {currentMode.streamWall.layoutTemplate.name}
-                      </span>
-                    </div>
-                    <div className="flex justify-between text-sm">
-                      <span className="text-gray-400">Streams:</span>
-                      <span className="text-white">
-                        {currentMode.streamWall.selectedStreams.length} selected
-                      </span>
-                    </div>
-                    <div className="flex justify-between text-sm">
-                      <span className="text-gray-400">Overlays:</span>
-                      <span className="text-white">
-                        {currentMode.streamWall.showOverlays ? 'Enabled' : 'Disabled'}
-                      </span>
-                    </div>
-                  </>
-                )}
+
+                {currentMode.mode === "stream-wall" &&
+                  currentMode.streamWall && (
+                    <>
+                      <div className="flex justify-between text-sm">
+                        <span className="text-gray-400">Layout:</span>
+                        <span className="text-white">
+                          {currentMode.streamWall.layoutTemplate.name}
+                        </span>
+                      </div>
+                      <div className="flex justify-between text-sm">
+                        <span className="text-gray-400">Streams:</span>
+                        <span className="text-white">
+                          {currentMode.streamWall.selectedStreams.length}{" "}
+                          selected
+                        </span>
+                      </div>
+                      <div className="flex justify-between text-sm">
+                        <span className="text-gray-400">Overlays:</span>
+                        <span className="text-white">
+                          {currentMode.streamWall.showOverlays
+                            ? "Enabled"
+                            : "Disabled"}
+                        </span>
+                      </div>
+                    </>
+                  )}
               </div>
             )}
           </div>
 
           {/* Quick Actions */}
           <div className="mt-6 bg-dark-800 rounded-lg p-6">
-            <h4 className="text-lg font-semibold text-white mb-4">Quick Actions</h4>
+            <h4 className="text-lg font-semibold text-white mb-4">
+              Quick Actions
+            </h4>
             <div className="space-y-3">
               <button className="w-full p-3 bg-dark-700 hover:bg-dark-600 rounded-lg text-left transition-colors">
                 <div className="flex items-center space-x-3">
                   <RefreshCw className="w-5 h-5 text-primary-500" />
                   <div>
-                    <p className="text-sm font-medium text-white">Restart Composition Engine</p>
-                    <p className="text-xs text-gray-400">Restart the video composition service</p>
+                    <p className="text-sm font-medium text-white">
+                      Restart Composition Engine
+                    </p>
+                    <p className="text-xs text-gray-400">
+                      Restart the video composition service
+                    </p>
                   </div>
                 </div>
               </button>
-              
+
               <button className="w-full p-3 bg-dark-700 hover:bg-dark-600 rounded-lg text-left transition-colors">
                 <div className="flex items-center space-x-3">
                   <Settings className="w-5 h-5 text-primary-500" />
                   <div>
-                    <p className="text-sm font-medium text-white">Export Configuration</p>
-                    <p className="text-xs text-gray-400">Download current settings as backup</p>
+                    <p className="text-sm font-medium text-white">
+                      Export Configuration
+                    </p>
+                    <p className="text-xs text-gray-400">
+                      Download current settings as backup
+                    </p>
                   </div>
                 </div>
               </button>
-              
+
               <button className="w-full p-3 bg-dark-700 hover:bg-dark-600 rounded-lg text-left transition-colors">
                 <div className="flex items-center space-x-3">
                   <Activity className="w-5 h-5 text-primary-500" />
                   <div>
-                    <p className="text-sm font-medium text-white">View System Status</p>
-                    <p className="text-xs text-gray-400">Check server performance and health</p>
+                    <p className="text-sm font-medium text-white">
+                      View System Status
+                    </p>
+                    <p className="text-xs text-gray-400">
+                      Check server performance and health
+                    </p>
                   </div>
                 </div>
               </button>
@@ -289,5 +332,5 @@ export default function AdminVideoPage() {
         </div>
       </div>
     </div>
-  )
+  );
 }

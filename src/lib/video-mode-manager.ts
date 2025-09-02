@@ -221,8 +221,13 @@ class VideoModeManager implements IVideoModeManager {
     }
   }
 
-  // Save configuration to storage
+  // Save configuration to storage (browser only)
   private saveToStorage(): void {
+    // Only run in browser environment
+    if (typeof window === "undefined") {
+      return;
+    }
+
     try {
       if (this.currentMode) {
         localStorage.setItem(
@@ -344,6 +349,11 @@ class VideoModeManager implements IVideoModeManager {
       this.initializeDefaults();
     }
     return this.currentMode!;
+  }
+
+  // Server-safe method to get current mode without localStorage
+  getCurrentModeServerSafe(): VideoModeConfig | null {
+    return this.currentMode;
   }
 
   async switchMode(

@@ -1,24 +1,24 @@
-'use client'
+"use client";
 
-import { useState, useEffect, useCallback } from 'react'
-import { Stream, StreamQuality } from '@/types'
-import { VideoPlayer } from './VideoPlayer'
-import { EmbedPlayer } from './EmbedPlayer'
-import { StreamAnalytics, checkStreamHealth } from '@/lib/stream-utils'
-import { cn } from '@/lib/utils'
-import { AlertTriangle, Wifi, WifiOff } from 'lucide-react'
+import { useState, useEffect, useCallback } from "react";
+import { Stream, StreamQuality } from "@/types";
+import { VideoPlayer } from "./VideoPlayer";
+import { EmbedPlayer } from "./EmbedPlayer";
+import { StreamAnalytics, checkStreamHealth } from "@/lib/stream-utils";
+import { cn } from "@/lib/utils";
+import { AlertTriangle, Wifi, WifiOff } from "lucide-react";
 
 interface StreamPlayerProps {
-  stream: Stream
-  className?: string
-  autoplay?: boolean
-  muted?: boolean
-  controls?: boolean
-  showHealthIndicator?: boolean
-  onStreamStart?: (streamId: string) => void
-  onStreamEnd?: (streamId: string) => void
-  onError?: (streamId: string, error: string) => void
-  onQualityChange?: (streamId: string, quality: StreamQuality) => void
+  stream: Stream;
+  className?: string;
+  autoplay?: boolean;
+  muted?: boolean;
+  controls?: boolean;
+  showHealthIndicator?: boolean;
+  onStreamStart?: (streamId: string) => void;
+  onStreamEnd?: (streamId: string) => void;
+  onError?: (streamId: string, error: string) => void;
+  onQualityChange?: (streamId: string, quality: StreamQuality) => void;
 }
 
 export function StreamPlayer({
@@ -33,72 +33,78 @@ export function StreamPlayer({
   onError,
   onQualityChange,
 }: StreamPlayerProps) {
-  const [isHealthy, setIsHealthy] = useState(true)
-  const [latency, setLatency] = useState<number | null>(null)
-  const [healthError, setHealthError] = useState<string | null>(null)
-  const [analytics] = useState(() => new StreamAnalytics())
+  const [isHealthy, setIsHealthy] = useState(true);
+  const [latency, setLatency] = useState<number | null>(null);
+  const [healthError, setHealthError] = useState<string | null>(null);
+  const [analytics] = useState(() => new StreamAnalytics());
 
   // Health check effect
   useEffect(() => {
-    if (!showHealthIndicator) return
+    if (!showHealthIndicator) return;
 
     const checkHealth = async () => {
       try {
-        const health = await checkStreamHealth(stream)
-        setIsHealthy(health.isHealthy)
-        setLatency(health.latency || null)
-        setHealthError(health.error || null)
+        const health = await checkStreamHealth(stream);
+        setIsHealthy(health.isHealthy);
+        setLatency(health.latency || null);
+        setHealthError(health.error || null);
 
         if (!health.isHealthy && health.error) {
-          analytics.trackError(stream.id, health.error)
+          analytics.trackError(stream.id, health.error);
         }
       } catch (error) {
-        setIsHealthy(false)
-        setHealthError('Health check failed')
+        setIsHealthy(false);
+        setHealthError("Health check failed");
       }
-    }
+    };
 
     // Initial health check
-    checkHealth()
+    checkHealth();
 
     // Periodic health checks for live streams
-    let interval: NodeJS.Timeout | null = null
-    if (stream.status === 'live') {
-      interval = setInterval(checkHealth, 30000) // Check every 30 seconds
+    let interval: NodeJS.Timeout | null = null;
+    if (stream.status === "live") {
+      interval = setInterval(checkHealth, 30000); // Check every 30 seconds
     }
 
     return () => {
-      if (interval) clearInterval(interval)
-    }
-  }, [stream.id, stream.status, stream.url, showHealthIndicator, analytics])
+      if (interval) clearInterval(interval);
+    };
+  }, [stream.id, stream.status, stream.url, showHealthIndicator, analytics]);
 
   const handlePlay = useCallback(() => {
     analytics.trackStreamStart(stream.id, {
       type: stream.type,
       title: stream.title,
       url: stream.url,
-    })
-    onStreamStart?.(stream.id)
-  }, [stream, analytics, onStreamStart])
+    });
+    onStreamStart?.(stream.id);
+  }, [stream, analytics, onStreamStart]);
 
   const handlePause = useCallback(() => {
-    onStreamEnd?.(stream.id)
-  }, [stream.id, onStreamEnd])
+    onStreamEnd?.(stream.id);
+  }, [stream.id, onStreamEnd]);
 
-  const handleError = useCallback((error: string) => {
-    analytics.trackError(stream.id, error)
-    onError?.(stream.id, error)
-  }, [stream.id, analytics, onError])
+  const handleError = useCallback(
+    (error: string) => {
+      analytics.trackError(stream.id, error);
+      onError?.(stream.id, error);
+    },
+    [stream.id, analytics, onError]
+  );
 
-  const handleQualityChange = useCallback((quality: StreamQuality) => {
-    analytics.trackQualityChange(stream.id, 'auto', quality.resolution)
-    onQualityChange?.(stream.id, quality)
-  }, [stream.id, analytics, onQualityChange])
+  const handleQualityChange = useCallback(
+    (quality: StreamQuality) => {
+      analytics.trackQualityChange(stream.id, "auto", quality.resolution);
+      onQualityChange?.(stream.id, quality);
+    },
+    [stream.id, analytics, onQualityChange]
+  );
 
   const renderPlayer = () => {
     switch (stream.type) {
-      case 'hls':
-      case 'dash':
+      case "hls":
+      case "dash":
         return (
           <VideoPlayer
             stream={stream}
@@ -111,12 +117,17 @@ export function StreamPlayer({
             onQualityChange={handleQualityChange}
             className="w-full h-full"
           />
-        )
+        );
 
-      case 'twitch':
-      case 'youtube':
-      case 'facebook':
-      case 'embed':
+      case "twitch":
+      case "youtube":
+      case "facebook":
+      case "tiktok":
+      case "rumble":
+      case "instagram":
+      case "twitter":
+      case "threads":
+      case "embed":
         return (
           <EmbedPlayer
             stream={stream}
@@ -126,7 +137,7 @@ export function StreamPlayer({
             onError={handleError}
             className="w-full h-full"
           />
-        )
+        );
 
       default:
         return (
@@ -136,12 +147,12 @@ export function StreamPlayer({
               <p>Unsupported stream type: {stream.type}</p>
             </div>
           </div>
-        )
+        );
     }
-  }
+  };
 
   return (
-    <div className={cn('relative group', className)}>
+    <div className={cn("relative group", className)}>
       {/* Main player */}
       <div className="aspect-video bg-black rounded-lg overflow-hidden">
         {renderPlayer()}
@@ -150,18 +161,20 @@ export function StreamPlayer({
       {/* Health indicator */}
       {showHealthIndicator && (
         <div className="absolute top-2 left-2 flex items-center space-x-2">
-          <div className={cn(
-            'flex items-center space-x-1 px-2 py-1 rounded-full text-xs font-medium',
-            isHealthy 
-              ? 'bg-green-600/80 text-white' 
-              : 'bg-red-600/80 text-white'
-          )}>
+          <div
+            className={cn(
+              "flex items-center space-x-1 px-2 py-1 rounded-full text-xs font-medium",
+              isHealthy
+                ? "bg-green-600/80 text-white"
+                : "bg-red-600/80 text-white"
+            )}
+          >
             {isHealthy ? (
               <Wifi className="w-3 h-3" />
             ) : (
               <WifiOff className="w-3 h-3" />
             )}
-            <span>{isHealthy ? 'Connected' : 'Disconnected'}</span>
+            <span>{isHealthy ? "Connected" : "Disconnected"}</span>
           </div>
 
           {latency !== null && isHealthy && (
@@ -199,31 +212,27 @@ export function StreamPlayer({
         </div>
       </div>
     </div>
-  )
+  );
 }
 
 // Specialized components for different use cases
-export function LiveStreamPlayer(props: Omit<StreamPlayerProps, 'stream'> & { stream: Stream }) {
-  return (
-    <StreamPlayer
-      {...props}
-      autoplay={true}
-      showHealthIndicator={true}
-    />
-  )
+export function LiveStreamPlayer(
+  props: Omit<StreamPlayerProps, "stream"> & { stream: Stream }
+) {
+  return <StreamPlayer {...props} autoplay={true} showHealthIndicator={true} />;
 }
 
-export function VODPlayer(props: Omit<StreamPlayerProps, 'stream'> & { stream: Stream }) {
+export function VODPlayer(
+  props: Omit<StreamPlayerProps, "stream"> & { stream: Stream }
+) {
   return (
-    <StreamPlayer
-      {...props}
-      autoplay={false}
-      showHealthIndicator={false}
-    />
-  )
+    <StreamPlayer {...props} autoplay={false} showHealthIndicator={false} />
+  );
 }
 
-export function PreviewPlayer(props: Omit<StreamPlayerProps, 'stream'> & { stream: Stream }) {
+export function PreviewPlayer(
+  props: Omit<StreamPlayerProps, "stream"> & { stream: Stream }
+) {
   return (
     <StreamPlayer
       {...props}
@@ -232,5 +241,5 @@ export function PreviewPlayer(props: Omit<StreamPlayerProps, 'stream'> & { strea
       controls={false}
       showHealthIndicator={false}
     />
-  )
+  );
 }

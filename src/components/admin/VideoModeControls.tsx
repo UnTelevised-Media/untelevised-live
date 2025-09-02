@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import {
   VideoDisplayMode,
   VideoModeConfig,
@@ -69,6 +69,14 @@ export function VideoModeControls({
   const [localConfig, setLocalConfig] = useState<VideoModeConfig | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
+  // Use ref to avoid dependency issues
+  const localConfigRef = useRef<VideoModeConfig | null>(null);
+
+  // Update ref when localConfig changes
+  useEffect(() => {
+    localConfigRef.current = localConfig;
+  }, [localConfig]);
+
   // Load available layouts
   useEffect(() => {
     const loadLayouts = async () => {
@@ -135,32 +143,34 @@ export function VideoModeControls({
 
   const handlePrimaryVideoChange = useCallback(
     (updates: Partial<PrimaryVideoConfig>) => {
-      if (!localConfig || localConfig.mode !== "primary") return;
+      const current = localConfigRef.current;
+      if (!current || current.mode !== "primary") return;
 
       setLocalConfig({
-        ...localConfig,
+        ...current,
         primaryVideo: {
-          ...localConfig.primaryVideo!,
+          ...current.primaryVideo!,
           ...updates,
         },
       });
     },
-    [localConfig]
+    []
   );
 
   const handleStreamWallChange = useCallback(
     (updates: Partial<StreamWallConfig>) => {
-      if (!localConfig || localConfig.mode !== "stream-wall") return;
+      const current = localConfigRef.current;
+      if (!current || current.mode !== "stream-wall") return;
 
       setLocalConfig({
-        ...localConfig,
+        ...current,
         streamWall: {
-          ...localConfig.streamWall!,
+          ...current.streamWall!,
           ...updates,
         },
       });
     },
-    [localConfig]
+    []
   );
 
   const handleLayoutSelect = useCallback(

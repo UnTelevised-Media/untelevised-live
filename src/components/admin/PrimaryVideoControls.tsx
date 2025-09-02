@@ -1,11 +1,11 @@
-'use client'
+"use client";
 
-import { useState, useCallback } from 'react'
-import { PrimaryVideoConfig } from '@/types'
-import { cn } from '@/lib/utils'
-import { 
-  Monitor, 
-  Play, 
+import { useState, useCallback } from "react";
+import { PrimaryVideoConfig } from "@/types";
+import { cn } from "@/lib/utils";
+import {
+  Monitor,
+  Play,
   Pause,
   Volume2,
   VolumeX,
@@ -15,14 +15,14 @@ import {
   EyeOff,
   RotateCcw,
   Check,
-  AlertTriangle
-} from 'lucide-react'
+  AlertTriangle,
+} from "lucide-react";
 
 interface PrimaryVideoControlsProps {
-  config: PrimaryVideoConfig
-  isEditing: boolean
-  onChange: (updates: Partial<PrimaryVideoConfig>) => void
-  className?: string
+  config: PrimaryVideoConfig;
+  isEditing: boolean;
+  onChange: (updates: Partial<PrimaryVideoConfig>) => void;
+  className?: string;
 }
 
 export function PrimaryVideoControls({
@@ -31,90 +31,99 @@ export function PrimaryVideoControls({
   onChange,
   className,
 }: PrimaryVideoControlsProps) {
-  const [streamUrlInput, setStreamUrlInput] = useState(config.streamUrl)
-  const [titleInput, setTitleInput] = useState(config.title || '')
-  const [isValidating, setIsValidating] = useState(false)
-  const [validationError, setValidationError] = useState<string | null>(null)
+  const [streamUrlInput, setStreamUrlInput] = useState(config.streamUrl);
+  const [titleInput, setTitleInput] = useState(config.title || "");
+  const [isValidating, setIsValidating] = useState(false);
+  const [validationError, setValidationError] = useState<string | null>(null);
 
-  const handleStreamUrlChange = useCallback((url: string) => {
-    setStreamUrlInput(url)
-    setValidationError(null)
-    
-    if (isEditing) {
-      onChange({ streamUrl: url })
-    }
-  }, [isEditing, onChange])
+  const handleStreamUrlChange = useCallback(
+    (url: string) => {
+      setStreamUrlInput(url);
+      setValidationError(null);
 
-  const handleTitleChange = useCallback((title: string) => {
-    setTitleInput(title)
-    
-    if (isEditing) {
-      onChange({ title })
-    }
-  }, [isEditing, onChange])
+      if (isEditing) {
+        onChange({ streamUrl: url });
+      }
+    },
+    [isEditing, onChange]
+  );
+
+  const handleTitleChange = useCallback(
+    (title: string) => {
+      setTitleInput(title);
+
+      if (isEditing) {
+        onChange({ title });
+      }
+    },
+    [isEditing, onChange]
+  );
 
   const validateStreamUrl = useCallback(async () => {
     if (!streamUrlInput.trim()) {
-      setValidationError('Stream URL is required')
-      return false
+      setValidationError("Stream URL is required");
+      return false;
     }
 
     try {
-      setIsValidating(true)
-      setValidationError(null)
+      setIsValidating(true);
+      setValidationError(null);
 
       // Basic URL validation
-      const url = new URL(streamUrlInput)
-      if (!['http:', 'https:', 'rtmp:', 'rtmps:'].includes(url.protocol)) {
-        throw new Error('Invalid protocol. Use HTTP, HTTPS, RTMP, or RTMPS')
+      const url = new URL(streamUrlInput);
+      if (!["http:", "https:", "rtmp:", "rtmps:"].includes(url.protocol)) {
+        throw new Error("Invalid protocol. Use HTTP, HTTPS, RTMP, or RTMPS");
       }
 
       // Check if it's a valid streaming format
-      const isHLS = streamUrlInput.includes('.m3u8')
-      const isDASH = streamUrlInput.includes('.mpd')
-      const isRTMP = streamUrlInput.startsWith('rtmp')
-      
+      const isHLS = streamUrlInput.includes(".m3u8");
+      const isDASH = streamUrlInput.includes(".mpd");
+      const isRTMP = streamUrlInput.startsWith("rtmp");
+
       if (!isHLS && !isDASH && !isRTMP) {
-        console.warn('URL may not be a valid streaming format')
+        console.warn("URL may not be a valid streaming format");
       }
 
-      return true
+      return true;
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Invalid stream URL'
-      setValidationError(message)
-      return false
+      const message =
+        error instanceof Error ? error.message : "Invalid stream URL";
+      setValidationError(message);
+      return false;
     } finally {
-      setIsValidating(false)
+      setIsValidating(false);
     }
-  }, [streamUrlInput])
+  }, [streamUrlInput]);
 
   const handleTestStream = useCallback(async () => {
-    const isValid = await validateStreamUrl()
+    const isValid = await validateStreamUrl();
     if (isValid) {
       // In a real implementation, this would test the stream connectivity
-      console.log('Testing stream:', streamUrlInput)
+      console.log("Testing stream:", streamUrlInput);
     }
-  }, [validateStreamUrl, streamUrlInput])
+  }, [validateStreamUrl, streamUrlInput]);
 
   const resetToDefaults = useCallback(() => {
     const defaults: PrimaryVideoConfig = {
-      streamUrl: process.env.NEXT_PUBLIC_DEFAULT_HLS_URL || '',
-      title: 'UnTelevised Live',
+      streamUrl: process.env.NEXT_PUBLIC_DEFAULT_HLS_URL || "",
+      title: "UnTelevised Live",
       autoplay: true,
       controls: true,
       muted: false,
-    }
-    
-    setStreamUrlInput(defaults.streamUrl)
-    setTitleInput(defaults.title || '')
-    onChange(defaults)
-  }, [onChange])
+    };
+
+    setStreamUrlInput(defaults.streamUrl);
+    setTitleInput(defaults.title || "");
+    onChange(defaults);
+  }, [onChange]);
 
   return (
-    <div className={cn('bg-dark-800 rounded-lg p-6', className)}>
+    <div className={cn("bg-dark-800 rounded-lg p-6", className)}>
       <div className="flex items-center mb-6">
         <Monitor className="w-6 h-6 text-primary-500 mr-3" />
-        <h3 className="text-lg font-semibold text-white">Primary Video Configuration</h3>
+        <h3 className="text-lg font-semibold text-white">
+          Primary Video Configuration
+        </h3>
       </div>
 
       <div className="space-y-6">
@@ -132,10 +141,10 @@ export function PrimaryVideoControls({
                 disabled={!isEditing}
                 placeholder="https://example.com/stream.m3u8"
                 className={cn(
-                  'w-full px-3 py-2 bg-dark-700 border rounded-lg text-white placeholder-gray-400',
-                  'focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent',
-                  'disabled:opacity-50 disabled:cursor-not-allowed',
-                  validationError ? 'border-red-500' : 'border-dark-600'
+                  "w-full px-3 py-2 bg-dark-700 border rounded-lg text-white placeholder-gray-400",
+                  "focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent",
+                  "disabled:opacity-50 disabled:cursor-not-allowed",
+                  validationError ? "border-red-500" : "border-dark-600"
                 )}
               />
               {validationError && (
@@ -145,7 +154,7 @@ export function PrimaryVideoControls({
                 </p>
               )}
             </div>
-            
+
             {isEditing && (
               <button
                 onClick={handleTestStream}
@@ -183,7 +192,9 @@ export function PrimaryVideoControls({
 
         {/* Playback Settings */}
         <div>
-          <h4 className="text-sm font-medium text-gray-300 mb-3">Playback Settings</h4>
+          <h4 className="text-sm font-medium text-gray-300 mb-3">
+            Playback Settings
+          </h4>
           <div className="space-y-3">
             {/* Autoplay */}
             <div className="flex items-center justify-between">
@@ -195,15 +206,15 @@ export function PrimaryVideoControls({
                 onClick={() => onChange({ autoplay: !config.autoplay })}
                 disabled={!isEditing}
                 className={cn(
-                  'relative inline-flex h-6 w-11 items-center rounded-full transition-colors',
-                  'disabled:opacity-50 disabled:cursor-not-allowed',
-                  config.autoplay ? 'bg-primary-600' : 'bg-dark-600'
+                  "relative inline-flex h-6 w-11 items-center rounded-full transition-colors",
+                  "disabled:opacity-50 disabled:cursor-not-allowed",
+                  config.autoplay ? "bg-primary-600" : "bg-dark-600"
                 )}
               >
                 <span
                   className={cn(
-                    'inline-block h-4 w-4 transform rounded-full bg-white transition-transform',
-                    config.autoplay ? 'translate-x-6' : 'translate-x-1'
+                    "inline-block h-4 w-4 transform rounded-full bg-white transition-transform",
+                    config.autoplay ? "translate-x-6" : "translate-x-1"
                   )}
                 />
               </button>
@@ -219,15 +230,15 @@ export function PrimaryVideoControls({
                 onClick={() => onChange({ controls: !config.controls })}
                 disabled={!isEditing}
                 className={cn(
-                  'relative inline-flex h-6 w-11 items-center rounded-full transition-colors',
-                  'disabled:opacity-50 disabled:cursor-not-allowed',
-                  config.controls ? 'bg-primary-600' : 'bg-dark-600'
+                  "relative inline-flex h-6 w-11 items-center rounded-full transition-colors",
+                  "disabled:opacity-50 disabled:cursor-not-allowed",
+                  config.controls ? "bg-primary-600" : "bg-dark-600"
                 )}
               >
                 <span
                   className={cn(
-                    'inline-block h-4 w-4 transform rounded-full bg-white transition-transform',
-                    config.controls ? 'translate-x-6' : 'translate-x-1'
+                    "inline-block h-4 w-4 transform rounded-full bg-white transition-transform",
+                    config.controls ? "translate-x-6" : "translate-x-1"
                   )}
                 />
               </button>
@@ -247,15 +258,15 @@ export function PrimaryVideoControls({
                 onClick={() => onChange({ muted: !config.muted })}
                 disabled={!isEditing}
                 className={cn(
-                  'relative inline-flex h-6 w-11 items-center rounded-full transition-colors',
-                  'disabled:opacity-50 disabled:cursor-not-allowed',
-                  config.muted ? 'bg-primary-600' : 'bg-dark-600'
+                  "relative inline-flex h-6 w-11 items-center rounded-full transition-colors",
+                  "disabled:opacity-50 disabled:cursor-not-allowed",
+                  config.muted ? "bg-primary-600" : "bg-dark-600"
                 )}
               >
                 <span
                   className={cn(
-                    'inline-block h-4 w-4 transform rounded-full bg-white transition-transform',
-                    config.muted ? 'translate-x-6' : 'translate-x-1'
+                    "inline-block h-4 w-4 transform rounded-full bg-white transition-transform",
+                    config.muted ? "translate-x-6" : "translate-x-1"
                   )}
                 />
               </button>
@@ -272,10 +283,9 @@ export function PrimaryVideoControls({
                 <Monitor className="w-12 h-12 mx-auto mb-2" />
                 <p className="text-sm">Stream preview would appear here</p>
                 <p className="text-xs opacity-70">
-                  {config.streamUrl.length > 50 
-                    ? `${config.streamUrl.substring(0, 50)}...` 
-                    : config.streamUrl
-                  }
+                  {config.streamUrl.length > 50
+                    ? `${config.streamUrl.substring(0, 50)}...`
+                    : config.streamUrl}
                 </p>
               </div>
             </div>
@@ -301,5 +311,5 @@ export function PrimaryVideoControls({
         )}
       </div>
     </div>
-  )
+  );
 }

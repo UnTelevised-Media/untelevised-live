@@ -1,0 +1,384 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { useAuth } from "@/components/auth/SimpleAuthProvider";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Badge } from "@/components/ui/badge";
+import {
+  CheckCircle,
+  XCircle,
+  Clock,
+  Users,
+  Video,
+  Grid3X3,
+  Plus,
+  Trash2,
+  Eye,
+} from "lucide-react";
+import { StreamSubmission, Stream } from "@/lib/db";
+import { useRouter } from "next/navigation";
+
+export default function AdminDashboard() {
+  const { user, isAuthenticated } = useAuth();
+  const router = useRouter();
+  const [pendingSubmissions, setPendingSubmissions] = useState<
+    StreamSubmission[]
+  >([]);
+  const [approvedStreams, setApprovedStreams] = useState<Stream[]>([]);
+  const [streamWallStreams, setStreamWallStreams] = useState<Stream[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      router.push("/");
+      return;
+    }
+
+    if (user && user.role !== "admin" && user.role !== "moderator") {
+      router.push("/");
+      return;
+    }
+
+    loadData();
+  }, [isAuthenticated, user, router]);
+
+  const loadData = async () => {
+    try {
+      setLoading(true);
+
+      // Load pending submissions
+      const pendingResponse = await fetch("/api/admin/streams?type=pending");
+      if (pendingResponse.ok) {
+        const pendingData = await pendingResponse.json();
+        setPendingSubmissions(pendingData.submissions || []);
+      }
+
+      // Load approved streams
+      const approvedResponse = await fetch("/api/admin/streams?type=approved");
+      if (approvedResponse.ok) {
+        const approvedData = await approvedResponse.json();
+        setApprovedStreams(approvedData.streams || []);
+      }
+
+      // Load stream wall streams
+      const wallResponse = await fetch("/api/admin/streams?type=stream-wall");
+      if (wallResponse.ok) {
+        const wallData = await wallResponse.json();
+        setStreamWallStreams(wallData.streams || []);
+      }
+    } catch (error) {
+      console.error("Error loading admin data:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleReviewSubmission = async (
+    submissionId: string,
+    action: "approve" | "reject",
+    rejectionReason?: string
+  ) => {
+    try {
+      const response = await fetch("/api/admin/streams?action=review", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          submissionId,
+          action,
+          rejectionReason,
+        }),
+      });
+
+      if (response.ok) {
+        await loadData(); // Refresh data
+      } else {
+        console.error("Failed to review submission");
+      }
+    } catch (error) {
+      console.error("Error reviewing submission:", error);
+    }
+  };
+
+  const handleStreamWallAction = async (
+    streamId: string,
+    action: "add" | "remove",
+    position?: number
+  ) => {
+    try {
+      const response = await fetch("/api/admin/streams?action=stream-wall", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          streamId,
+          action,
+          position,
+        }),
+      });
+
+      if (response.ok) {
+        await loadData(); // Refresh data
+      } else {
+        console.error("Failed to update stream wall");
+      }
+    } catch (error) {
+      console.error("Error updating stream wall:", error);
+    }
+  };
+
+  if (!isAuthenticated || !user) {
+    return <div>Loading...</div>;
+  }
+
+  if (user.role !== "admin" && user.role !== "moderator") {
+    return <div>Access denied</div>;
+  }
+
+  return (
+    <div className="container mx-auto p-6">
+      <div className="mb-6">
+        <h1 className="text-3xl font-bold">Admin Dashboard</h1>
+        <p className="text-muted-foreground">
+          Manage streams, users, and platform settings
+        </p>
+      </div>
+
+      <Tabs defaultValue="submissions" className="space-y-6">
+        <TabsList className="grid w-full grid-cols-4">
+          <TabsTrigger value="submissions">
+            <Clock className="w-4 h-4 mr-2" />
+            Pending Submissions
+          </TabsTrigger>
+          <TabsTrigger value="streams">
+            <Video className="w-4 h-4 mr-2" />
+            Approved Streams
+          </TabsTrigger>
+          <TabsTrigger value="stream-wall">
+            <Grid3X3 className="w-4 h-4 mr-2" />
+            Stream Wall
+          </TabsTrigger>
+          <TabsTrigger value="users">
+            <Users className="w-4 h-4 mr-2" />
+            Users
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="submissions" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Pending Stream Submissions</CardTitle>
+              <CardDescription>
+                Review and approve or reject user-submitted streams
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {loading ? (
+                <div>Loading submissions...</div>
+              ) : pendingSubmissions.length === 0 ? (
+                <div className="text-center py-8 text-muted-foreground">
+                  No pending submissions
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {pendingSubmissions.map((submission) => (
+                    <div key={submission.id} className="border rounded-lg p-4">
+                      <div className="flex justify-between items-start mb-3">
+                        <div>
+                          <h3 className="font-semibold">{submission.title}</h3>
+                          <p className="text-sm text-muted-foreground">
+                            {submission.description}
+                          </p>
+                          <p className="text-sm text-blue-600 mt-1">
+                            {submission.originalUrl}
+                          </p>
+                        </div>
+                        <Badge variant="outline">{submission.status}</Badge>
+                      </div>
+                      <div className="flex gap-2">
+                        <Button
+                          size="sm"
+                          onClick={() =>
+                            handleReviewSubmission(submission.id, "approve")
+                          }
+                          className="bg-green-600 hover:bg-green-700"
+                        >
+                          <CheckCircle className="w-4 h-4 mr-1" />
+                          Approve
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="destructive"
+                          onClick={() =>
+                            handleReviewSubmission(
+                              submission.id,
+                              "reject",
+                              "Does not meet guidelines"
+                            )
+                          }
+                        >
+                          <XCircle className="w-4 h-4 mr-1" />
+                          Reject
+                        </Button>
+                        <Button size="sm" variant="outline">
+                          <Eye className="w-4 h-4 mr-1" />
+                          Preview
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="streams" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Approved Streams</CardTitle>
+              <CardDescription>
+                Manage approved streams and add them to the stream wall
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {loading ? (
+                <div>Loading streams...</div>
+              ) : approvedStreams.length === 0 ? (
+                <div className="text-center py-8 text-muted-foreground">
+                  No approved streams
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {approvedStreams.map((stream) => (
+                    <div key={stream.id} className="border rounded-lg p-4">
+                      <div className="flex justify-between items-start mb-3">
+                        <div>
+                          <h3 className="font-semibold">{stream.title}</h3>
+                          <p className="text-sm text-muted-foreground">
+                            {stream.description}
+                          </p>
+                          <p className="text-sm text-blue-600 mt-1">
+                            {stream.url}
+                          </p>
+                          <div className="flex gap-2 mt-2">
+                            <Badge variant="outline">{stream.type}</Badge>
+                            <Badge variant="outline">{stream.status}</Badge>
+                            {stream.platform && (
+                              <Badge variant="outline">{stream.platform}</Badge>
+                            )}
+                          </div>
+                        </div>
+                        <div className="flex gap-2">
+                          {stream.isOnStreamWall ? (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() =>
+                                handleStreamWallAction(stream.id, "remove")
+                              }
+                            >
+                              <Trash2 className="w-4 h-4 mr-1" />
+                              Remove from Wall
+                            </Button>
+                          ) : (
+                            <Button
+                              size="sm"
+                              onClick={() =>
+                                handleStreamWallAction(stream.id, "add")
+                              }
+                            >
+                              <Plus className="w-4 h-4 mr-1" />
+                              Add to Wall
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="stream-wall" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Stream Wall Management</CardTitle>
+              <CardDescription>
+                Configure the streams displayed on the main stream wall
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {loading ? (
+                <div>Loading stream wall...</div>
+              ) : streamWallStreams.length === 0 ? (
+                <div className="text-center py-8 text-muted-foreground">
+                  No streams on the wall
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {streamWallStreams.map((stream, index) => (
+                    <div key={stream.id} className="border rounded-lg p-4">
+                      <div className="flex justify-between items-start mb-2">
+                        <h3 className="font-semibold text-sm">
+                          {stream.title}
+                        </h3>
+                        <Badge variant="secondary">#{index + 1}</Badge>
+                      </div>
+                      <p className="text-xs text-muted-foreground mb-3">
+                        {stream.description}
+                      </p>
+                      <div className="flex gap-1">
+                        <Badge variant="outline" className="text-xs">
+                          {stream.type}
+                        </Badge>
+                        <Badge variant="outline" className="text-xs">
+                          {stream.status}
+                        </Badge>
+                      </div>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="w-full mt-3"
+                        onClick={() =>
+                          handleStreamWallAction(stream.id, "remove")
+                        }
+                      >
+                        <Trash2 className="w-4 h-4 mr-1" />
+                        Remove
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="users" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>User Management</CardTitle>
+              <CardDescription>
+                Manage user roles and permissions
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="text-center py-8 text-muted-foreground">
+                User management features coming soon
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}

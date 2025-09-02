@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Inter, JetBrains_Mono, Oswald } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./providers";
-import { Header } from "@/components/layout/Header";
+import { LazyHeader } from "@/components/layout/LazyHeader";
 import { Footer } from "@/components/layout/Footer";
 
 const inter = Inter({
@@ -105,7 +105,7 @@ export default function RootLayout({
       <body className="min-h-screen bg-dark-950 text-white font-sans antialiased">
         <Providers>
           <div className="flex min-h-screen flex-col">
-            <Header />
+            <LazyHeader />
             <main className="flex-1">{children}</main>
             <Footer />
           </div>
