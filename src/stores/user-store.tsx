@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useReducer, ReactNode } from "react";
 import { User, UserPreferences } from "@/types";
+import { isSuccessResponse, isErrorResponse } from "@/lib/validation/utils";
 
 interface UserState {
   currentUser: User | null;
@@ -184,9 +185,9 @@ export function UserProvider({ children }: { children: ReactNode }) {
         body: JSON.stringify({ email, password }),
       });
 
-      const data = await response.json();
+      const data: unknown = await response.json();
 
-      if (data.success && data.user) {
+      if (isSuccessResponse(data) && data.user) {
         // Map the response to our User type
         const user: User = {
           id: data.user.id,
@@ -210,7 +211,11 @@ export function UserProvider({ children }: { children: ReactNode }) {
         setUser(user);
         return true;
       } else {
-        setError(data.message || "Login failed");
+        if (isErrorResponse(data)) {
+          setError(data.error || "Login failed");
+        } else {
+          setError("Login failed");
+        }
         return false;
       }
     } catch (error) {
@@ -251,8 +256,8 @@ export function UserProvider({ children }: { children: ReactNode }) {
       });
 
       if (response.ok) {
-        const data = await response.json();
-        if (data.success && data.user) {
+        const data: unknown = await response.json();
+        if (isSuccessResponse(data) && data.user) {
           setUser(data.user);
           return true;
         }

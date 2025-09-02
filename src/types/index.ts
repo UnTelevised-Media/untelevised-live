@@ -14,6 +14,7 @@ export interface Stream {
 export type StreamType =
   | "hls"
   | "dash"
+  | "rtmp"
   | "twitch"
   | "youtube"
   | "facebook"
@@ -39,6 +40,8 @@ export interface StreamQuality {
   resolution: string;
   bitrate: number;
   fps: number;
+  codec?: string;
+  profile?: string;
 }
 
 // Video Display Mode types
@@ -139,6 +142,7 @@ export interface GridCell {
   height: number;
   streamId?: string;
   isActive: boolean;
+  overlayPosition: OverlayPosition;
 }
 
 export interface GridPosition {
@@ -179,7 +183,7 @@ export interface Emote {
 export interface User {
   id: string;
   username: string;
-  email: string;
+  email?: string;
   displayName?: string;
   avatar?: string;
   role: UserRole;
@@ -225,12 +229,15 @@ export type WebSocketMessageType =
   | "chat.message"
   | "chat.join"
   | "chat.leave"
+  | "chat.typing"
   | "stream.update"
   | "stream.start"
   | "stream.stop"
   | "grid.update"
   | "user.update"
-  | "system.announcement";
+  | "system.announcement"
+  | "error"
+  | "settings.update";
 
 // API types
 export interface ApiResponse<T = any> {

@@ -1,47 +1,44 @@
 import { NextRequest, NextResponse } from "next/server";
-import { db } from "@/lib/db";
-import { chatMessages, users } from "@/lib/db/schema";
-import { desc, eq, and } from "drizzle-orm";
+import {
+  validateRequestBody,
+  createSuccessResponse,
+  createErrorResponse,
+} from "@/lib/validation/utils";
+import { ChatMessageSchema } from "@/lib/validation/schemas";
 
 // GET /api/chat/messages - Get chat messages (public endpoint)
 export async function GET(request: NextRequest) {
   const url = new URL(request.url);
   const roomId = url.searchParams.get("roomId") || "general";
-  const limit = parseInt(url.searchParams.get("limit") || "50");
-  const offset = parseInt(url.searchParams.get("offset") || "0");
 
   try {
-    // Fetch messages with user information
-    const messages = await db
-      .select({
-        id: chatMessages.id,
-        content: chatMessages.content,
-        roomId: chatMessages.roomId,
-        createdAt: chatMessages.createdAt,
-        user: {
-          id: users.id,
-          username: users.username,
-          displayName: users.displayName,
-          avatar: users.avatar,
-          role: users.role,
+    // Get the Durable Object namespace for chat
+    const durableObjectNamespace = (globalThis as any).CHAT_ROOM;
+    if (!durableObjectNamespace) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: "Chat service unavailable",
+          messages: [],
         },
-      })
-      .from(chatMessages)
-      .leftJoin(users, eq(chatMessages.userId, users.id))
-      .where(eq(chatMessages.roomId, roomId))
-      .orderBy(desc(chatMessages.createdAt))
-      .limit(limit)
-      .offset(offset);
+        { status: 503 }
+      );
+    }
 
-    // Reverse to get chronological order (oldest first)
-    const chronologicalMessages = messages.reverse();
+    // Get the Durable Object ID for this room
+    const id = durableObjectNamespace.idFromName(roomId);
+    const chatRoom = durableObjectNamespace.get(id);
 
-    return NextResponse.json({
-      success: true,
-      messages: chronologicalMessages,
-      roomId,
-      total: messages.length,
-    });
+    // Forward the request to the Durable Object
+    const apiUrl = new URL("/api/messages", "https://chat.untelevised.live");
+    apiUrl.searchParams.set("roomId", roomId);
+    apiUrl.searchParams.set("limit", url.searchParams.get("limit") || "50");
+    apiUrl.searchParams.set("offset", url.searchParams.get("offset") || "0");
+
+    const response = await chatRoom.fetch(apiUrl.toString());
+    const data = await response.json();
+
+    return NextResponse.json(data);
   } catch (error) {
     console.error("Error fetching chat messages:", error);
     return NextResponse.json(
@@ -58,104 +55,42 @@ export async function GET(request: NextRequest) {
 // POST /api/chat/messages - Send a chat message (requires authentication)
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
-    const { roomId = "general", content } = body;
+    // Validate request body
+    const validation = await validateRequestBody(request, ChatMessageSchema);
+    if ("error" in validation) {
+      return validation.error;
+    }
 
-    if (!content || content.trim().length === 0) {
+    const { roomId = "general", content } = validation.data;
+
+    // Get the Durable Object namespace for chat
+    const durableObjectNamespace = (globalThis as any).CHAT_ROOM;
+    if (!durableObjectNamespace) {
       return NextResponse.json(
         {
           success: false,
-          error: "Message content is required",
+          error: "Chat service unavailable",
         },
-        { status: 400 }
+        { status: 503 }
       );
     }
 
-    if (content.length > 500) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: "Message too long (max 500 characters)",
-        },
-        { status: 400 }
-      );
-    }
+    // Get the Durable Object ID for this room
+    const id = durableObjectNamespace.idFromName(roomId);
+    const chatRoom = durableObjectNamespace.get(id);
 
-    // Get user from auth token cookie
-    const authToken = request.cookies.get("auth-token")?.value;
-    if (!authToken) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: "Authentication required",
-        },
-        { status: 401 }
-      );
-    }
-
-    // Verify JWT token and get user
-    const jwt = require("jsonwebtoken");
-    let userId: string;
-    try {
-      const decoded = jwt.verify(authToken, process.env.JWT_SECRET) as any;
-      userId = decoded.userId;
-    } catch (error) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: "Invalid authentication token",
-        },
-        { status: 401 }
-      );
-    }
-
-    // Get user details
-    const user = await db
-      .select()
-      .from(users)
-      .where(eq(users.id, userId))
-      .limit(1);
-
-    if (user.length === 0) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: "User not found",
-        },
-        { status: 404 }
-      );
-    }
-
-    // Insert message into database
-    const [newMessage] = await db
-      .insert(chatMessages)
-      .values({
-        content: content.trim(),
-        roomId,
-        userId,
-        createdAt: new Date(),
-      })
-      .returning();
-
-    // Return the message with user info
-    const messageWithUser = {
-      id: newMessage.id,
-      content: newMessage.content,
-      roomId: newMessage.roomId,
-      createdAt: newMessage.createdAt,
-      user: {
-        id: user[0].id,
-        username: user[0].username,
-        displayName: user[0].displayName,
-        avatar: user[0].avatar,
-        role: user[0].role,
+    // Forward the request to the Durable Object
+    const apiUrl = new URL("/api/messages", "https://chat.untelevised.live");
+    const response = await chatRoom.fetch(apiUrl.toString(), {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
       },
-    };
-
-    return NextResponse.json({
-      success: true,
-      message: messageWithUser,
+      body: JSON.stringify({ roomId, content }),
     });
+
+    const data = await response.json();
+    return NextResponse.json(data);
   } catch (error) {
     console.error("Error posting chat message:", error);
     return NextResponse.json(

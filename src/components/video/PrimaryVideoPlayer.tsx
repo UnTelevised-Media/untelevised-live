@@ -54,7 +54,6 @@ export function PrimaryVideoPlayer({
   );
 
   const containerRef = useRef<HTMLDivElement>(null);
-  const videoRef = useRef<HTMLVideoElement>(null);
   const [analytics] = useState(() => new StreamAnalytics());
 
   // Offline fallback management
@@ -95,9 +94,9 @@ export function PrimaryVideoPlayer({
 
     const checkHealth = async () => {
       try {
-        const health = await checkStreamHealth(config.streamUrl);
+        const health = await checkStreamHealth(stream);
         setIsHealthy(health.isHealthy);
-        setLatency(health.latency);
+        setLatency(health.latency || null);
 
         if (!health.isHealthy && health.error) {
           setError(health.error);
@@ -233,7 +232,6 @@ export function PrimaryVideoPlayer({
       case "dash":
         return (
           <VideoPlayer
-            ref={videoRef}
             stream={stream}
             autoplay={config.autoplay}
             muted={isMuted}

@@ -11,6 +11,7 @@ import {
   useRef,
 } from "react";
 import { ChatMessage, User } from "@/types";
+import { isSuccessResponse, isErrorResponse } from "@/lib/validation/utils";
 
 interface ChatState {
   messages: ChatMessage[];
@@ -213,8 +214,8 @@ export function ChatProvider({ children }: { children: ReactNode }) {
           }
         );
         if (response.ok) {
-          const data = await response.json();
-          if (data.success && data.messages) {
+          const data: unknown = await response.json();
+          if (isSuccessResponse(data) && data.messages) {
             // Transform API response to match our ChatMessage type
             const transformedMessages = data.messages.map((msg: any) => ({
               id: msg.id,
@@ -282,8 +283,8 @@ export function ChatProvider({ children }: { children: ReactNode }) {
             `/api/chat/messages?roomId=${state.roomId}&limit=10&after=${lastMessageIdRef.current || ""}`
           );
           if (response.ok) {
-            const data = await response.json();
-            if (data.success && data.messages) {
+            const data: unknown = await response.json();
+            if (isSuccessResponse(data) && data.messages) {
               const transformedMessages = data.messages.map((msg: any) => ({
                 id: msg.id,
                 content: msg.content,
@@ -454,8 +455,8 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         });
 
         if (response.ok) {
-          const data = await response.json();
-          if (data.success && data.message) {
+          const data: unknown = await response.json();
+          if (isSuccessResponse(data) && data.message) {
             // Transform and add the new message immediately
             const newMessage = {
               id: data.message.id,
@@ -475,8 +476,12 @@ export function ChatProvider({ children }: { children: ReactNode }) {
             return true;
           }
         } else {
-          const errorData = await response.json();
-          setError(errorData.error || "Failed to send message");
+          const errorData: unknown = await response.json();
+          if (isErrorResponse(errorData)) {
+            setError(errorData.error || "Failed to send message");
+          } else {
+            setError("Failed to send message");
+          }
           return false;
         }
       } catch (error) {

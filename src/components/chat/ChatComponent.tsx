@@ -42,12 +42,9 @@ export function ChatComponent({
     setIsConnecting(true);
 
     try {
-      // Get access token
-      const token = await user.getAccessToken?.(); // This would need to be implemented in AuthProvider
-      if (!token) {
-        console.error("No access token available");
-        return;
-      }
+      // For now, use a simple token based on user ID
+      // In production, this would come from a proper authentication system
+      const token = `user_token_${user.id}`;
 
       const wsUrl =
         process.env.NEXT_PUBLIC_WEBSOCKET_URL || "ws://localhost:8080";
@@ -274,7 +271,7 @@ export function ChatComponent({
           <Input
             value={inputMessage}
             onChange={(e) => setInputMessage(e.target.value)}
-            onKeyPress={handleKeyPress}
+            onKeyDown={handleKeyPress}
             placeholder={isConnected ? "Type a message..." : "Connecting..."}
             disabled={!isConnected}
             className="flex-1"

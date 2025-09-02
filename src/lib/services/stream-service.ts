@@ -1,326 +1,203 @@
-import { db, streams, streamSubmissions, type Stream, type NewStream, type StreamSubmission, type NewStreamSubmission } from '@/lib/db'
-import { eq, and, desc, asc } from 'drizzle-orm'
+import { Stream, StreamType, StreamStatus } from "@/types";
+
+// Extended types for service layer
+export interface StreamSubmission {
+  id: string;
+  title: string;
+  description?: string;
+  url: string;
+  originalUrl: string;
+  status: "pending" | "approved" | "rejected";
+  submittedAt: Date;
+  submittedBy: string;
+  platform?: string;
+  type?: StreamType;
+}
+
+export interface AdminStream extends Stream {
+  description?: string;
+  isActive: boolean;
+  isOnStreamWall: boolean;
+  platform?: string;
+}
+
+// Mock data for development
+const mockSubmissions: StreamSubmission[] = [
+  {
+    id: "sub_1",
+    title: "Breaking News Live",
+    description: "Live coverage of breaking news events",
+    url: "https://example.com/stream1",
+    originalUrl: "https://example.com/stream1",
+    status: "pending",
+    submittedAt: new Date("2024-01-15T10:00:00Z"),
+    submittedBy: "user_123",
+    platform: "youtube",
+    type: "youtube"
+  },
+  {
+    id: "sub_2", 
+    title: "Gaming Tournament",
+    description: "Live esports tournament coverage",
+    url: "https://twitch.tv/tournament",
+    originalUrl: "https://twitch.tv/tournament",
+    status: "pending",
+    submittedAt: new Date("2024-01-15T11:30:00Z"),
+    submittedBy: "user_456",
+    platform: "twitch",
+    type: "twitch"
+  }
+];
+
+const mockApprovedStreams: AdminStream[] = [
+  {
+    id: "stream_1",
+    title: "News Channel 24/7",
+    description: "Continuous news coverage",
+    url: "https://example.com/news-stream",
+    type: "hls",
+    status: "live",
+    isActive: true,
+    isOnStreamWall: false,
+    platform: "custom",
+    viewerCount: 1250,
+    startedAt: new Date("2024-01-15T08:00:00Z")
+  },
+  {
+    id: "stream_2",
+    title: "Tech Conference Live",
+    description: "Live technology conference",
+    url: "https://youtube.com/watch?v=tech123",
+    type: "youtube",
+    status: "live",
+    isActive: true,
+    isOnStreamWall: true,
+    platform: "youtube",
+    viewerCount: 850,
+    startedAt: new Date("2024-01-15T09:00:00Z")
+  }
+];
+
+const mockStreamWallStreams: AdminStream[] = [
+  {
+    id: "stream_2",
+    title: "Tech Conference Live",
+    description: "Live technology conference",
+    url: "https://youtube.com/watch?v=tech123",
+    type: "youtube",
+    status: "live",
+    isActive: true,
+    isOnStreamWall: true,
+    platform: "youtube",
+    viewerCount: 850,
+    startedAt: new Date("2024-01-15T09:00:00Z")
+  }
+];
 
 export class StreamService {
-  /**
-   * Submit a new stream for approval
-   */
-  static async submitStream(
-    userId: string,
-    streamData: {
-      title: string
-      description?: string
-      url: string
-      type?: 'hls' | 'dash' | 'rtmp' | 'youtube' | 'twitch'
-    }
-  ): Promise<StreamSubmission> {
-    try {
-      // Detect stream type if not provided
-      const streamType = streamData.type || this.detectStreamType(streamData.url)
-      
-      // Extract platform information
-      const platformInfo = this.extractPlatformInfo(streamData.url)
-
-      // Create stream submission
-      const newSubmission: NewStreamSubmission = {
-        userId,
-        originalUrl: streamData.url,
-        title: streamData.title,
-        description: streamData.description,
-        status: 'pending',
-      }
-
-      const submission = await db
-        .insert(streamSubmissions)
-        .values(newSubmission)
-        .returning()
-
-      return submission[0]
-    } catch (error) {
-      console.error('Error submitting stream:', error)
-      throw new Error('Failed to submit stream')
-    }
-  }
-
-  /**
-   * Approve a stream submission
-   */
-  static async approveStreamSubmission(
-    submissionId: string,
-    approvedById: string
-  ): Promise<Stream> {
-    try {
-      // Get the submission
-      const submission = await db
-        .select()
-        .from(streamSubmissions)
-        .where(eq(streamSubmissions.id, submissionId))
-        .limit(1)
-
-      if (submission.length === 0) {
-        throw new Error('Stream submission not found')
-      }
-
-      const sub = submission[0]
-
-      // Create the stream
-      const streamType = this.detectStreamType(sub.originalUrl)
-      const platformInfo = this.extractPlatformInfo(sub.originalUrl)
-
-      const newStream: NewStream = {
-        title: sub.title,
-        description: sub.description,
-        url: sub.originalUrl,
-        type: streamType,
-        platform: platformInfo.platform,
-        platformId: platformInfo.platformId,
-        status: 'approved',
-        submittedById: sub.userId,
-        approvedById,
-        metadata: {},
-      }
-
-      const stream = await db
-        .insert(streams)
-        .values(newStream)
-        .returning()
-
-      // Update submission status
-      await db
-        .update(streamSubmissions)
-        .set({
-          status: 'approved',
-          streamId: stream[0].id,
-          reviewedById: approvedById,
-          reviewedAt: new Date(),
-          updatedAt: new Date(),
-        })
-        .where(eq(streamSubmissions.id, submissionId))
-
-      return stream[0]
-    } catch (error) {
-      console.error('Error approving stream submission:', error)
-      throw new Error('Failed to approve stream submission')
-    }
-  }
-
-  /**
-   * Reject a stream submission
-   */
-  static async rejectStreamSubmission(
-    submissionId: string,
-    reviewedById: string,
-    rejectionReason: string
-  ): Promise<void> {
-    try {
-      await db
-        .update(streamSubmissions)
-        .set({
-          status: 'rejected',
-          rejectionReason,
-          reviewedById,
-          reviewedAt: new Date(),
-          updatedAt: new Date(),
-        })
-        .where(eq(streamSubmissions.id, submissionId))
-    } catch (error) {
-      console.error('Error rejecting stream submission:', error)
-      throw new Error('Failed to reject stream submission')
-    }
-  }
-
-  /**
-   * Get pending stream submissions
-   */
   static async getPendingSubmissions(): Promise<StreamSubmission[]> {
-    try {
-      return await db
-        .select()
-        .from(streamSubmissions)
-        .where(eq(streamSubmissions.status, 'pending'))
-        .orderBy(desc(streamSubmissions.createdAt))
-    } catch (error) {
-      console.error('Error getting pending submissions:', error)
-      return []
-    }
+    // Simulate API delay
+    await new Promise(resolve => setTimeout(resolve, 500));
+    return mockSubmissions.filter(sub => sub.status === "pending");
   }
 
-  /**
-   * Get user's stream submissions
-   */
-  static async getUserSubmissions(userId: string): Promise<StreamSubmission[]> {
-    try {
-      return await db
-        .select()
-        .from(streamSubmissions)
-        .where(eq(streamSubmissions.userId, userId))
-        .orderBy(desc(streamSubmissions.createdAt))
-    } catch (error) {
-      console.error('Error getting user submissions:', error)
-      return []
-    }
+  static async getApprovedStreams(): Promise<AdminStream[]> {
+    await new Promise(resolve => setTimeout(resolve, 500));
+    return mockApprovedStreams;
   }
 
-  /**
-   * Add stream to stream wall
-   */
-  static async addToStreamWall(streamId: string, position?: number): Promise<Stream> {
-    try {
-      const stream = await db
-        .update(streams)
-        .set({
-          isOnStreamWall: true,
-          streamWallPosition: position,
-          updatedAt: new Date(),
-        })
-        .where(eq(streams.id, streamId))
-        .returning()
-
-      if (stream.length === 0) {
-        throw new Error('Stream not found')
-      }
-
-      return stream[0]
-    } catch (error) {
-      console.error('Error adding stream to wall:', error)
-      throw new Error('Failed to add stream to wall')
-    }
+  static async getStreamWallStreams(): Promise<AdminStream[]> {
+    await new Promise(resolve => setTimeout(resolve, 500));
+    return mockStreamWallStreams;
   }
 
-  /**
-   * Remove stream from stream wall
-   */
-  static async removeFromStreamWall(streamId: string): Promise<Stream> {
-    try {
-      const stream = await db
-        .update(streams)
-        .set({
-          isOnStreamWall: false,
-          streamWallPosition: null,
-          updatedAt: new Date(),
-        })
-        .where(eq(streams.id, streamId))
-        .returning()
-
-      if (stream.length === 0) {
-        throw new Error('Stream not found')
-      }
-
-      return stream[0]
-    } catch (error) {
-      console.error('Error removing stream from wall:', error)
-      throw new Error('Failed to remove stream from wall')
+  static async approveSubmission(submissionId: string): Promise<{ success: boolean; stream?: AdminStream }> {
+    await new Promise(resolve => setTimeout(resolve, 300));
+    
+    const submission = mockSubmissions.find(sub => sub.id === submissionId);
+    if (!submission) {
+      return { success: false };
     }
+
+    // Update submission status
+    submission.status = "approved";
+
+    // Create new approved stream
+    const newStream: AdminStream = {
+      id: `stream_${Date.now()}`,
+      title: submission.title,
+      description: submission.description,
+      url: submission.url,
+      type: submission.type || "custom",
+      status: "offline",
+      isActive: false,
+      isOnStreamWall: false,
+      platform: submission.platform,
+      startedAt: new Date()
+    };
+
+    mockApprovedStreams.push(newStream);
+    return { success: true, stream: newStream };
   }
 
-  /**
-   * Get streams on stream wall
-   */
-  static async getStreamWallStreams(): Promise<Stream[]> {
-    try {
-      return await db
-        .select()
-        .from(streams)
-        .where(
-          and(
-            eq(streams.isOnStreamWall, true),
-            eq(streams.isActive, true)
-          )
-        )
-        .orderBy(asc(streams.streamWallPosition))
-    } catch (error) {
-      console.error('Error getting stream wall streams:', error)
-      return []
+  static async rejectSubmission(submissionId: string, reason?: string): Promise<{ success: boolean }> {
+    await new Promise(resolve => setTimeout(resolve, 300));
+    
+    const submission = mockSubmissions.find(sub => sub.id === submissionId);
+    if (!submission) {
+      return { success: false };
     }
+
+    submission.status = "rejected";
+    return { success: true };
   }
 
-  /**
-   * Get all approved streams
-   */
-  static async getApprovedStreams(): Promise<Stream[]> {
-    try {
-      return await db
-        .select()
-        .from(streams)
-        .where(
-          and(
-            eq(streams.status, 'approved'),
-            eq(streams.isActive, true)
-          )
-        )
-        .orderBy(desc(streams.createdAt))
-    } catch (error) {
-      console.error('Error getting approved streams:', error)
-      return []
+  static async addToStreamWall(streamId: string): Promise<{ success: boolean }> {
+    await new Promise(resolve => setTimeout(resolve, 300));
+    
+    const stream = mockApprovedStreams.find(s => s.id === streamId);
+    if (!stream) {
+      return { success: false };
     }
+
+    stream.isOnStreamWall = true;
+    
+    // Add to stream wall if not already there
+    if (!mockStreamWallStreams.find(s => s.id === streamId)) {
+      mockStreamWallStreams.push(stream);
+    }
+
+    return { success: true };
   }
 
-  /**
-   * Update stream status
-   */
-  static async updateStreamStatus(
-    streamId: string,
-    status: 'pending' | 'approved' | 'rejected' | 'live' | 'offline' | 'archived'
-  ): Promise<Stream> {
-    try {
-      const stream = await db
-        .update(streams)
-        .set({
-          status,
-          updatedAt: new Date(),
-        })
-        .where(eq(streams.id, streamId))
-        .returning()
-
-      if (stream.length === 0) {
-        throw new Error('Stream not found')
-      }
-
-      return stream[0]
-    } catch (error) {
-      console.error('Error updating stream status:', error)
-      throw new Error('Failed to update stream status')
+  static async removeFromStreamWall(streamId: string): Promise<{ success: boolean }> {
+    await new Promise(resolve => setTimeout(resolve, 300));
+    
+    const stream = mockApprovedStreams.find(s => s.id === streamId);
+    if (stream) {
+      stream.isOnStreamWall = false;
     }
+
+    // Remove from stream wall
+    const index = mockStreamWallStreams.findIndex(s => s.id === streamId);
+    if (index > -1) {
+      mockStreamWallStreams.splice(index, 1);
+    }
+
+    return { success: true };
   }
 
-  /**
-   * Detect stream type from URL
-   */
-  private static detectStreamType(url: string): 'hls' | 'dash' | 'rtmp' | 'youtube' | 'twitch' {
-    if (url.includes('youtube.com') || url.includes('youtu.be')) {
-      return 'youtube'
-    }
-    if (url.includes('twitch.tv')) {
-      return 'twitch'
-    }
-    if (url.includes('.m3u8')) {
-      return 'hls'
-    }
-    if (url.includes('.mpd')) {
-      return 'dash'
-    }
-    if (url.startsWith('rtmp://')) {
-      return 'rtmp'
-    }
-    return 'hls' // Default fallback
-  }
+  static async submitStream(submission: Omit<StreamSubmission, 'id' | 'submittedAt' | 'status'>): Promise<{ success: boolean; submissionId?: string }> {
+    await new Promise(resolve => setTimeout(resolve, 500));
+    
+    const newSubmission: StreamSubmission = {
+      ...submission,
+      id: `sub_${Date.now()}`,
+      status: "pending",
+      submittedAt: new Date()
+    };
 
-  /**
-   * Extract platform information from URL
-   */
-  private static extractPlatformInfo(url: string): { platform?: string; platformId?: string } {
-    // YouTube
-    const youtubeMatch = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([a-zA-Z0-9_-]+)/)
-    if (youtubeMatch) {
-      return { platform: 'youtube', platformId: youtubeMatch[1] }
-    }
-
-    // Twitch
-    const twitchMatch = url.match(/twitch\.tv\/([a-zA-Z0-9_]+)/)
-    if (twitchMatch) {
-      return { platform: 'twitch', platformId: twitchMatch[1] }
-    }
-
-    return {}
+    mockSubmissions.push(newSubmission);
+    return { success: true, submissionId: newSubmission.id };
   }
 }

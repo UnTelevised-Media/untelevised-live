@@ -1,7 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
-import { StreamManager } from "@/lib/stream-utils";
-import { validateAuth, hasPermission } from "@/lib/auth";
-import { Stream, StreamConfig } from "@/types";
+import { StreamManager, StreamConfig } from "@/lib/stream-utils";
+import { Stream } from "@/types";
+import {
+  validateRequestBody,
+  createSuccessResponse,
+  createErrorResponse,
+} from "@/lib/validation/utils";
+import { CreateStreamSchema } from "@/lib/validation/schemas";
 
 // GET /api/streams - Get all streams (public endpoint, no auth required)
 export async function GET(request: NextRequest) {
@@ -27,8 +32,7 @@ export async function GET(request: NextRequest) {
     // Apply pagination
     const paginatedStreams = streams.slice(offset, offset + limit);
 
-    return NextResponse.json({
-      success: true,
+    return createSuccessResponse({
       data: paginatedStreams,
       pagination: {
         total: streams.length,
@@ -37,50 +41,25 @@ export async function GET(request: NextRequest) {
         hasNext: offset + limit < streams.length,
         hasPrev: offset > 0,
       },
-      timestamp: new Date(),
     });
   } catch (error) {
     console.error("Error fetching streams:", error);
-    return NextResponse.json(
-      {
-        success: false,
-        error: "Failed to fetch streams",
-        timestamp: new Date(),
-      },
-      { status: 500 }
-    );
+    return createErrorResponse("Failed to fetch streams");
   }
 }
 
 // POST /api/streams - Create a new stream
 export async function POST(request: NextRequest) {
   try {
-    // Validate authentication
-    const authResult = await validateAuth(request);
-    if (!authResult.success) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: "Authentication required",
-          timestamp: new Date(),
-        },
-        { status: 401 }
-      );
+    // TODO: Implement Stack Auth validation
+    // For now, allow all requests (development only)
+
+    // Validate request body
+    const validation = await validateRequestBody(request, CreateStreamSchema);
+    if ("error" in validation) {
+      return validation.error;
     }
 
-    // Check permissions
-    if (!hasPermission(authResult.user, "stream.create")) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: "Insufficient permissions",
-          timestamp: new Date(),
-        },
-        { status: 403 }
-      );
-    }
-
-    const body = await request.json();
     const {
       url,
       title,
@@ -88,18 +67,7 @@ export async function POST(request: NextRequest) {
       autoplay = true,
       muted = true,
       lowLatency = true,
-    } = body;
-
-    if (!url) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: "Stream URL is required",
-          timestamp: new Date(),
-        },
-        { status: 400 }
-      );
-    }
+    } = validation.data;
 
     const streamConfig: StreamConfig = {
       url,
@@ -114,23 +82,13 @@ export async function POST(request: NextRequest) {
     const stream = await streamManager.createStream(streamConfig);
 
     // Log the action
-    console.log(`Stream created by ${authResult.user.username}:`, stream.id);
+    console.log(`Stream created by anonymous user:`, stream.id);
 
-    return NextResponse.json({
-      success: true,
-      data: stream,
-      timestamp: new Date(),
-    });
+    return createSuccessResponse({ data: stream });
   } catch (error) {
     console.error("Error creating stream:", error);
-    return NextResponse.json(
-      {
-        success: false,
-        error:
-          error instanceof Error ? error.message : "Failed to create stream",
-        timestamp: new Date(),
-      },
-      { status: 500 }
+    return createErrorResponse(
+      error instanceof Error ? error.message : "Failed to create stream"
     );
   }
 }
@@ -138,30 +96,8 @@ export async function POST(request: NextRequest) {
 // DELETE /api/streams - Delete all streams (admin only)
 export async function DELETE(request: NextRequest) {
   try {
-    // Validate authentication
-    const authResult = await validateAuth(request);
-    if (!authResult.success) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: "Authentication required",
-          timestamp: new Date(),
-        },
-        { status: 401 }
-      );
-    }
-
-    // Check admin permissions
-    if (authResult.user.role !== "admin") {
-      return NextResponse.json(
-        {
-          success: false,
-          error: "Admin access required",
-          timestamp: new Date(),
-        },
-        { status: 403 }
-      );
-    }
+    // TODO: Implement Stack Auth validation
+    // For now, allow all requests (development only)
 
     const streamManager = StreamManager.getInstance();
     const streams = streamManager.getAllStreams();
@@ -172,22 +108,11 @@ export async function DELETE(request: NextRequest) {
     });
 
     // Log the action
-    console.log(`All streams deleted by ${authResult.user.username}`);
+    console.log(`All streams deleted by anonymous user`);
 
-    return NextResponse.json({
-      success: true,
-      data: { deletedCount: streams.length },
-      timestamp: new Date(),
-    });
+    return createSuccessResponse({ data: { deletedCount: streams.length } });
   } catch (error) {
     console.error("Error deleting streams:", error);
-    return NextResponse.json(
-      {
-        success: false,
-        error: "Failed to delete streams",
-        timestamp: new Date(),
-      },
-      { status: 500 }
-    );
+    return createErrorResponse("Failed to delete streams");
   }
 }

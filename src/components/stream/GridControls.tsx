@@ -1,37 +1,41 @@
-'use client'
+"use client";
 
-import { useState } from 'react'
-import { GridLayout } from '@/types'
-import { cn, calculateGridDimensions } from '@/lib/utils'
-import { Grid3X3, Grid2X2, MoreHorizontal, Settings, Maximize, Minimize } from 'lucide-react'
+import { useState } from "react";
+import { GridLayout } from "@/types";
+import { cn, calculateGridDimensions } from "@/lib/utils";
+import { Grid3X3, Grid2X2, Settings, Maximize, Minimize } from "lucide-react";
 
 interface GridControlsProps {
-  layout: GridLayout
-  onLayoutChange: (layout: GridLayout) => void
-  className?: string
+  layout: GridLayout;
+  onLayoutChange: (layout: GridLayout) => void;
+  className?: string;
 }
 
-export function GridControls({ layout, onLayoutChange, className }: GridControlsProps) {
-  const [isExpanded, setIsExpanded] = useState(false)
-  const [showSettings, setShowSettings] = useState(false)
+export function GridControls({
+  layout,
+  onLayoutChange,
+  className,
+}: GridControlsProps) {
+  const [isExpanded, setIsExpanded] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
 
   const presetLayouts = [
-    { name: '1x1', rows: 1, cols: 1, icon: Minimize },
-    { name: '2x2', rows: 2, cols: 2, icon: Grid2X2 },
-    { name: '3x3', rows: 3, cols: 3, icon: Grid3X3 },
-    { name: '2x3', rows: 2, cols: 3, icon: Grid3X3 },
-    { name: '4x4', rows: 4, cols: 4, icon: Maximize },
-  ]
+    { name: "1x1", rows: 1, cols: 1, icon: Minimize },
+    { name: "2x2", rows: 2, cols: 2, icon: Grid2X2 },
+    { name: "3x3", rows: 3, cols: 3, icon: Grid3X3 },
+    { name: "2x3", rows: 2, cols: 3, icon: Grid3X3 },
+    { name: "4x4", rows: 4, cols: 4, icon: Maximize },
+  ];
 
   const handleLayoutChange = (rows: number, cols: number) => {
-    const cells = []
-    
+    const cells = [];
+
     // Preserve existing stream assignments where possible
     for (let y = 0; y < rows; y++) {
       for (let x = 0; x < cols; x++) {
-        const index = y * cols + x
-        const existingCell = layout.cells[index]
-        
+        const index = y * cols + x;
+        const existingCell = layout.cells[index];
+
         cells.push({
           id: `cell-${x}-${y}`,
           x,
@@ -40,7 +44,8 @@ export function GridControls({ layout, onLayoutChange, className }: GridControls
           height: 1,
           streamId: existingCell?.streamId,
           isActive: existingCell?.isActive || false,
-        })
+          overlayPosition: existingCell?.overlayPosition || "bottom-right",
+        });
       }
     }
 
@@ -50,21 +55,23 @@ export function GridControls({ layout, onLayoutChange, className }: GridControls
       rows,
       cols,
       cells,
-    }
+    };
 
-    onLayoutChange(newLayout)
-    setIsExpanded(false)
-  }
+    onLayoutChange(newLayout);
+    setIsExpanded(false);
+  };
 
   const handleAutoLayout = () => {
     // Auto-arrange based on active streams
-    const activeStreams = layout.cells.filter(cell => cell.streamId && cell.isActive)
-    const { rows, cols } = calculateGridDimensions(activeStreams.length)
-    handleLayoutChange(rows, cols)
-  }
+    const activeStreams = layout.cells.filter(
+      (cell) => cell.streamId && cell.isActive
+    );
+    const { rows, cols } = calculateGridDimensions(activeStreams.length);
+    handleLayoutChange(rows, cols);
+  };
 
   return (
-    <div className={cn('relative', className)}>
+    <div className={cn("relative", className)}>
       {/* Main control button */}
       <button
         onClick={() => setIsExpanded(!isExpanded)}
@@ -80,36 +87,44 @@ export function GridControls({ layout, onLayoutChange, className }: GridControls
           <div className="space-y-4">
             {/* Current layout info */}
             <div className="text-center">
-              <h3 className="text-sm font-medium text-white mb-1">Current Layout</h3>
+              <h3 className="text-sm font-medium text-white mb-1">
+                Current Layout
+              </h3>
               <p className="text-xs text-gray-400">{layout.name}</p>
               <p className="text-xs text-gray-500">
-                {layout.cells.filter(c => c.streamId).length} / {layout.cells.length} cells used
+                {layout.cells.filter((c) => c.streamId).length} /{" "}
+                {layout.cells.length} cells used
               </p>
             </div>
 
             {/* Preset layouts */}
             <div>
-              <h4 className="text-xs font-medium text-gray-300 mb-2">Quick Layouts</h4>
+              <h4 className="text-xs font-medium text-gray-300 mb-2">
+                Quick Layouts
+              </h4>
               <div className="grid grid-cols-3 gap-2">
                 {presetLayouts.map((preset) => {
-                  const Icon = preset.icon
-                  const isActive = layout.rows === preset.rows && layout.cols === preset.cols
-                  
+                  const Icon = preset.icon;
+                  const isActive =
+                    layout.rows === preset.rows && layout.cols === preset.cols;
+
                   return (
                     <button
                       key={preset.name}
-                      onClick={() => handleLayoutChange(preset.rows, preset.cols)}
+                      onClick={() =>
+                        handleLayoutChange(preset.rows, preset.cols)
+                      }
                       className={cn(
-                        'p-2 rounded-lg border transition-colors text-center',
+                        "p-2 rounded-lg border transition-colors text-center",
                         isActive
-                          ? 'bg-primary-600 border-primary-500 text-white'
-                          : 'bg-dark-700 border-dark-600 text-gray-300 hover:bg-dark-600'
+                          ? "bg-primary-600 border-primary-500 text-white"
+                          : "bg-dark-700 border-dark-600 text-gray-300 hover:bg-dark-600"
                       )}
                     >
                       <Icon className="w-4 h-4 mx-auto mb-1" />
                       <span className="text-xs">{preset.name}</span>
                     </button>
-                  )
+                  );
                 })}
               </div>
             </div>
@@ -144,7 +159,7 @@ export function GridControls({ layout, onLayoutChange, className }: GridControls
                       defaultChecked
                     />
                   </div>
-                  
+
                   <div className="flex items-center justify-between">
                     <span className="text-xs text-gray-300">Auto Switch</span>
                     <input
@@ -155,7 +170,9 @@ export function GridControls({ layout, onLayoutChange, className }: GridControls
                   </div>
 
                   <div className="flex items-center justify-between">
-                    <span className="text-xs text-gray-300">Show Grid Lines</span>
+                    <span className="text-xs text-gray-300">
+                      Show Grid Lines
+                    </span>
                     <input
                       type="checkbox"
                       className="w-4 h-4 text-primary-600 bg-dark-700 border-dark-600 rounded focus:ring-primary-500"
@@ -186,5 +203,5 @@ export function GridControls({ layout, onLayoutChange, className }: GridControls
         />
       )}
     </div>
-  )
+  );
 }

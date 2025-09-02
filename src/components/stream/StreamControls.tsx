@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, useCallback } from "react";
-import { useStream } from "@/stores/stream-store";
 import { useAuth } from "@/components/auth/SimpleAuthProvider";
+import { useStream } from "@/stores/stream-store";
 import { StreamManager } from "@/lib/stream-utils";
 import { cn } from "@/lib/utils";
 import {
@@ -23,13 +23,13 @@ interface StreamControlsProps {
 }
 
 export function StreamControls({ className }: StreamControlsProps) {
+  const { user } = useAuth();
   const { state: streamState, getAllStreams, setActiveStream } = useStream();
-  const { user, isAuthenticated } = useAuth();
 
+  // Basic permission check - allow all for authenticated users
   const hasPermission = (permission: string) => {
-    if (!user) return false;
-    if (user.role === "admin") return true;
-    return user.permissions.includes(permission);
+    if (!user) return false; // No permissions for unauthenticated users
+    return true; // All permissions for authenticated users for now
   };
   const [showAddStream, setShowAddStream] = useState(false);
   const [globalMuted, setGlobalMuted] = useState(false);

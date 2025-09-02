@@ -1,259 +1,173 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { StreamManager } from '@/lib/stream-utils'
-import { validateAuth, hasPermission } from '@/lib/auth'
+import { NextRequest, NextResponse } from "next/server";
+import { StreamManager } from "@/lib/stream-utils";
+import {
+  validateRequestBody,
+  validatePathParams,
+  createSuccessResponse,
+  createErrorResponse,
+} from "@/lib/validation/utils";
+import { UpdateStreamSchema } from "@/lib/validation/schemas";
+import { z } from "zod";
+
+const PathParamsSchema = z.object({
+  streamId: z.string().min(1),
+});
 
 interface RouteParams {
   params: {
-    streamId: string
-  }
+    streamId: string;
+  };
 }
 
 // GET /api/streams/[streamId] - Get a specific stream
 export async function GET(request: NextRequest, { params }: RouteParams) {
   try {
-    const { streamId } = params
-    
-    const streamManager = StreamManager.getInstance()
-    const stream = streamManager.getStream(streamId)
-
-    if (!stream) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: 'Stream not found',
-          timestamp: new Date(),
-        },
-        { status: 404 }
-      )
+    // Validate path parameters
+    const pathValidation = validatePathParams(params, PathParamsSchema);
+    if ("error" in pathValidation) {
+      return pathValidation.error;
     }
 
-    return NextResponse.json({
-      success: true,
-      data: stream,
-      timestamp: new Date(),
-    })
+    const { streamId } = pathValidation.data;
+
+    const streamManager = StreamManager.getInstance();
+    const stream = streamManager.getStream(streamId);
+
+    if (!stream) {
+      return createErrorResponse("Stream not found", undefined, 404);
+    }
+
+    return createSuccessResponse({ data: stream });
   } catch (error) {
-    console.error('Error fetching stream:', error)
-    return NextResponse.json(
-      {
-        success: false,
-        error: 'Failed to fetch stream',
-        timestamp: new Date(),
-      },
-      { status: 500 }
-    )
+    console.error("Error fetching stream:", error);
+    return createErrorResponse("Failed to fetch stream");
   }
 }
 
 // PUT /api/streams/[streamId] - Update a stream
 export async function PUT(request: NextRequest, { params }: RouteParams) {
   try {
-    // Validate authentication
-    const authResult = await validateAuth(request)
-    if (!authResult.success) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: 'Authentication required',
-          timestamp: new Date(),
-        },
-        { status: 401 }
-      )
+    // TODO: Implement Stack Auth validation
+    // For now, allow all requests (development only)
+
+    // Validate path parameters
+    const pathValidation = validatePathParams(params, PathParamsSchema);
+    if ("error" in pathValidation) {
+      return pathValidation.error;
     }
 
-    // Check permissions
-    if (!hasPermission(authResult.user, 'stream.manage')) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: 'Insufficient permissions',
-          timestamp: new Date(),
-        },
-        { status: 403 }
-      )
+    // Validate request body
+    const bodyValidation = await validateRequestBody(
+      request,
+      UpdateStreamSchema
+    );
+    if ("error" in bodyValidation) {
+      return bodyValidation.error;
     }
 
-    const { streamId } = params
-    const body = await request.json()
+    const { streamId } = pathValidation.data;
+    const updates = bodyValidation.data;
 
-    const streamManager = StreamManager.getInstance()
-    const existingStream = streamManager.getStream(streamId)
+    const streamManager = StreamManager.getInstance();
+    const existingStream = streamManager.getStream(streamId);
 
     if (!existingStream) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: 'Stream not found',
-          timestamp: new Date(),
-        },
-        { status: 404 }
-      )
+      return createErrorResponse("Stream not found", undefined, 404);
     }
 
     // Update stream properties
     const updatedStream = {
       ...existingStream,
-      ...body,
+      ...updates,
       id: streamId, // Prevent ID changes
       updatedAt: new Date(),
-    }
+    };
 
-    // Validate the updated stream
-    if (body.url && typeof body.url !== 'string') {
-      return NextResponse.json(
-        {
-          success: false,
-          error: 'Invalid URL format',
-          timestamp: new Date(),
-        },
-        { status: 400 }
-      )
+    // Update the stream status in the manager
+    if (updatedStream.status) {
+      await streamManager.updateStreamStatus(streamId, updatedStream.status);
     }
-
-    // Update the stream in the manager
-    streamManager.updateStream(streamId, updatedStream)
 
     // Log the action
-    console.log(`Stream ${streamId} updated by ${authResult.user.username}`)
+    console.log(`Stream ${streamId} updated by anonymous user`);
 
-    return NextResponse.json({
-      success: true,
-      data: updatedStream,
-      timestamp: new Date(),
-    })
+    return createSuccessResponse({ data: updatedStream });
   } catch (error) {
-    console.error('Error updating stream:', error)
-    return NextResponse.json(
-      {
-        success: false,
-        error: error instanceof Error ? error.message : 'Failed to update stream',
-        timestamp: new Date(),
-      },
-      { status: 500 }
-    )
+    console.error("Error updating stream:", error);
+    return createErrorResponse(
+      error instanceof Error ? error.message : "Failed to update stream"
+    );
   }
 }
 
 // DELETE /api/streams/[streamId] - Delete a stream
 export async function DELETE(request: NextRequest, { params }: RouteParams) {
   try {
-    // Validate authentication
-    const authResult = await validateAuth(request)
-    if (!authResult.success) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: 'Authentication required',
-          timestamp: new Date(),
-        },
-        { status: 401 }
-      )
+    // TODO: Implement Stack Auth validation
+    // For now, allow all requests (development only)
+
+    // Validate path parameters
+    const pathValidation = validatePathParams(params, PathParamsSchema);
+    if ("error" in pathValidation) {
+      return pathValidation.error;
     }
 
-    // Check permissions
-    if (!hasPermission(authResult.user, 'stream.manage')) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: 'Insufficient permissions',
-          timestamp: new Date(),
-        },
-        { status: 403 }
-      )
-    }
+    const { streamId } = pathValidation.data;
 
-    const { streamId } = params
-
-    const streamManager = StreamManager.getInstance()
-    const stream = streamManager.getStream(streamId)
+    const streamManager = StreamManager.getInstance();
+    const stream = streamManager.getStream(streamId);
 
     if (!stream) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: 'Stream not found',
-          timestamp: new Date(),
-        },
-        { status: 404 }
-      )
+      return createErrorResponse("Stream not found", undefined, 404);
     }
 
     // Remove the stream
-    streamManager.removeStream(streamId)
+    streamManager.removeStream(streamId);
 
     // Log the action
-    console.log(`Stream ${streamId} deleted by ${authResult.user.username}`)
+    console.log(`Stream ${streamId} deleted by anonymous user`);
 
-    return NextResponse.json({
-      success: true,
-      data: { deletedStreamId: streamId },
-      timestamp: new Date(),
-    })
+    return createSuccessResponse({ data: { deletedStreamId: streamId } });
   } catch (error) {
-    console.error('Error deleting stream:', error)
-    return NextResponse.json(
-      {
-        success: false,
-        error: 'Failed to delete stream',
-        timestamp: new Date(),
-      },
-      { status: 500 }
-    )
+    console.error("Error deleting stream:", error);
+    return createErrorResponse("Failed to delete stream");
   }
 }
 
 // PATCH /api/streams/[streamId] - Partial update (status, metadata, etc.)
 export async function PATCH(request: NextRequest, { params }: RouteParams) {
   try {
-    // Validate authentication
-    const authResult = await validateAuth(request)
-    if (!authResult.success) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: 'Authentication required',
-          timestamp: new Date(),
-        },
-        { status: 401 }
-      )
+    // TODO: Implement Stack Auth validation
+    // For now, allow all requests (development only)
+
+    // Validate path parameters
+    const pathValidation = validatePathParams(params, PathParamsSchema);
+    if ("error" in pathValidation) {
+      return pathValidation.error;
     }
 
-    // Check permissions
-    if (!hasPermission(authResult.user, 'stream.manage')) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: 'Insufficient permissions',
-          timestamp: new Date(),
-        },
-        { status: 403 }
-      )
+    // Validate request body
+    const bodyValidation = await validateRequestBody(
+      request,
+      UpdateStreamSchema
+    );
+    if ("error" in bodyValidation) {
+      return bodyValidation.error;
     }
 
-    const { streamId } = params
-    const body = await request.json()
+    const { streamId } = pathValidation.data;
+    const updates = bodyValidation.data;
 
-    const streamManager = StreamManager.getInstance()
-    const existingStream = streamManager.getStream(streamId)
+    const streamManager = StreamManager.getInstance();
+    const existingStream = streamManager.getStream(streamId);
 
     if (!existingStream) {
-      return NextResponse.json(
-        {
-          success: false,
-          error: 'Stream not found',
-          timestamp: new Date(),
-        },
-        { status: 404 }
-      )
+      return createErrorResponse("Stream not found", undefined, 404);
     }
 
-    // Apply partial updates
-    const updates = { ...body }
-    delete updates.id // Prevent ID changes
-    
     // Handle status updates
     if (updates.status) {
-      await streamManager.updateStreamStatus(streamId, updates.status)
+      await streamManager.updateStreamStatus(streamId, updates.status);
     }
 
     // Update other properties
@@ -261,27 +175,24 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
       ...existingStream,
       ...updates,
       updatedAt: new Date(),
+    };
+
+    // Update the stream status if provided
+    if (updatedStream.status) {
+      await streamManager.updateStreamStatus(streamId, updatedStream.status);
     }
 
-    streamManager.updateStream(streamId, updatedStream)
-
     // Log the action
-    console.log(`Stream ${streamId} patched by ${authResult.user.username}:`, Object.keys(updates))
+    console.log(
+      `Stream ${streamId} patched by anonymous user:`,
+      Object.keys(updates)
+    );
 
-    return NextResponse.json({
-      success: true,
-      data: updatedStream,
-      timestamp: new Date(),
-    })
+    return createSuccessResponse({ data: updatedStream });
   } catch (error) {
-    console.error('Error patching stream:', error)
-    return NextResponse.json(
-      {
-        success: false,
-        error: error instanceof Error ? error.message : 'Failed to patch stream',
-        timestamp: new Date(),
-      },
-      { status: 500 }
-    )
+    console.error("Error patching stream:", error);
+    return createErrorResponse(
+      error instanceof Error ? error.message : "Failed to patch stream"
+    );
   }
 }

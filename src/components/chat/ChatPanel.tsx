@@ -1,15 +1,15 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { useChat } from "@/stores/chat-store";
 import { useAuth } from "@/components/auth/SimpleAuthProvider";
-import { LoginButton } from "@/components/auth/LoginButton";
+import Link from "next/link";
+import { useChat } from "@/stores/chat-store";
 import { cn } from "@/lib/utils";
 import { Send, Users, Settings, Smile, Eye } from "lucide-react";
 
 export function ChatPanel() {
+  const { user, isAuthenticated } = useAuth();
   const { state: chatState, sendMessage, resetUnreadCount } = useChat();
-  const { user, isGuest, isAuthenticated } = useAuth();
   const [message, setMessage] = useState("");
   const [isTyping, setIsTyping] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -235,12 +235,16 @@ export function ChatPanel() {
 
       {/* Chat input */}
       <div className="border-t border-dark-700 p-4 flex-shrink-0">
-        {isGuest ? (
+        {!isAuthenticated ? (
           <div className="text-center py-4">
             <p className="text-gray-400 text-sm mb-3">
               Sign in to join the conversation
             </p>
-            <LoginButton />
+            <Link href="/login">
+              <button className="px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-lg transition-colors">
+                Sign In
+              </button>
+            </Link>
           </div>
         ) : (
           <form onSubmit={handleSendMessage} className="flex space-x-2">

@@ -1,81 +1,93 @@
-'use client'
+"use client";
 
-import { useState, useEffect } from 'react'
-import { useUser } from '@/stores/user-store'
-import { useChat } from '@/stores/chat-store'
-import { useChatModeration } from '@/hooks/useCloudflareChat'
-import { cn } from '@/lib/utils'
-import { 
-  MessageCircle, 
-  Users, 
-  Shield, 
-  Ban, 
-  Clock, 
+import { useState, useEffect } from "react";
+import { useUser } from "@/stores/user-store";
+import { useChat } from "@/stores/chat-store";
+import { useChatModeration } from "@/hooks/useCloudflareChat";
+import { cn } from "@/lib/utils";
+import { isSuccessResponse } from "@/lib/validation/utils";
+import {
+  MessageCircle,
+  Users,
+  Shield,
+  Ban,
+  Clock,
   Settings,
   AlertTriangle,
   CheckCircle,
   Eye,
-  EyeOff
-} from 'lucide-react'
+  EyeOff,
+} from "lucide-react";
 
 export function ChatModeration() {
-  const { isModerator, isAdmin } = useUser()
-  const { state: chatState } = useChat()
-  const { canModerate, getChatSettings, updateChatSettings, getChatUsers } = useChatModeration()
-  
-  const [chatSettings, setChatSettings] = useState<any>(null)
-  const [chatUsers, setChatUsers] = useState<any[]>([])
-  const [isLoading, setIsLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [showSettings, setShowSettings] = useState(false)
+  const { isModerator, isAdmin } = useUser();
+  const { state: chatState } = useChat();
+  const { canModerate, getChatSettings, updateChatSettings, getChatUsers } =
+    useChatModeration();
+
+  const [chatSettings, setChatSettings] = useState<any>(null);
+  const [chatUsers, setChatUsers] = useState<any[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [showSettings, setShowSettings] = useState(false);
 
   useEffect(() => {
     if (!canModerate) {
-      setIsLoading(false)
-      return
+      setIsLoading(false);
+      return;
     }
 
-    fetchChatData()
-    
+    fetchChatData();
+
     // Refresh data every 30 seconds
-    const interval = setInterval(fetchChatData, 30000)
-    return () => clearInterval(interval)
-  }, [canModerate])
+    const interval = setInterval(fetchChatData, 30000);
+    return () => clearInterval(interval);
+  }, [canModerate]);
 
   const fetchChatData = async () => {
     try {
-      setError(null)
-      
+      setError(null);
+
       const [settingsResponse, usersResponse] = await Promise.all([
         getChatSettings(),
-        getChatUsers()
-      ])
+        getChatUsers(),
+      ]);
 
-      setChatSettings(settingsResponse.settings)
-      setChatUsers(usersResponse.users || [])
+      if (isSuccessResponse(settingsResponse) && settingsResponse.settings) {
+        setChatSettings(settingsResponse.settings);
+      }
+      if (isSuccessResponse(usersResponse) && usersResponse.users) {
+        setChatUsers(usersResponse.users || []);
+      }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to fetch chat data')
+      setError(
+        err instanceof Error ? err.message : "Failed to fetch chat data"
+      );
     } finally {
-      setIsLoading(false)
+      setIsLoading(false);
     }
-  }
+  };
 
   const handleSettingsUpdate = async (newSettings: any) => {
     try {
-      await updateChatSettings(newSettings)
-      setChatSettings({ ...chatSettings, ...newSettings })
+      await updateChatSettings(newSettings);
+      setChatSettings({ ...chatSettings, ...newSettings });
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to update settings')
+      setError(
+        err instanceof Error ? err.message : "Failed to update settings"
+      );
     }
-  }
+  };
 
   if (!canModerate) {
     return (
       <div className="bg-dark-800 rounded-lg p-6 text-center">
         <Shield className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-        <p className="text-gray-400">Chat moderation requires moderator permissions</p>
+        <p className="text-gray-400">
+          Chat moderation requires moderator permissions
+        </p>
       </div>
-    )
+    );
   }
 
   if (isLoading) {
@@ -86,7 +98,7 @@ export function ChatModeration() {
           <span className="ml-3 text-gray-400">Loading chat data...</span>
         </div>
       </div>
-    )
+    );
   }
 
   return (
@@ -115,11 +127,13 @@ export function ChatModeration() {
             <MessageCircle className="w-4 h-4 text-blue-400" />
             <span className="text-sm text-gray-400">Connection</span>
           </div>
-          <div className={cn(
-            "text-lg font-semibold",
-            chatState.isConnected ? "text-green-400" : "text-red-400"
-          )}>
-            {chatState.isConnected ? 'Connected' : 'Disconnected'}
+          <div
+            className={cn(
+              "text-lg font-semibold",
+              chatState.isConnected ? "text-green-400" : "text-red-400"
+            )}
+          >
+            {chatState.isConnected ? "Connected" : "Disconnected"}
           </div>
         </div>
 
@@ -138,11 +152,13 @@ export function ChatModeration() {
       {showSettings && chatSettings && (
         <div className="mb-6 p-4 bg-dark-700 rounded-lg">
           <h3 className="text-lg font-medium text-white mb-4">Chat Settings</h3>
-          
+
           <div className="space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <label className="text-sm font-medium text-white">Slow Mode</label>
+                <label className="text-sm font-medium text-white">
+                  Slow Mode
+                </label>
                 <p className="text-xs text-gray-400">Limit message frequency</p>
               </div>
               <div className="flex items-center space-x-2">
@@ -151,7 +167,9 @@ export function ChatModeration() {
                   min="0"
                   max="300"
                   value={chatSettings.slowMode || 0}
-                  onChange={(e) => handleSettingsUpdate({ slowMode: parseInt(e.target.value) })}
+                  onChange={(e) =>
+                    handleSettingsUpdate({ slowMode: parseInt(e.target.value) })
+                  }
                   className="w-16 px-2 py-1 bg-dark-600 border border-dark-500 rounded text-white text-sm"
                 />
                 <span className="text-xs text-gray-400">sec</span>
@@ -160,20 +178,32 @@ export function ChatModeration() {
 
             <div className="flex items-center justify-between">
               <div>
-                <label className="text-sm font-medium text-white">Subscribers Only</label>
-                <p className="text-xs text-gray-400">Restrict chat to subscribers</p>
+                <label className="text-sm font-medium text-white">
+                  Subscribers Only
+                </label>
+                <p className="text-xs text-gray-400">
+                  Restrict chat to subscribers
+                </p>
               </div>
               <button
-                onClick={() => handleSettingsUpdate({ subscribersOnly: !chatSettings.subscribersOnly })}
+                onClick={() =>
+                  handleSettingsUpdate({
+                    subscribersOnly: !chatSettings.subscribersOnly,
+                  })
+                }
                 className={cn(
                   "relative inline-flex h-6 w-11 items-center rounded-full transition-colors",
-                  chatSettings.subscribersOnly ? "bg-primary-600" : "bg-gray-600"
+                  chatSettings.subscribersOnly
+                    ? "bg-primary-600"
+                    : "bg-gray-600"
                 )}
               >
                 <span
                   className={cn(
                     "inline-block h-4 w-4 transform rounded-full bg-white transition-transform",
-                    chatSettings.subscribersOnly ? "translate-x-6" : "translate-x-1"
+                    chatSettings.subscribersOnly
+                      ? "translate-x-6"
+                      : "translate-x-1"
                   )}
                 />
               </button>
@@ -181,11 +211,17 @@ export function ChatModeration() {
 
             <div className="flex items-center justify-between">
               <div>
-                <label className="text-sm font-medium text-white">Allow Links</label>
-                <p className="text-xs text-gray-400">Allow users to post links</p>
+                <label className="text-sm font-medium text-white">
+                  Allow Links
+                </label>
+                <p className="text-xs text-gray-400">
+                  Allow users to post links
+                </p>
               </div>
               <button
-                onClick={() => handleSettingsUpdate({ allowLinks: !chatSettings.allowLinks })}
+                onClick={() =>
+                  handleSettingsUpdate({ allowLinks: !chatSettings.allowLinks })
+                }
                 className={cn(
                   "relative inline-flex h-6 w-11 items-center rounded-full transition-colors",
                   chatSettings.allowLinks ? "bg-primary-600" : "bg-gray-600"
@@ -202,11 +238,17 @@ export function ChatModeration() {
 
             <div className="flex items-center justify-between">
               <div>
-                <label className="text-sm font-medium text-white">Allow Emotes</label>
+                <label className="text-sm font-medium text-white">
+                  Allow Emotes
+                </label>
                 <p className="text-xs text-gray-400">Enable custom emotes</p>
               </div>
               <button
-                onClick={() => handleSettingsUpdate({ allowEmotes: !chatSettings.allowEmotes })}
+                onClick={() =>
+                  handleSettingsUpdate({
+                    allowEmotes: !chatSettings.allowEmotes,
+                  })
+                }
                 className={cn(
                   "relative inline-flex h-6 w-11 items-center rounded-full transition-colors",
                   chatSettings.allowEmotes ? "bg-primary-600" : "bg-gray-600"
@@ -229,24 +271,33 @@ export function ChatModeration() {
         <h3 className="text-lg font-medium text-white mb-3">Recent Messages</h3>
         <div className="space-y-2 max-h-64 overflow-y-auto">
           {chatState.messages.slice(-10).map((message) => (
-            <div key={message.id} className="flex items-start space-x-3 p-2 bg-dark-700 rounded">
+            <div
+              key={message.id}
+              className="flex items-start space-x-3 p-2 bg-dark-700 rounded"
+            >
               <div className="w-8 h-8 bg-primary-600 rounded-full flex items-center justify-center flex-shrink-0">
                 <span className="text-white text-xs font-medium">
                   {message.username.charAt(0).toUpperCase()}
                 </span>
               </div>
-              
+
               <div className="flex-1 min-w-0">
                 <div className="flex items-center space-x-2 mb-1">
-                  <span className="text-sm font-medium text-white">{message.username}</span>
+                  <span className="text-sm font-medium text-white">
+                    {message.username}
+                  </span>
                   {message.metadata?.isModerator && (
-                    <span className="bg-green-600 text-white text-xs px-1 rounded">MOD</span>
+                    <span className="bg-green-600 text-white text-xs px-1 rounded">
+                      MOD
+                    </span>
                   )}
                   <span className="text-xs text-gray-500">
                     {new Date(message.timestamp).toLocaleTimeString()}
                   </span>
                 </div>
-                <p className="text-sm text-gray-300 break-words">{message.content}</p>
+                <p className="text-sm text-gray-300 break-words">
+                  {message.content}
+                </p>
               </div>
 
               <div className="flex space-x-1">
@@ -265,7 +316,7 @@ export function ChatModeration() {
               </div>
             </div>
           ))}
-          
+
           {chatState.messages.length === 0 && (
             <div className="text-center py-4 text-gray-400">
               No messages yet
@@ -279,7 +330,10 @@ export function ChatModeration() {
         <h3 className="text-lg font-medium text-white mb-3">Active Users</h3>
         <div className="space-y-2 max-h-32 overflow-y-auto">
           {chatUsers.map((user) => (
-            <div key={user.id} className="flex items-center justify-between p-2 bg-dark-700 rounded">
+            <div
+              key={user.id}
+              className="flex items-center justify-between p-2 bg-dark-700 rounded"
+            >
               <div className="flex items-center space-x-2">
                 <div className="w-6 h-6 bg-primary-600 rounded-full flex items-center justify-center">
                   <span className="text-white text-xs">
@@ -287,11 +341,13 @@ export function ChatModeration() {
                   </span>
                 </div>
                 <span className="text-sm text-white">{user.username}</span>
-                {user.role === 'moderator' && (
-                  <span className="bg-green-600 text-white text-xs px-1 rounded">MOD</span>
+                {user.role === "moderator" && (
+                  <span className="bg-green-600 text-white text-xs px-1 rounded">
+                    MOD
+                  </span>
                 )}
               </div>
-              
+
               <div className="flex space-x-1">
                 <button
                   className="p-1 text-gray-400 hover:text-yellow-400 transition-colors"
@@ -308,7 +364,7 @@ export function ChatModeration() {
               </div>
             </div>
           ))}
-          
+
           {chatUsers.length === 0 && (
             <div className="text-center py-4 text-gray-400">
               No active users
@@ -317,5 +373,5 @@ export function ChatModeration() {
         </div>
       </div>
     </div>
-  )
+  );
 }

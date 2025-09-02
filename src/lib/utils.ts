@@ -38,7 +38,17 @@ export function isValidUrl(url: string): boolean {
 // Stream platform detection
 export function getStreamPlatform(
   url: string
-): "twitch" | "youtube" | "hls" | "unknown" {
+):
+  | "twitch"
+  | "youtube"
+  | "facebook"
+  | "tiktok"
+  | "rumble"
+  | "instagram"
+  | "twitter"
+  | "threads"
+  | "hls"
+  | "unknown" {
   if (!isValidUrl(url)) return "unknown";
 
   const urlObj = new URL(url);
@@ -47,6 +57,14 @@ export function getStreamPlatform(
   if (hostname.includes("twitch.tv")) return "twitch";
   if (hostname.includes("youtube.com") || hostname.includes("youtu.be"))
     return "youtube";
+  if (hostname.includes("facebook.com") || hostname.includes("fb.com"))
+    return "facebook";
+  if (hostname.includes("tiktok.com")) return "tiktok";
+  if (hostname.includes("rumble.com")) return "rumble";
+  if (hostname.includes("instagram.com")) return "instagram";
+  if (hostname.includes("twitter.com") || hostname.includes("x.com"))
+    return "twitter";
+  if (hostname.includes("threads.net")) return "threads";
   if (url.includes(".m3u8") || url.includes("hls")) return "hls";
 
   return "unknown";

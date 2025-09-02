@@ -301,8 +301,8 @@ export function StreamGrid({
                     isActive={cell.id === activeId}
                     isDraggable={allowDragDrop}
                     onClick={() => handleCellClick(cell.id)}
-                    onStreamAssign={(streamId: string) =>
-                      handleStreamAssignment(cell.id, streamId)
+                    onStreamAssign={(streamId: string | null) =>
+                      handleStreamAssignment(cell.id, streamId || "")
                     }
                   />
                 )}
@@ -388,6 +388,7 @@ function createGridLayout(
         height: 1,
         streamId: stream?.id,
         isActive: !!stream && stream.status === "live",
+        overlayPosition: "bottom-right",
       });
     }
   }

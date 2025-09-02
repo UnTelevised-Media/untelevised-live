@@ -4,8 +4,8 @@ import { useState, useEffect } from "react";
 import { VideoModeControls } from "@/components/admin/VideoModeControls";
 import { VideoDisplayManager } from "@/components/video/VideoDisplayManager";
 import { AdminRoleManager } from "@/components/admin/AdminRoleManager";
+import { useAuth } from "@/components/auth/SimpleAuthProvider";
 import { useVideoMode } from "@/hooks/useVideoMode";
-import { useUser } from "@/stores/user-store";
 import { VideoDisplayMode, VideoModeConfig } from "@/types";
 import { cn } from "@/lib/utils";
 import {
@@ -23,7 +23,9 @@ import {
 
 export default function AdminVideoPage() {
   const { currentMode, isLoading, error, refreshConfig } = useVideoMode();
-  const { isAdmin } = useUser();
+  const { user } = useAuth();
+  // For now, allow all authenticated users admin access
+  const isAdmin = !!user;
   const [previewMode, setPreviewMode] = useState<"live" | "preview">("preview");
   const [lastUpdate, setLastUpdate] = useState<Date | null>(null);
 
@@ -83,17 +85,19 @@ export default function AdminVideoPage() {
       </div>
 
       {/* Admin Role Manager - Show if user is not admin */}
-      {!isAdmin() && (
+      {!isAdmin && (
         <div className="mb-8">
           <AdminRoleManager />
         </div>
       )}
 
       {/* Only show video controls if user is admin */}
-      {!isAdmin() ? (
+      {!isAdmin ? (
         <div className="bg-gray-800 rounded-lg p-8 text-center">
           <AlertTriangle className="w-16 h-16 text-yellow-500 mx-auto mb-4" />
-          <h2 className="text-xl font-semibold text-white mb-2">Admin Access Required</h2>
+          <h2 className="text-xl font-semibold text-white mb-2">
+            Admin Access Required
+          </h2>
           <p className="text-gray-400">
             You need admin privileges to access video management features.
             Please set your admin role above to continue.
@@ -131,57 +135,55 @@ export default function AdminVideoPage() {
               <RefreshCw className="w-5 h-5 text-gray-400" />
             </button>
           </div>
-        
 
-
-        {/* Current Mode Info */}
-        {currentMode && (
-          <div className="mt-6 grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="bg-dark-800 rounded-lg p-4">
-              <div className="flex items-center space-x-2 mb-2">
-                {currentMode.mode === "primary" ? (
-                  <Monitor className="w-5 h-5 text-primary-500" />
-                ) : (
-                  <Grid3X3 className="w-5 h-5 text-primary-500" />
-                )}
-                <span className="text-sm font-medium text-gray-300">
-                  Current Mode
-                </span>
+          {/* Current Mode Info */}
+          {currentMode && (
+            <div className="mt-6 grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="bg-dark-800 rounded-lg p-4">
+                <div className="flex items-center space-x-2 mb-2">
+                  {currentMode.mode === "primary" ? (
+                    <Monitor className="w-5 h-5 text-primary-500" />
+                  ) : (
+                    <Grid3X3 className="w-5 h-5 text-primary-500" />
+                  )}
+                  <span className="text-sm font-medium text-gray-300">
+                    Current Mode
+                  </span>
+                </div>
+                <p className="text-lg font-semibold text-white capitalize">
+                  {currentMode.mode === "primary"
+                    ? "Primary Video"
+                    : "Stream Wall"}
+                </p>
               </div>
-              <p className="text-lg font-semibold text-white capitalize">
-                {currentMode.mode === "primary"
-                  ? "Primary Video"
-                  : "Stream Wall"}
-              </p>
-            </div>
 
-            <div className="bg-dark-800 rounded-lg p-4">
-              <div className="flex items-center space-x-2 mb-2">
-                <Clock className="w-5 h-5 text-gray-400" />
-                <span className="text-sm font-medium text-gray-300">
-                  Last Updated
-                </span>
+              <div className="bg-dark-800 rounded-lg p-4">
+                <div className="flex items-center space-x-2 mb-2">
+                  <Clock className="w-5 h-5 text-gray-400" />
+                  <span className="text-sm font-medium text-gray-300">
+                    Last Updated
+                  </span>
+                </div>
+                <p className="text-lg font-semibold text-white">
+                  {lastUpdate ? lastUpdate.toLocaleTimeString() : "Never"}
+                </p>
               </div>
-              <p className="text-lg font-semibold text-white">
-                {lastUpdate ? lastUpdate.toLocaleTimeString() : "Never"}
-              </p>
-            </div>
 
-            <div className="bg-dark-800 rounded-lg p-4">
-              <div className="flex items-center space-x-2 mb-2">
-                <Activity className="w-5 h-5 text-gray-400" />
-                <span className="text-sm font-medium text-gray-300">
-                  Status
-                </span>
+              <div className="bg-dark-800 rounded-lg p-4">
+                <div className="flex items-center space-x-2 mb-2">
+                  <Activity className="w-5 h-5 text-gray-400" />
+                  <span className="text-sm font-medium text-gray-300">
+                    Status
+                  </span>
+                </div>
+                <p className="text-lg font-semibold text-green-400">
+                  Operational
+                </p>
               </div>
-              <p className="text-lg font-semibold text-green-400">
-                Operational
-              </p>
             </div>
-          </div>
-        )}
+          )}
         </>
-        )}
+      )}
 
       {/* Main Content */}
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-8">

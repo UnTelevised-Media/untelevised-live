@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useAuth } from "@/components/auth/SimpleAuthProvider";
+import { isSuccessResponse } from "@/lib/validation/utils";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -23,32 +24,51 @@ import {
   Trash2,
   Eye,
 } from "lucide-react";
-import { StreamSubmission, Stream } from "@/lib/db";
+// Import types from the global types file
+import { Stream, StreamType, StreamStatus } from "@/types";
+
+// Extended types for admin functionality
+type StreamSubmission = {
+  id: string;
+  title: string;
+  description?: string;
+  url: string;
+  originalUrl: string; // Add missing property
+  status: "pending" | "approved" | "rejected";
+  submittedAt: Date;
+  submittedBy: string;
+  platform?: string;
+  type?: StreamType;
+};
+
+// Extended Stream type for admin
+type AdminStream = Stream & {
+  description?: string;
+  isActive: boolean;
+  isOnStreamWall: boolean;
+  platform?: string;
+};
 import { useRouter } from "next/navigation";
 
 export default function AdminDashboard() {
-  const { user, isAuthenticated } = useAuth();
+  const { user } = useAuth();
   const router = useRouter();
   const [pendingSubmissions, setPendingSubmissions] = useState<
     StreamSubmission[]
   >([]);
-  const [approvedStreams, setApprovedStreams] = useState<Stream[]>([]);
-  const [streamWallStreams, setStreamWallStreams] = useState<Stream[]>([]);
+  const [approvedStreams, setApprovedStreams] = useState<AdminStream[]>([]);
+  const [streamWallStreams, setStreamWallStreams] = useState<AdminStream[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!isAuthenticated) {
-      router.push("/");
-      return;
-    }
-
-    if (user && user.role !== "admin" && user.role !== "moderator") {
+    // For now, allow all authenticated users admin access
+    if (!user) {
       router.push("/");
       return;
     }
 
     loadData();
-  }, [isAuthenticated, user, router]);
+  }, [user, router]);
 
   const loadData = async () => {
     try {
@@ -57,22 +77,28 @@ export default function AdminDashboard() {
       // Load pending submissions
       const pendingResponse = await fetch("/api/admin/streams?type=pending");
       if (pendingResponse.ok) {
-        const pendingData = await pendingResponse.json();
-        setPendingSubmissions(pendingData.submissions || []);
+        const pendingData: unknown = await pendingResponse.json();
+        if (isSuccessResponse(pendingData) && pendingData.submissions) {
+          setPendingSubmissions(pendingData.submissions || []);
+        }
       }
 
       // Load approved streams
       const approvedResponse = await fetch("/api/admin/streams?type=approved");
       if (approvedResponse.ok) {
-        const approvedData = await approvedResponse.json();
-        setApprovedStreams(approvedData.streams || []);
+        const approvedData: unknown = await approvedResponse.json();
+        if (isSuccessResponse(approvedData) && approvedData.streams) {
+          setApprovedStreams(approvedData.streams || []);
+        }
       }
 
       // Load stream wall streams
       const wallResponse = await fetch("/api/admin/streams?type=stream-wall");
       if (wallResponse.ok) {
-        const wallData = await wallResponse.json();
-        setStreamWallStreams(wallData.streams || []);
+        const wallData: unknown = await wallResponse.json();
+        if (isSuccessResponse(wallData) && wallData.streams) {
+          setStreamWallStreams(wallData.streams || []);
+        }
       }
     } catch (error) {
       console.error("Error loading admin data:", error);
@@ -133,13 +159,12 @@ export default function AdminDashboard() {
     }
   };
 
-  if (!isAuthenticated || !user) {
+  if (!user) {
     return <div>Loading...</div>;
   }
 
-  if (user.role !== "admin" && user.role !== "moderator") {
-    return <div>Access denied</div>;
-  }
+  // For now, allow all authenticated users admin access
+  // TODO: Implement proper role-based access control with Stack Auth
 
   return (
     <div className="container mx-auto p-6">

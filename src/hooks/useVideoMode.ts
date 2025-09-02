@@ -8,6 +8,7 @@ import {
   StreamWallConfig,
   LayoutTemplate,
 } from "@/types";
+import { isSuccessResponse } from "@/lib/validation/utils";
 
 interface UseVideoModeReturn {
   currentMode: VideoModeConfig | null;
@@ -152,7 +153,9 @@ export function useVideoMode(): UseVideoModeReturn {
       }
 
       const [data] = await Promise.all([response.json(), minLoadTime]);
-      setCurrentMode(data.mode || null);
+      if (isSuccessResponse(data) && data.mode) {
+        setCurrentMode(data.mode || null);
+      }
     } catch (err) {
       const errorMessage =
         err instanceof Error ? err.message : "Failed to load video mode";
@@ -206,8 +209,10 @@ export function useVideoMode(): UseVideoModeReturn {
           );
         }
 
-        const data = await response.json();
-        setCurrentMode(data.mode);
+        const data: unknown = await response.json();
+        if (isSuccessResponse(data) && data.mode) {
+          setCurrentMode(data.mode);
+        }
       } catch (err) {
         const errorMessage =
           err instanceof Error ? err.message : "Failed to switch video mode";
@@ -320,8 +325,11 @@ export function useVideoMode(): UseVideoModeReturn {
         return DEFAULT_LAYOUTS;
       }
 
-      const data = await response.json();
-      return data.layouts || DEFAULT_LAYOUTS;
+      const data: unknown = await response.json();
+      if (isSuccessResponse(data) && data.layouts) {
+        return data.layouts || DEFAULT_LAYOUTS;
+      }
+      return DEFAULT_LAYOUTS;
     } catch (err) {
       console.warn("Error loading layouts:", err);
       return DEFAULT_LAYOUTS;
@@ -413,8 +421,12 @@ export function createDefaultVideoModeConfig(
       muted: false,
     };
   } else if (mode === "stream-wall") {
+    const defaultLayout = DEFAULT_LAYOUTS[1] || DEFAULT_LAYOUTS[0];
+    if (!defaultLayout) {
+      throw new Error("No default layout templates available");
+    }
     baseConfig.streamWall = {
-      layoutTemplate: DEFAULT_LAYOUTS[1], // Default to 2x1 grid
+      layoutTemplate: defaultLayout, // Default to 2x1 grid or fallback to first layout
       selectedStreams: [],
       showOverlays: true,
       overlayConfig: {

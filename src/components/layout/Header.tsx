@@ -4,24 +4,13 @@ import { useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/components/auth/SimpleAuthProvider";
 import { useChat } from "@/stores/chat-store";
-import { LoginButton } from "@/components/auth/LoginButton";
 import { cn } from "@/lib/utils";
-import {
-  Menu,
-  X,
-  User,
-  Settings,
-  LogOut,
-  MessageCircle,
-  Bell,
-  Search,
-} from "lucide-react";
+import { Menu, X, MessageCircle, Bell, Search } from "lucide-react";
 
 export function Header() {
-  const { user, isAuthenticated, logout } = useAuth();
+  const { user, logout } = useAuth();
   const { state: chatState } = useChat();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [showUserMenu, setShowUserMenu] = useState(false);
 
   return (
     <header className="bg-dark-900 border-b border-dark-700">
@@ -89,75 +78,26 @@ export function Header() {
               </span>
             </div>
 
-            {/* User menu */}
-            {isAuthenticated ? (
-              <div className="relative">
-                <button
-                  onClick={() => setShowUserMenu(!showUserMenu)}
-                  className="flex items-center space-x-2 p-2 rounded-lg hover:bg-dark-800 transition-colors"
-                >
-                  <div className="w-8 h-8 bg-primary-600 rounded-full flex items-center justify-center">
-                    <span className="text-white text-sm font-medium">
-                      {user?.username?.charAt(0).toUpperCase() ||
-                        user?.email?.charAt(0).toUpperCase() ||
-                        "U"}
-                    </span>
-                  </div>
-                  <span className="text-white text-sm hidden sm:block">
-                    {user?.username || user?.displayName || "User"}
-                  </span>
-                </button>
-
-                {showUserMenu && (
-                  <>
-                    <div className="absolute right-0 top-12 w-48 bg-dark-800 rounded-lg shadow-xl border border-dark-600 py-2 z-50">
-                      <div className="px-4 py-2 border-b border-dark-600">
-                        <p className="text-sm font-medium text-white">
-                          {user?.displayName ||
-                            user?.username ||
-                            user?.email ||
-                            "User"}
-                        </p>
-                        <p className="text-xs text-gray-400 capitalize">
-                          {user?.role || "user"}
-                        </p>
-                      </div>
-
-                      <Link
-                        href="/profile"
-                        className="flex items-center space-x-2 px-4 py-2 text-gray-300 hover:bg-dark-700 transition-colors"
-                      >
-                        <User className="w-4 h-4" />
-                        <span>Profile</span>
-                      </Link>
-
-                      <Link
-                        href="/settings"
-                        className="flex items-center space-x-2 px-4 py-2 text-gray-300 hover:bg-dark-700 transition-colors"
-                      >
-                        <Settings className="w-4 h-4" />
-                        <span>Settings</span>
-                      </Link>
-
-                      <button
-                        onClick={logout}
-                        className="flex items-center space-x-2 w-full px-4 py-2 text-gray-300 hover:bg-dark-700 transition-colors"
-                      >
-                        <LogOut className="w-4 h-4" />
-                        <span>Sign Out</span>
-                      </button>
-                    </div>
-
-                    <div
-                      className="fixed inset-0 z-40"
-                      onClick={() => setShowUserMenu(false)}
-                    />
-                  </>
-                )}
-              </div>
-            ) : (
-              <LoginButton />
-            )}
+            {/* Simple Auth Integration */}
+            <div className="flex items-center space-x-4">
+              {user ? (
+                <div className="flex items-center space-x-2">
+                  <span className="text-white text-sm">{user.displayName}</span>
+                  <button
+                    onClick={logout}
+                    className="px-3 py-1 bg-red-600 hover:bg-red-700 text-white text-sm rounded transition-colors"
+                  >
+                    Logout
+                  </button>
+                </div>
+              ) : (
+                <Link href="/login">
+                  <button className="px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-lg transition-colors">
+                    Sign In
+                  </button>
+                </Link>
+              )}
+            </div>
 
             {/* Mobile menu button */}
             <button

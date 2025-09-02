@@ -283,10 +283,13 @@ class VideoModeManager implements IVideoModeManager {
         muted: false,
       };
     } else if (mode === "stream-wall") {
+      const defaultLayout =
+        this.layouts.find((l) => l.id === "dual-horizontal") || this.layouts[0];
+      if (!defaultLayout) {
+        throw new Error("No layout templates available");
+      }
       config.streamWall = {
-        layoutTemplate:
-          this.layouts.find((l) => l.id === "dual-horizontal") ||
-          this.layouts[0],
+        layoutTemplate: defaultLayout,
         selectedStreams: [],
         showOverlays: true,
         overlayConfig: {
@@ -324,7 +327,7 @@ class VideoModeManager implements IVideoModeManager {
     metadata?: Record<string, any>
   ): void {
     const action: AdminAction = {
-      id: `action_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+      id: `action_${Date.now()}_${Math.random().toString(36).substring(2, 11)}`,
       type,
       description,
       userId: "system", // In a real app, this would come from the authenticated user
@@ -430,7 +433,7 @@ class VideoModeManager implements IVideoModeManager {
   ): Promise<LayoutTemplate> {
     const newLayout: LayoutTemplate = {
       ...template,
-      id: `layout_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+      id: `layout_${Date.now()}_${Math.random().toString(36).substring(2, 11)}`,
     };
 
     this.layouts.push(newLayout);
@@ -453,15 +456,27 @@ class VideoModeManager implements IVideoModeManager {
       throw new Error(`Layout with id ${id} not found`);
     }
 
-    this.layouts[layoutIndex] = {
-      ...this.layouts[layoutIndex],
-      ...updates,
+    const currentLayout = this.layouts[layoutIndex];
+    if (!currentLayout) {
+      throw new Error(`Layout with id ${id} not found`);
+    }
+
+    // Create updated layout with proper type safety
+    const updatedLayout: LayoutTemplate = {
+      id: currentLayout.id,
+      name: updates.name ?? currentLayout.name,
+      rows: updates.rows ?? currentLayout.rows,
+      cols: updates.cols ?? currentLayout.cols,
+      cells: updates.cells ?? currentLayout.cells,
+      previewImage: updates.previewImage ?? currentLayout.previewImage,
     };
+
+    this.layouts[layoutIndex] = updatedLayout;
 
     this.saveToStorage();
     this.logAdminAction(
       "layout.template.updated",
-      `Updated layout template: ${this.layouts[layoutIndex].name}`,
+      `Updated layout template: ${updatedLayout.name}`,
       { layoutId: id, updates }
     );
   }
@@ -478,6 +493,10 @@ class VideoModeManager implements IVideoModeManager {
     }
 
     const deletedLayout = this.layouts[layoutIndex];
+    if (!deletedLayout) {
+      throw new Error(`Layout with id ${id} not found`);
+    }
+
     this.layouts.splice(layoutIndex, 1);
 
     this.saveToStorage();

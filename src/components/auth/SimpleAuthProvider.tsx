@@ -1,100 +1,160 @@
 "use client";
 
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useState,
-  ReactNode,
-} from "react";
-import { User } from "@/lib/db";
+import { createContext, useContext, useState, useEffect, ReactNode } from "react";
 
-interface AuthContextType {
+// Simple auth types
+export interface User {
+  id: string;
+  username: string;
+  displayName: string;
+  role: "viewer" | "streamer" | "moderator" | "admin";
+  permissions: string[];
+  preferences: {
+    theme?: string;
+    chatNotifications?: boolean;
+    streamNotifications?: boolean;
+    autoplay?: boolean;
+    defaultVolume?: number;
+    preferredQuality?: string;
+  };
+  createdAt: Date;
+  lastActiveAt: Date;
+}
+
+export interface AuthContextType {
   user: User | null;
-  isGuest: boolean;
-  isAuthenticated: boolean;
-  login: () => void;
+  isLoading: boolean;
+  login: (username: string, password: string) => Promise<boolean>;
   logout: () => void;
-  refreshUser: () => Promise<void>;
+  isAuthenticated: boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-interface AuthProviderProps {
+interface SimpleAuthProviderProps {
   children: ReactNode;
 }
 
-export function SimpleAuthProvider({ children }: AuthProviderProps) {
+export function SimpleAuthProvider({ children }: SimpleAuthProviderProps) {
   const [user, setUser] = useState<User | null>(null);
-  const [mounted, setMounted] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    setMounted(true);
-    // Check for existing session on mount (non-blocking)
-    checkExistingSession();
+    // Check for existing session on mount
+    const checkSession = async () => {
+      try {
+        const token = localStorage.getItem("auth-token");
+        if (token) {
+          // In a real app, validate the token with your backend
+          // For now, create a mock user
+          const mockUser: User = {
+            id: "user_1",
+            username: "viewer",
+            displayName: "Viewer",
+            role: "viewer",
+            permissions: ["chat.send"],
+            preferences: {
+              theme: "dark",
+              chatNotifications: true,
+              streamNotifications: true,
+              autoplay: true,
+              defaultVolume: 0.7,
+              preferredQuality: "auto",
+            },
+            createdAt: new Date("2024-01-01"),
+            lastActiveAt: new Date(),
+          };
+          setUser(mockUser);
+        }
+      } catch (error) {
+        console.error("Session check failed:", error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    checkSession();
   }, []);
 
-  const checkExistingSession = async () => {
+  const login = async (username: string, password: string): Promise<boolean> => {
     try {
-      const response = await fetch("/api/auth/sync-user", {
-        credentials: "include",
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        if (data.success) {
-          setUser(data.user);
-        }
+      setIsLoading(true);
+      
+      // Mock login logic - in a real app, call your authentication API
+      if (username === "admin" && password === "admin") {
+        const adminUser: User = {
+          id: "admin_1",
+          username: "admin",
+          displayName: "Administrator",
+          role: "admin",
+          permissions: [
+            "chat.send",
+            "chat.moderate",
+            "stream.manage",
+            "stream.create",
+            "user.ban",
+            "user.timeout",
+            "admin.access",
+          ],
+          preferences: {
+            theme: "dark",
+            chatNotifications: true,
+            streamNotifications: true,
+            autoplay: true,
+            defaultVolume: 0.7,
+            preferredQuality: "auto",
+          },
+          createdAt: new Date("2024-01-01"),
+          lastActiveAt: new Date(),
+        };
+        
+        setUser(adminUser);
+        localStorage.setItem("auth-token", "admin_token_123");
+        return true;
+      } else if (username === "viewer" && password === "viewer") {
+        const viewerUser: User = {
+          id: "user_1",
+          username: "viewer",
+          displayName: "Viewer",
+          role: "viewer",
+          permissions: ["chat.send"],
+          preferences: {
+            theme: "dark",
+            chatNotifications: true,
+            streamNotifications: true,
+            autoplay: true,
+            defaultVolume: 0.7,
+            preferredQuality: "auto",
+          },
+          createdAt: new Date("2024-01-01"),
+          lastActiveAt: new Date(),
+        };
+        
+        setUser(viewerUser);
+        localStorage.setItem("auth-token", "user_token_123");
+        return true;
       }
+      
+      return false;
     } catch (error) {
-      // Silently fail - user remains in guest mode
-      console.debug("No existing session found");
+      console.error("Login failed:", error);
+      return false;
+    } finally {
+      setIsLoading(false);
     }
   };
 
-  const refreshUser = async () => {
-    try {
-      const response = await fetch("/api/auth/sync-user", {
-        credentials: "include",
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        if (data.success) {
-          setUser(data.user);
-        } else {
-          setUser(null);
-        }
-      } else {
-        setUser(null);
-      }
-    } catch (error) {
-      console.error("Error refreshing user:", error);
-      setUser(null);
-    }
-  };
-
-  const login = () => {
-    // Redirect to login page or open modal
-    window.location.href = "/api/auth/login";
-  };
-
-  const logout = async () => {
-    try {
-      await fetch("/api/auth/logout", { method: "POST" });
-      setUser(null);
-    } catch (error) {
-      console.error("Error during logout:", error);
-    }
+  const logout = () => {
+    setUser(null);
+    localStorage.removeItem("auth-token");
   };
 
   const value: AuthContextType = {
     user,
-    isGuest: !user,
-    isAuthenticated: !!user,
+    isLoading,
     login,
     logout,
-    refreshUser,
+    isAuthenticated: !!user,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
@@ -106,29 +166,4 @@ export function useAuth() {
     throw new Error("useAuth must be used within a SimpleAuthProvider");
   }
   return context;
-}
-
-// Compatibility hook for existing code
-export function useUser() {
-  const { user, isGuest, isAuthenticated } = useAuth();
-
-  return {
-    state: {
-      currentUser: user,
-      isAuthenticated,
-      isLoading: false, // No loading states - always ready
-      error: null,
-      preferences: user?.preferences || {},
-    },
-    hasPermission: (permission: string) => {
-      if (!user) return false;
-      if (user.role === "admin") return true;
-      return user.permissions.includes(permission);
-    },
-    isModerator: () =>
-      user?.role === "moderator" || user?.role === "admin" || false,
-    isStreamer: () =>
-      user?.role === "streamer" || user?.role === "admin" || false,
-    isAdmin: () => user?.role === "admin" || false,
-  };
 }
