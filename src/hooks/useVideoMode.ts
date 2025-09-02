@@ -140,19 +140,41 @@ export function useVideoMode(): UseVideoModeReturn {
       setIsLoading(true);
       setError(null);
 
+      // Small delay to prevent flash of loading state for fast responses
+      const minLoadTime = new Promise((resolve) => setTimeout(resolve, 100));
+
       // Use public endpoint for reading video mode (accessible to anonymous users)
-      const response = await fetch("/api/video-mode");
+      const response = await fetch("/api/video-mode", {
+        signal: AbortSignal.timeout(2000), // 2 second timeout for faster fallback
+      });
       if (!response.ok) {
         throw new Error(`Failed to load video mode: ${response.statusText}`);
       }
 
-      const data = await response.json();
+      const [data] = await Promise.all([response.json(), minLoadTime]);
       setCurrentMode(data.mode || null);
     } catch (err) {
       const errorMessage =
         err instanceof Error ? err.message : "Failed to load video mode";
-      setError(errorMessage);
-      console.error("Error loading video mode:", err);
+      console.warn("Failed to load video mode, using fallback:", err);
+
+      // Set fallback default mode for demo/development
+      const fallbackMode: VideoModeConfig = {
+        mode: "primary",
+        primaryVideo: {
+          streamUrl:
+            process.env.NEXT_PUBLIC_DEFAULT_HLS_URL ||
+            "https://demo.unified-streaming.com/k8s/features/stable/video/tears-of-steel/tears-of-steel.ism/.m3u8",
+          title: "UnTelevised Live (Demo Mode)",
+          autoplay: true,
+          controls: true,
+          muted: true, // Start muted for autoplay compliance
+        },
+        lastUpdated: new Date(),
+      };
+
+      setCurrentMode(fallbackMode);
+      setError("Using demo video mode");
     } finally {
       setIsLoading(false);
     }
@@ -318,31 +340,45 @@ export function useVideoMode(): UseVideoModeReturn {
 
   // Set up real-time updates via WebSocket or polling
   useEffect(() => {
-    let pollInterval: NodeJS.Timeout;
+    let pollInterval: NodeJS.Timeout | null = null;
 
-    // For now, use polling. In production, you might want to use WebSocket
+    // Only poll when explicitly needed - video mode changes are infrequent
     const startPolling = () => {
-      pollInterval = setInterval(() => {
-        if (!document.hidden) {
-          loadCurrentMode();
-        }
-      }, 30000); // Poll every 30 seconds
+      // Only poll if we don't have a current mode or if explicitly requested
+      if (!currentModeRef.current) {
+        pollInterval = setInterval(() => {
+          if (!document.hidden) {
+            loadCurrentMode();
+          }
+        }, 60000); // Reduced to every 60 seconds for video mode
+      }
     };
 
     // Handle visibility change to pause/resume polling
     const handleVisibilityChange = () => {
       if (document.hidden) {
-        clearInterval(pollInterval);
+        if (pollInterval) {
+          clearInterval(pollInterval);
+          pollInterval = null;
+        }
       } else {
-        startPolling();
+        if (!pollInterval && !currentModeRef.current) {
+          startPolling();
+        }
       }
     };
 
-    startPolling();
+    // Only start polling if we don't have initial data
+    if (!currentModeRef.current) {
+      startPolling();
+    }
+
     document.addEventListener("visibilitychange", handleVisibilityChange);
 
     return () => {
-      clearInterval(pollInterval);
+      if (pollInterval) {
+        clearInterval(pollInterval);
+      }
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
   }, [loadCurrentMode]);

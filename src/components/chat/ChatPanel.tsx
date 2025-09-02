@@ -5,47 +5,97 @@ import { useChat } from "@/stores/chat-store";
 import { useAuth } from "@/components/auth/SimpleAuthProvider";
 import { LoginButton } from "@/components/auth/LoginButton";
 import { cn } from "@/lib/utils";
-import { Send, Users, Settings, Smile } from "lucide-react";
+import { Send, Users, Settings, Smile, Eye } from "lucide-react";
 
 export function ChatPanel() {
-  const { state: chatState, addMessage, resetUnreadCount } = useChat();
+  const { state: chatState, sendMessage, resetUnreadCount } = useChat();
   const { user, isGuest, isAuthenticated } = useAuth();
   const [message, setMessage] = useState("");
   const [isTyping, setIsTyping] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const messagesContainerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const [hasInitialLoad, setHasInitialLoad] = useState(false);
+  const [isUserScrolling, setIsUserScrolling] = useState(false);
 
-  // Auto-scroll to bottom when new messages arrive
+  // Check if user is at the bottom of the chat
+  const isAtBottom = () => {
+    if (!messagesContainerRef.current) return true;
+    const { scrollTop, scrollHeight, clientHeight } =
+      messagesContainerRef.current;
+    return scrollTop + clientHeight >= scrollHeight - 10; // 10px threshold
+  };
+
+  // Handle scroll events to detect if user is manually scrolling
+  const handleScroll = () => {
+    if (!hasInitialLoad) return; // Don't track during initial load
+
+    const atBottom = isAtBottom();
+    setIsUserScrolling(!atBottom);
+  };
+
+  // Auto-scroll to bottom when new messages arrive (but only if user is at bottom)
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [chatState.messages]);
+    // Only auto-scroll if we've had an initial load, there are messages, and user is at bottom
+    if (
+      hasInitialLoad &&
+      chatState.messages.length > 0 &&
+      messagesContainerRef.current &&
+      !isUserScrolling
+    ) {
+      // Scroll within the chat container, not the entire page
+      messagesContainerRef.current.scrollTop =
+        messagesContainerRef.current.scrollHeight;
+    }
+  }, [chatState.messages.length, hasInitialLoad, isUserScrolling]);
+
+  // Mark initial load as complete after first render
+  useEffect(() => {
+    if (chatState.messages.length > 0 && !hasInitialLoad) {
+      // Set initial load flag after a short delay to avoid initial scroll
+      setTimeout(() => {
+        setHasInitialLoad(true);
+      }, 500);
+    }
+  }, [chatState.messages.length, hasInitialLoad]);
 
   // Reset unread count when component mounts
   useEffect(() => {
     resetUnreadCount();
   }, []); // Only run on mount, not when resetUnreadCount changes
 
-  const handleSendMessage = (e: React.FormEvent) => {
+  const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!message.trim() || !user || !isAuthenticated) return;
 
-    const newMessage = {
-      id: `msg-${Date.now()}`,
-      userId: user.id,
-      username: user.username || user.email?.split("@")[0] || "User",
-      content: message.trim(),
-      timestamp: new Date(),
-      type: "message" as const,
-      metadata: {
-        isModerator: user.role === "moderator" || user.role === "admin",
-        isStreamer: user.role === "streamer" || user.role === "admin",
-      },
-    };
+    const messageContent = message.trim();
+    setMessage(""); // Clear input immediately
+    setIsTyping(true);
 
-    addMessage(newMessage);
-    setMessage("");
-    inputRef.current?.focus();
+    try {
+      const success = await sendMessage(messageContent);
+      if (success) {
+        // Reset scroll tracking and scroll to bottom after successful message send
+        setIsUserScrolling(false);
+        setTimeout(() => {
+          if (messagesContainerRef.current) {
+            messagesContainerRef.current.scrollTop =
+              messagesContainerRef.current.scrollHeight;
+          }
+        }, 100);
+      } else {
+        // If sending failed, restore the message
+        setMessage(messageContent);
+      }
+    } catch (error) {
+      console.error("Error sending message:", error);
+      // Restore the message on error
+      setMessage(messageContent);
+    } finally {
+      setIsTyping(false);
+      inputRef.current?.focus();
+    }
   };
 
   const formatTime = (date: Date) => {
@@ -69,9 +119,9 @@ export function ChatPanel() {
   };
 
   return (
-    <div className="flex flex-col h-full bg-dark-900 rounded-lg border border-dark-700">
+    <div className="flex flex-col h-full max-h-[calc(100vh-8rem)] min-h-[calc(100vh-8rem)] bg-dark-900 rounded-lg border border-dark-700">
       {/* Chat header */}
-      <div className="flex items-center justify-between p-4 border-b border-dark-700">
+      <div className="flex items-center justify-between p-4 border-b border-dark-700 flex-shrink-0">
         <div className="flex items-center space-x-2">
           <h2 className="text-lg font-medium text-white">Live Chat</h2>
           <div
@@ -82,11 +132,29 @@ export function ChatPanel() {
           />
         </div>
 
-        <div className="flex items-center space-x-2">
-          <div className="flex items-center space-x-1 text-gray-400">
-            <Users className="w-4 h-4" />
-            <span className="text-sm">{chatState.users.size}</span>
+        <div className="flex items-center space-x-4">
+          {/* Active Chatters */}
+          <div
+            className="flex items-center space-x-1 text-gray-400 hover:text-gray-300 transition-colors cursor-help"
+            title="Active chatters - authenticated users who can send messages"
+          >
+            <Users className="w-4 h-4 text-blue-400" />
+            <span className="text-sm font-medium">
+              {chatState.activeChatters}
+            </span>
           </div>
+
+          {/* Total Viewers */}
+          <div
+            className="flex items-center space-x-1 text-gray-400 hover:text-gray-300 transition-colors cursor-help"
+            title="Total viewers - all users currently viewing the stream"
+          >
+            <Eye className="w-4 h-4 text-green-400" />
+            <span className="text-sm font-medium">
+              {chatState.totalViewers}
+            </span>
+          </div>
+
           <button className="p-1 text-gray-400 hover:text-white transition-colors">
             <Settings className="w-4 h-4" />
           </button>
@@ -94,7 +162,11 @@ export function ChatPanel() {
       </div>
 
       {/* Messages area */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-3 min-h-0">
+      <div
+        ref={messagesContainerRef}
+        onScroll={handleScroll}
+        className="flex-1 overflow-y-auto p-4 space-y-3 min-h-0 scroll-smooth"
+      >
         {chatState.messages.length === 0 ? (
           <div className="text-center text-gray-500 py-8">
             <p>No messages yet. Start the conversation!</p>
@@ -162,7 +234,7 @@ export function ChatPanel() {
       </div>
 
       {/* Chat input */}
-      <div className="border-t border-dark-700 p-4">
+      <div className="border-t border-dark-700 p-4 flex-shrink-0">
         {isGuest ? (
           <div className="text-center py-4">
             <p className="text-gray-400 text-sm mb-3">

@@ -3,7 +3,9 @@
 import { useState, useEffect } from "react";
 import { VideoModeControls } from "@/components/admin/VideoModeControls";
 import { VideoDisplayManager } from "@/components/video/VideoDisplayManager";
+import { AdminRoleManager } from "@/components/admin/AdminRoleManager";
 import { useVideoMode } from "@/hooks/useVideoMode";
+import { useUser } from "@/stores/user-store";
 import { VideoDisplayMode, VideoModeConfig } from "@/types";
 import { cn } from "@/lib/utils";
 import {
@@ -21,6 +23,7 @@ import {
 
 export default function AdminVideoPage() {
   const { currentMode, isLoading, error, refreshConfig } = useVideoMode();
+  const { isAdmin } = useUser();
   const [previewMode, setPreviewMode] = useState<"live" | "preview">("preview");
   const [lastUpdate, setLastUpdate] = useState<Date | null>(null);
 
@@ -76,7 +79,28 @@ export default function AdminVideoPage() {
               Configure video display modes, layouts, and streaming settings
             </p>
           </div>
+        </div>
+      </div>
 
+      {/* Admin Role Manager - Show if user is not admin */}
+      {!isAdmin() && (
+        <div className="mb-8">
+          <AdminRoleManager />
+        </div>
+      )}
+
+      {/* Only show video controls if user is admin */}
+      {!isAdmin() ? (
+        <div className="bg-gray-800 rounded-lg p-8 text-center">
+          <AlertTriangle className="w-16 h-16 text-yellow-500 mx-auto mb-4" />
+          <h2 className="text-xl font-semibold text-white mb-2">Admin Access Required</h2>
+          <p className="text-gray-400">
+            You need admin privileges to access video management features.
+            Please set your admin role above to continue.
+          </p>
+        </div>
+      ) : (
+        <>
           <div className="flex items-center space-x-4">
             {/* Status Indicator */}
             <div className="flex items-center space-x-2">
@@ -331,6 +355,8 @@ export default function AdminVideoPage() {
           </div>
         </div>
       </div>
+        </>
+      )}
     </div>
   );
 }

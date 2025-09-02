@@ -50,8 +50,43 @@ export function VideoPlayer({
   const [currentQuality, setCurrentQuality] = useState<StreamQuality | null>(
     null
   );
+  const [autoplayFailed, setAutoplayFailed] = useState(false);
+  const [userInteracted, setUserInteracted] = useState(false);
 
-  const hideControlsTimeout = useRef<NodeJS.Timeout>();
+  const hideControlsTimeout = useRef<NodeJS.Timeout | null>(null);
+
+  // Safe autoplay function that handles browser policy
+  const attemptAutoplay = useCallback(async () => {
+    const video = videoRef.current;
+    if (!video || !autoplay) return;
+
+    try {
+      // First try with muted autoplay (browsers allow this)
+      video.muted = true;
+      setIsMuted(true);
+      await video.play();
+      setAutoplayFailed(false);
+    } catch (error) {
+      console.warn("Autoplay failed:", error);
+      setAutoplayFailed(true);
+      // Don't throw error, just show play button overlay
+    }
+  }, [autoplay]);
+
+  // Handle user interaction to start playback
+  const handleUserPlay = useCallback(async () => {
+    const video = videoRef.current;
+    if (!video) return;
+
+    try {
+      setUserInteracted(true);
+      setAutoplayFailed(false);
+      await video.play();
+    } catch (error) {
+      console.error("Failed to play video:", error);
+      setError("Failed to start video playback");
+    }
+  }, []);
 
   // Initialize HLS player
   useEffect(() => {
@@ -95,7 +130,7 @@ export function VideoPlayer({
         setQualities(levels);
 
         if (autoplay) {
-          video.play().catch(console.error);
+          attemptAutoplay();
         }
       });
 
@@ -125,7 +160,7 @@ export function VideoPlayer({
       video.src = stream.url;
       setIsLoading(false);
       if (autoplay) {
-        video.play().catch(console.error);
+        attemptAutoplay();
       }
     } else {
       setError("HLS not supported in this browser");
@@ -174,9 +209,9 @@ export function VideoPlayer({
     if (isPlaying) {
       video.pause();
     } else {
-      video.play().catch(console.error);
+      handleUserPlay();
     }
-  }, [isPlaying]);
+  }, [isPlaying, handleUserPlay]);
 
   const toggleMute = useCallback(() => {
     const video = videoRef.current;
@@ -272,6 +307,24 @@ export function VideoPlayer({
       {isLoading && (
         <div className="absolute inset-0 flex items-center justify-center bg-black/50">
           <div className="loading-spinner w-12 h-12" />
+        </div>
+      )}
+
+      {/* Autoplay failed overlay - show play button */}
+      {autoplayFailed && !userInteracted && !isPlaying && (
+        <div className="absolute inset-0 flex items-center justify-center bg-black/60 backdrop-blur-sm">
+          <button
+            onClick={handleUserPlay}
+            className="flex items-center justify-center w-20 h-20 bg-white/20 hover:bg-white/30 rounded-full transition-all duration-300 hover:scale-110"
+          >
+            <Play className="w-10 h-10 text-white ml-1" />
+          </button>
+          <div className="absolute bottom-20 text-center text-white">
+            <p className="text-sm">Click to start video</p>
+            <p className="text-xs text-gray-300 mt-1">
+              Autoplay was blocked by your browser
+            </p>
+          </div>
         </div>
       )}
 

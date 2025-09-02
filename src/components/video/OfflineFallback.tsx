@@ -169,53 +169,50 @@ export function OfflineFallback({
         </div>
       )}
 
-      {/* Overlay Image and Content */}
+      {/* Overlay Image - Full Screen with increased transparency */}
       {!imageError && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center z-10 p-8">
-          <div className="flex flex-col items-center justify-center max-w-2xl mx-auto text-center">
-            <img
-              src={overlayImagePath}
-              alt="Offline Overlay"
-              className={cn(
-                "max-w-full max-h-[60%] object-contain transition-opacity duration-300 mb-8",
-                isImageLoaded ? "opacity-90" : "opacity-0"
+        <img
+          src={overlayImagePath}
+          alt="Offline Overlay"
+          className={cn(
+            "absolute inset-0 w-full h-full object-cover transition-opacity duration-300",
+            isImageLoaded ? "opacity-40" : "opacity-0"
+          )}
+          onLoad={handleImageLoad}
+          onError={handleImageError}
+        />
+      )}
+
+      {/* Centered Content Overlay */}
+      {isImageLoaded && (
+        <div className="absolute inset-0 flex flex-col items-center justify-center z-20 p-8">
+          <div className="text-center text-white bg-black/40 p-6 rounded-lg backdrop-blur-sm max-w-md mx-auto">
+            <h2 className="text-3xl font-bold mb-3 text-orange-400">Offline</h2>
+            <p className="text-gray-300 mb-6 text-lg">
+              Searching for livestreams...
+            </p>
+
+            <div className="flex flex-col gap-3 items-center">
+              {onRetry && (
+                <button
+                  onClick={onRetry}
+                  className="flex items-center justify-center space-x-2 px-6 py-3 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors w-full"
+                >
+                  <RefreshCw className="w-5 h-5" />
+                  <span>Retry Connection</span>
+                </button>
               )}
-              onLoad={handleImageLoad}
-              onError={handleImageError}
-            />
 
-            {isImageLoaded && (
-              <div className="text-center text-white bg-black/60 p-6 rounded-lg backdrop-blur-sm">
-                <h2 className="text-3xl font-bold mb-3 text-orange-400">
-                  Offline
-                </h2>
-                <p className="text-gray-300 mb-6 text-lg">
-                  Searching for livestreams...
-                </p>
-
-                <div className="flex flex-col sm:flex-row gap-3 justify-center">
-                  {onRetry && (
-                    <button
-                      onClick={onRetry}
-                      className="flex items-center justify-center space-x-2 px-6 py-3 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
-                    >
-                      <RefreshCw className="w-5 h-5" />
-                      <span>Retry Connection</span>
-                    </button>
-                  )}
-
-                  {showSubmitButton && (
-                    <Link
-                      href={submitButtonLink}
-                      className="flex items-center justify-center space-x-2 px-6 py-3 bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition-colors font-medium"
-                    >
-                      <Send className="w-5 h-5" />
-                      <span>{submitButtonText}</span>
-                    </Link>
-                  )}
-                </div>
-              </div>
-            )}
+              {showSubmitButton && (
+                <Link
+                  href={submitButtonLink}
+                  className="flex items-center justify-center space-x-2 px-6 py-3 bg-orange-600 text-white rounded-lg hover:bg-orange-700 transition-colors font-medium w-full"
+                >
+                  <Send className="w-5 h-5" />
+                  <span>{submitButtonText}</span>
+                </Link>
+              )}
+            </div>
           </div>
         </div>
       )}
@@ -223,7 +220,7 @@ export function OfflineFallback({
       {/* Fallback for image error */}
       {imageError && (
         <div className="absolute inset-0 flex items-center justify-center z-10">
-          <div className="text-center text-white bg-black/60 p-8 rounded-lg backdrop-blur-sm max-w-md mx-4">
+          <div className="text-center text-white bg-black/40 p-8 rounded-lg backdrop-blur-sm max-w-md mx-4">
             <WifiOff className="w-20 h-20 mx-auto mb-4 text-red-400" />
             <h2 className="text-2xl font-bold mb-2">Offline</h2>
             <p className="text-gray-300 mb-6">
@@ -315,15 +312,7 @@ export function OfflineFallback({
             </div>
 
             <div className="flex items-center space-x-2">
-              {onRetry && (
-                <button
-                  onClick={onRetry}
-                  className="flex items-center space-x-2 px-3 py-1 bg-primary-600 text-white rounded hover:bg-primary-700 transition-colors"
-                >
-                  <RefreshCw className="w-4 h-4" />
-                  <span className="text-sm">Retry</span>
-                </button>
-              )}
+              {/* Retry button removed - functionality is available in the main overlay */}
             </div>
           </div>
         </div>

@@ -82,9 +82,25 @@ export async function middleware(request: NextRequest) {
     );
 
     if (isAdminRoute) {
-      // TODO: Implement admin check by querying database for user role
-      // For now, we'll allow all authenticated users
-      // In a real implementation, you'd check the user's role from the database
+      // Check if user has admin privileges
+      // For now, we'll check if the email contains "admin" or matches specific patterns
+      const isUserAdmin =
+        user.email?.includes("admin") ||
+        user.email?.endsWith("@admin.com") ||
+        user.sub?.includes("admin");
+
+      if (!isUserAdmin) {
+        // User is not admin, deny access
+        if (pathname.startsWith("/api/")) {
+          return NextResponse.json(
+            { error: "Admin access required" },
+            { status: 403 }
+          );
+        } else {
+          const unauthorizedUrl = new URL("/unauthorized", request.url);
+          return NextResponse.redirect(unauthorizedUrl);
+        }
+      }
     }
 
     // Add user info to headers for use in API routes

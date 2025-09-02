@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useAuth } from "@/components/auth/SimpleAuthProvider";
 import { LoginButton } from "@/components/auth/LoginButton";
 import { User, Settings, LogOut } from "lucide-react";

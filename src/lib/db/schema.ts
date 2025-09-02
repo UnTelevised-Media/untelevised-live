@@ -164,7 +164,26 @@ export const streamWallLayouts = pgTable(
   })
 );
 
-// User sessions - for tracking active users (not storing chat messages)
+// Chat messages - for storing chat messages
+export const chatMessages = pgTable(
+  "chat_messages",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    content: text("content").notNull(),
+    roomId: text("room_id").default("general").notNull(),
+    userId: uuid("user_id")
+      .references(() => users.id)
+      .notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => ({
+    roomIdx: index("chat_messages_room_idx").on(table.roomId),
+    userIdx: index("chat_messages_user_idx").on(table.userId),
+    createdAtIdx: index("chat_messages_created_at_idx").on(table.createdAt),
+  })
+);
+
+// User sessions - for tracking active users
 export const userSessions = pgTable(
   "user_sessions",
   {
@@ -194,6 +213,7 @@ export const usersRelations = relations(users, ({ many }) => ({
   streamSubmissions: many(streamSubmissions),
   createdLayouts: many(streamWallLayouts),
   sessions: many(userSessions),
+  chatMessages: many(chatMessages),
 }));
 
 export const streamsRelations = relations(streams, ({ one }) => ({
@@ -237,6 +257,13 @@ export const streamWallLayoutsRelations = relations(
   })
 );
 
+export const chatMessagesRelations = relations(chatMessages, ({ one }) => ({
+  user: one(users, {
+    fields: [chatMessages.userId],
+    references: [users.id],
+  }),
+}));
+
 export const userSessionsRelations = relations(userSessions, ({ one }) => ({
   user: one(users, {
     fields: [userSessions.userId],
@@ -253,5 +280,7 @@ export type StreamSubmission = typeof streamSubmissions.$inferSelect;
 export type NewStreamSubmission = typeof streamSubmissions.$inferInsert;
 export type StreamWallLayout = typeof streamWallLayouts.$inferSelect;
 export type NewStreamWallLayout = typeof streamWallLayouts.$inferInsert;
+export type ChatMessage = typeof chatMessages.$inferSelect;
+export type NewChatMessage = typeof chatMessages.$inferInsert;
 export type UserSession = typeof userSessions.$inferSelect;
 export type NewUserSession = typeof userSessions.$inferInsert;

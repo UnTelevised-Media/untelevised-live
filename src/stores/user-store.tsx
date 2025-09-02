@@ -1,33 +1,33 @@
-'use client'
+"use client";
 
-import { createContext, useContext, useReducer, ReactNode } from 'react'
-import { User, UserPreferences } from '@/types'
+import { createContext, useContext, useReducer, ReactNode } from "react";
+import { User, UserPreferences } from "@/types";
 
 interface UserState {
-  currentUser: User | null
-  isAuthenticated: boolean
-  isLoading: boolean
-  error: string | null
-  preferences: UserPreferences
+  currentUser: User | null;
+  isAuthenticated: boolean;
+  isLoading: boolean;
+  error: string | null;
+  preferences: UserPreferences;
 }
 
 type UserAction =
-  | { type: 'SET_USER'; payload: User | null }
-  | { type: 'UPDATE_USER'; payload: Partial<User> }
-  | { type: 'SET_AUTHENTICATED'; payload: boolean }
-  | { type: 'SET_LOADING'; payload: boolean }
-  | { type: 'SET_ERROR'; payload: string | null }
-  | { type: 'UPDATE_PREFERENCES'; payload: Partial<UserPreferences> }
-  | { type: 'LOGOUT' }
+  | { type: "SET_USER"; payload: User | null }
+  | { type: "UPDATE_USER"; payload: Partial<User> }
+  | { type: "SET_AUTHENTICATED"; payload: boolean }
+  | { type: "SET_LOADING"; payload: boolean }
+  | { type: "SET_ERROR"; payload: string | null }
+  | { type: "UPDATE_PREFERENCES"; payload: Partial<UserPreferences> }
+  | { type: "LOGOUT" };
 
 const defaultPreferences: UserPreferences = {
-  theme: 'dark',
+  theme: "dark",
   chatNotifications: true,
   streamNotifications: true,
   autoplay: true,
   defaultVolume: 0.7,
-  preferredQuality: 'auto',
-}
+  preferredQuality: "auto",
+};
 
 const initialState: UserState = {
   currentUser: null,
@@ -35,142 +35,173 @@ const initialState: UserState = {
   isLoading: false,
   error: null,
   preferences: defaultPreferences,
-}
+};
 
 function userReducer(state: UserState, action: UserAction): UserState {
   switch (action.type) {
-    case 'SET_USER':
+    case "SET_USER":
       return {
         ...state,
         currentUser: action.payload,
         isAuthenticated: !!action.payload,
         preferences: action.payload?.preferences || state.preferences,
         error: null,
-      }
+      };
 
-    case 'UPDATE_USER':
-      if (!state.currentUser) return state
-      
-      const updatedUser = { ...state.currentUser, ...action.payload }
+    case "UPDATE_USER":
+      if (!state.currentUser) return state;
+
+      const updatedUser = { ...state.currentUser, ...action.payload };
       return {
         ...state,
         currentUser: updatedUser,
-      }
+      };
 
-    case 'SET_AUTHENTICATED':
+    case "SET_AUTHENTICATED":
       return {
         ...state,
         isAuthenticated: action.payload,
-      }
+      };
 
-    case 'SET_LOADING':
+    case "SET_LOADING":
       return {
         ...state,
         isLoading: action.payload,
-      }
+      };
 
-    case 'SET_ERROR':
+    case "SET_ERROR":
       return {
         ...state,
         error: action.payload,
         isLoading: false,
-      }
+      };
 
-    case 'UPDATE_PREFERENCES':
-      const newPreferences = { ...state.preferences, ...action.payload }
+    case "UPDATE_PREFERENCES":
+      const newPreferences = { ...state.preferences, ...action.payload };
       return {
         ...state,
         preferences: newPreferences,
-        currentUser: state.currentUser ? {
-          ...state.currentUser,
-          preferences: newPreferences,
-        } : null,
-      }
+        currentUser: state.currentUser
+          ? {
+              ...state.currentUser,
+              preferences: newPreferences,
+            }
+          : null,
+      };
 
-    case 'LOGOUT':
+    case "LOGOUT":
       return {
         ...initialState,
         preferences: state.preferences, // Keep preferences
-      }
+      };
 
     default:
-      return state
+      return state;
   }
 }
 
 interface UserContextType {
-  state: UserState
-  setUser: (user: User | null) => void
-  updateUser: (updates: Partial<User>) => void
-  setAuthenticated: (authenticated: boolean) => void
-  setLoading: (loading: boolean) => void
-  setError: (error: string | null) => void
-  updatePreferences: (preferences: Partial<UserPreferences>) => void
-  logout: () => void
-  hasPermission: (permission: string) => boolean
-  isModerator: () => boolean
-  isStreamer: () => boolean
-  isAdmin: () => boolean
+  state: UserState;
+  setUser: (user: User | null) => void;
+  updateUser: (updates: Partial<User>) => void;
+  setAuthenticated: (authenticated: boolean) => void;
+  setLoading: (loading: boolean) => void;
+  setError: (error: string | null) => void;
+  updatePreferences: (preferences: Partial<UserPreferences>) => void;
+  logout: () => void;
+  hasPermission: (permission: string) => boolean;
+  isModerator: () => boolean;
+  isStreamer: () => boolean;
+  isAdmin: () => boolean;
+  updateUserRole: (role: string) => Promise<boolean>;
 }
 
-const UserContext = createContext<UserContextType | undefined>(undefined)
+const UserContext = createContext<UserContextType | undefined>(undefined);
 
 export function UserProvider({ children }: { children: ReactNode }) {
-  const [state, dispatch] = useReducer(userReducer, initialState)
+  const [state, dispatch] = useReducer(userReducer, initialState);
 
   const setUser = (user: User | null) => {
-    dispatch({ type: 'SET_USER', payload: user })
-  }
+    dispatch({ type: "SET_USER", payload: user });
+  };
 
   const updateUser = (updates: Partial<User>) => {
-    dispatch({ type: 'UPDATE_USER', payload: updates })
-  }
+    dispatch({ type: "UPDATE_USER", payload: updates });
+  };
 
   const setAuthenticated = (authenticated: boolean) => {
-    dispatch({ type: 'SET_AUTHENTICATED', payload: authenticated })
-  }
+    dispatch({ type: "SET_AUTHENTICATED", payload: authenticated });
+  };
 
   const setLoading = (loading: boolean) => {
-    dispatch({ type: 'SET_LOADING', payload: loading })
-  }
+    dispatch({ type: "SET_LOADING", payload: loading });
+  };
 
   const setError = (error: string | null) => {
-    dispatch({ type: 'SET_ERROR', payload: error })
-  }
+    dispatch({ type: "SET_ERROR", payload: error });
+  };
 
   const updatePreferences = (preferences: Partial<UserPreferences>) => {
-    dispatch({ type: 'UPDATE_PREFERENCES', payload: preferences })
-    
+    dispatch({ type: "UPDATE_PREFERENCES", payload: preferences });
+
     // Persist preferences to localStorage
     try {
-      const currentPrefs = JSON.parse(localStorage.getItem('userPreferences') || '{}')
-      const newPrefs = { ...currentPrefs, ...preferences }
-      localStorage.setItem('userPreferences', JSON.stringify(newPrefs))
+      const currentPrefs = JSON.parse(
+        localStorage.getItem("userPreferences") || "{}"
+      );
+      const newPrefs = { ...currentPrefs, ...preferences };
+      localStorage.setItem("userPreferences", JSON.stringify(newPrefs));
     } catch (error) {
-      console.warn('Failed to save preferences to localStorage:', error)
+      console.warn("Failed to save preferences to localStorage:", error);
     }
-  }
+  };
 
   const logout = () => {
-    dispatch({ type: 'LOGOUT' })
-  }
+    dispatch({ type: "LOGOUT" });
+  };
 
   const hasPermission = (permission: string): boolean => {
-    if (!state.currentUser) return false
-    return state.currentUser.permissions.includes(permission as any)
-  }
+    if (!state.currentUser) return false;
+    return state.currentUser.permissions.includes(permission as any);
+  };
 
   const isModerator = (): boolean => {
-    return state.currentUser?.role === 'moderator' || isAdmin()
-  }
+    return state.currentUser?.role === "moderator" || isAdmin();
+  };
 
   const isStreamer = (): boolean => {
-    return state.currentUser?.role === 'streamer' || isAdmin()
-  }
+    return state.currentUser?.role === "streamer" || isAdmin();
+  };
 
   const isAdmin = (): boolean => {
-    return state.currentUser?.role === 'admin'
-  }
+    return state.currentUser?.role === "admin";
+  };
+
+  // Function to update user role (for admin self-assignment)
+  const updateUserRole = async (role: string): Promise<boolean> => {
+    try {
+      const response = await fetch("/api/auth/user", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "include",
+        body: JSON.stringify({ role }),
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        if (data.success && data.user) {
+          setUser(data.user);
+          return true;
+        }
+      }
+      return false;
+    } catch (error) {
+      console.error("Error updating user role:", error);
+      return false;
+    }
+  };
 
   const value: UserContextType = {
     state,
@@ -185,19 +216,16 @@ export function UserProvider({ children }: { children: ReactNode }) {
     isModerator,
     isStreamer,
     isAdmin,
-  }
+    updateUserRole,
+  };
 
-  return (
-    <UserContext.Provider value={value}>
-      {children}
-    </UserContext.Provider>
-  )
+  return <UserContext.Provider value={value}>{children}</UserContext.Provider>;
 }
 
 export function useUser() {
-  const context = useContext(UserContext)
+  const context = useContext(UserContext);
   if (context === undefined) {
-    throw new Error('useUser must be used within a UserProvider')
+    throw new Error("useUser must be used within a UserProvider");
   }
-  return context
+  return context;
 }

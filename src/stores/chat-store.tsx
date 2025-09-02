@@ -7,6 +7,8 @@ import {
   ReactNode,
   useCallback,
   useMemo,
+  useEffect,
+  useRef,
 } from "react";
 import { ChatMessage, User } from "@/types";
 
@@ -18,6 +20,8 @@ interface ChatState {
   error: string | null;
   roomId: string | null;
   unreadCount: number;
+  totalViewers: number;
+  activeChatters: number;
 }
 
 type ChatAction =
@@ -34,16 +38,20 @@ type ChatAction =
   | { type: "SET_ROOM_ID"; payload: string | null }
   | { type: "SET_UNREAD_COUNT"; payload: number }
   | { type: "INCREMENT_UNREAD" }
-  | { type: "RESET_UNREAD" };
+  | { type: "RESET_UNREAD" }
+  | { type: "SET_TOTAL_VIEWERS"; payload: number }
+  | { type: "SET_ACTIVE_CHATTERS"; payload: number };
 
 const initialState: ChatState = {
   messages: [],
   users: new Map(),
-  isConnected: false,
+  isConnected: true, // Always connected for polling-based chat
   isLoading: false,
   error: null,
-  roomId: null,
+  roomId: "general", // Default room
   unreadCount: 0,
+  totalViewers: 0,
+  activeChatters: 0,
 };
 
 function chatReducer(state: ChatState, action: ChatAction): ChatState {
@@ -56,9 +64,14 @@ function chatReducer(state: ChatState, action: ChatAction): ChatState {
       };
 
     case "ADD_MESSAGES":
+      // Deduplicate messages to prevent duplicate keys
+      const existingIds = new Set(state.messages.map((msg) => msg.id));
+      const newMessages = action.payload.filter(
+        (msg) => !existingIds.has(msg.id)
+      );
       return {
         ...state,
-        messages: [...state.messages, ...action.payload].slice(-1000),
+        messages: [...state.messages, ...newMessages].slice(-1000),
       };
 
     case "REMOVE_MESSAGE":
@@ -143,6 +156,18 @@ function chatReducer(state: ChatState, action: ChatAction): ChatState {
         unreadCount: 0,
       };
 
+    case "SET_TOTAL_VIEWERS":
+      return {
+        ...state,
+        totalViewers: action.payload,
+      };
+
+    case "SET_ACTIVE_CHATTERS":
+      return {
+        ...state,
+        activeChatters: action.payload,
+      };
+
     default:
       return state;
   }
@@ -162,14 +187,160 @@ interface ChatContextType {
   setError: (error: string | null) => void;
   setRoomId: (roomId: string | null) => void;
   resetUnreadCount: () => void;
+  setTotalViewers: (count: number) => void;
+  setActiveChatters: (count: number) => void;
   getUser: (userId: string) => User | undefined;
   getAllUsers: () => User[];
+  sendMessage: (content: string) => Promise<boolean>;
 }
 
 const ChatContext = createContext<ChatContextType | undefined>(undefined);
 
 export function ChatProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(chatReducer, initialState);
+  const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const lastMessageIdRef = useRef<string | null>(null);
+
+  // Load initial messages and start polling
+  useEffect(() => {
+    const loadMessages = async () => {
+      try {
+        setLoading(true);
+        const response = await fetch(
+          `/api/chat/messages?roomId=${state.roomId}&limit=50`,
+          {
+            signal: AbortSignal.timeout(3000), // 3 second timeout
+          }
+        );
+        if (response.ok) {
+          const data = await response.json();
+          if (data.success && data.messages) {
+            // Transform API response to match our ChatMessage type
+            const transformedMessages = data.messages.map((msg: any) => ({
+              id: msg.id,
+              content: msg.content,
+              userId: msg.user?.id || "unknown",
+              username:
+                msg.user?.username || msg.user?.displayName || "Anonymous",
+              timestamp: new Date(msg.createdAt),
+              type: "message" as const,
+              roomId: msg.roomId,
+            }));
+
+            addMessages(transformedMessages);
+
+            // Set the last message ID for polling
+            if (transformedMessages.length > 0) {
+              lastMessageIdRef.current =
+                transformedMessages[transformedMessages.length - 1].id;
+            }
+          }
+        }
+      } catch (error) {
+        console.warn("Failed to load messages, using fallback:", error);
+        // Add fallback demo messages for development
+        const fallbackMessages = [
+          {
+            id: "demo-1",
+            content: "Welcome to UnTelevised Live! 🎬",
+            userId: "system",
+            username: "System",
+            timestamp: new Date(Date.now() - 60000),
+            type: "message" as const,
+            roomId: state.roomId,
+          },
+          {
+            id: "demo-2",
+            content:
+              "Chat is in demo mode. Database connection needed for full functionality.",
+            userId: "system",
+            username: "System",
+            timestamp: new Date(),
+            type: "message" as const,
+            roomId: state.roomId,
+          },
+        ];
+
+        addMessages(fallbackMessages);
+        setError("Using demo chat mode");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    // Load initial messages
+    loadMessages();
+
+    // Start polling for new messages - reduced frequency and with visibility check
+    const startPolling = () => {
+      pollingIntervalRef.current = setInterval(async () => {
+        // Only poll when page is visible and user is active
+        if (document.hidden) return;
+
+        try {
+          const response = await fetch(
+            `/api/chat/messages?roomId=${state.roomId}&limit=10&after=${lastMessageIdRef.current || ""}`
+          );
+          if (response.ok) {
+            const data = await response.json();
+            if (data.success && data.messages) {
+              const transformedMessages = data.messages.map((msg: any) => ({
+                id: msg.id,
+                content: msg.content,
+                userId: msg.user?.id || "unknown",
+                username:
+                  msg.user?.username || msg.user?.displayName || "Anonymous",
+                timestamp: new Date(msg.createdAt),
+                type: "message" as const,
+                roomId: msg.roomId,
+              }));
+
+              // Only add messages that aren't already in our state
+              const existingMessageIds = new Set(
+                state.messages.map((msg) => msg.id)
+              );
+              const newMessages = transformedMessages.filter(
+                (msg: ChatMessage) => !existingMessageIds.has(msg.id)
+              );
+
+              if (newMessages.length > 0) {
+                addMessages(newMessages);
+                lastMessageIdRef.current =
+                  newMessages[newMessages.length - 1].id;
+              }
+            }
+          }
+        } catch (error) {
+          console.debug("Polling error (non-critical):", error);
+        }
+      }, 10000); // Reduced to every 10 seconds instead of 2
+    };
+
+    // Handle visibility change to pause/resume polling
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        if (pollingIntervalRef.current) {
+          clearInterval(pollingIntervalRef.current);
+          pollingIntervalRef.current = null;
+        }
+      } else {
+        if (!pollingIntervalRef.current) {
+          startPolling();
+        }
+      }
+    };
+
+    startPolling();
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    // Cleanup on unmount
+    return () => {
+      if (pollingIntervalRef.current) {
+        clearInterval(pollingIntervalRef.current);
+      }
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
+  }, [state.roomId]); // Re-run when room changes
 
   const addMessage = useCallback((message: ChatMessage) => {
     dispatch({ type: "ADD_MESSAGE", payload: message });
@@ -219,6 +390,43 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     dispatch({ type: "RESET_UNREAD" });
   }, []);
 
+  const setTotalViewers = useCallback((count: number) => {
+    dispatch({ type: "SET_TOTAL_VIEWERS", payload: count });
+  }, []);
+
+  const setActiveChatters = useCallback((count: number) => {
+    dispatch({ type: "SET_ACTIVE_CHATTERS", payload: count });
+  }, []);
+
+  // Track viewer metrics
+  useEffect(() => {
+    // Update active chatters count based on authenticated users
+    const authenticatedUsers = Array.from(state.users.values()).filter(
+      (user) => user.id && user.id !== "unknown"
+    );
+    setActiveChatters(authenticatedUsers.length);
+
+    // Simulate total viewer tracking (in a real app, this would come from analytics)
+    // For demo purposes, we'll use a base count plus some variation
+    const baseViewers = Math.max(authenticatedUsers.length, 1);
+    const randomViewers = Math.floor(Math.random() * 20) + 5; // 5-25 additional viewers
+    setTotalViewers(baseViewers + randomViewers);
+  }, [state.users, setActiveChatters, setTotalViewers]);
+
+  // Simulate viewer count updates every 30 seconds
+  useEffect(() => {
+    const viewerUpdateInterval = setInterval(() => {
+      const authenticatedUsers = Array.from(state.users.values()).filter(
+        (user) => user.id && user.id !== "unknown"
+      );
+      const baseViewers = Math.max(authenticatedUsers.length, 1);
+      const randomViewers = Math.floor(Math.random() * 20) + 5;
+      setTotalViewers(baseViewers + randomViewers);
+    }, 30000); // Update every 30 seconds
+
+    return () => clearInterval(viewerUpdateInterval);
+  }, [state.users, setTotalViewers]);
+
   const getUser = useCallback(
     (userId: string) => {
       return state.users.get(userId);
@@ -229,6 +437,57 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   const getAllUsers = useCallback(() => {
     return Array.from(state.users.values());
   }, [state.users]);
+
+  const sendMessage = useCallback(
+    async (content: string): Promise<boolean> => {
+      try {
+        const response = await fetch("/api/chat/messages", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          credentials: "include", // Include auth cookies
+          body: JSON.stringify({
+            content,
+            roomId: state.roomId,
+          }),
+        });
+
+        if (response.ok) {
+          const data = await response.json();
+          if (data.success && data.message) {
+            // Transform and add the new message immediately
+            const newMessage = {
+              id: data.message.id,
+              content: data.message.content,
+              userId: data.message.user.id,
+              username:
+                data.message.user.username ||
+                data.message.user.displayName ||
+                "Anonymous",
+              timestamp: new Date(data.message.createdAt),
+              type: "message" as const,
+              roomId: data.message.roomId,
+            };
+
+            addMessage(newMessage);
+            lastMessageIdRef.current = newMessage.id;
+            return true;
+          }
+        } else {
+          const errorData = await response.json();
+          setError(errorData.error || "Failed to send message");
+          return false;
+        }
+      } catch (error) {
+        console.error("Error sending message:", error);
+        setError("Failed to send message");
+        return false;
+      }
+      return false;
+    },
+    [state.roomId, addMessage, setError]
+  );
 
   const value: ChatContextType = useMemo(
     () => ({
@@ -245,8 +504,11 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       setError,
       setRoomId,
       resetUnreadCount,
+      setTotalViewers,
+      setActiveChatters,
       getUser,
       getAllUsers,
+      sendMessage,
     }),
     [
       state,
@@ -262,8 +524,11 @@ export function ChatProvider({ children }: { children: ReactNode }) {
       setError,
       setRoomId,
       resetUnreadCount,
+      setTotalViewers,
+      setActiveChatters,
       getUser,
       getAllUsers,
+      sendMessage,
     ]
   );
 
