@@ -104,7 +104,9 @@ function chatReducer(state: ChatState, action: ChatAction): ChatState {
 
     case "UPDATE_USER":
       const existingUser = state.users.get(action.payload.id);
-      if (!existingUser) return state;
+      if (!existingUser) {
+        return state;
+      }
 
       const updatedUser = { ...existingUser, ...action.payload.updates };
       return {
@@ -197,7 +199,7 @@ interface ChatContextType {
 
 const ChatContext = createContext<ChatContextType | undefined>(undefined);
 
-export function ChatProvider({ children }: { children: ReactNode }) {
+export const ChatProvider = ({ children }: { children: ReactNode }) => {
   const [state, dispatch] = useReducer(chatReducer, initialState);
   const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const lastMessageIdRef = useRef<string | null>(null);
@@ -220,9 +222,9 @@ export function ChatProvider({ children }: { children: ReactNode }) {
             const transformedMessages = data.messages.map((msg: any) => ({
               id: msg.id,
               content: msg.content,
-              userId: msg.user?.id || "unknown",
+              userId: msg.user?.id ?? "unknown",
               username:
-                msg.user?.username || msg.user?.displayName || "Anonymous",
+                msg.user?.username ?? msg.user?.displayName ?? "Anonymous",
               timestamp: new Date(msg.createdAt),
               type: "message" as const,
               roomId: msg.roomId,
@@ -276,11 +278,13 @@ export function ChatProvider({ children }: { children: ReactNode }) {
     const startPolling = () => {
       pollingIntervalRef.current = setInterval(async () => {
         // Only poll when page is visible and user is active
-        if (document.hidden) return;
+        if (document.hidden) {
+          return;
+        }
 
         try {
           const response = await fetch(
-            `/api/chat/messages?roomId=${state.roomId}&limit=10&after=${lastMessageIdRef.current || ""}`
+            `/api/chat/messages?roomId=${state.roomId}&limit=10&after=${lastMessageIdRef.current ?? ""}`
           );
           if (response.ok) {
             const data: unknown = await response.json();
@@ -288,9 +292,9 @@ export function ChatProvider({ children }: { children: ReactNode }) {
               const transformedMessages = data.messages.map((msg: any) => ({
                 id: msg.id,
                 content: msg.content,
-                userId: msg.user?.id || "unknown",
+                userId: msg.user?.id ?? "unknown",
                 username:
-                  msg.user?.username || msg.user?.displayName || "Anonymous",
+                  msg.user?.username ?? msg.user?.displayName ?? "Anonymous",
                 timestamp: new Date(msg.createdAt),
                 type: "message" as const,
                 roomId: msg.roomId,
@@ -463,8 +467,8 @@ export function ChatProvider({ children }: { children: ReactNode }) {
               content: data.message.content,
               userId: data.message.user.id,
               username:
-                data.message.user.username ||
-                data.message.user.displayName ||
+                data.message.user.username ??
+                data.message.user.displayName ??
                 "Anonymous",
               timestamp: new Date(data.message.createdAt),
               type: "message" as const,
@@ -478,7 +482,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
         } else {
           const errorData: unknown = await response.json();
           if (isErrorResponse(errorData)) {
-            setError(errorData.error || "Failed to send message");
+            setError(errorData.error ?? "Failed to send message");
           } else {
             setError("Failed to send message");
           }
@@ -538,7 +542,7 @@ export function ChatProvider({ children }: { children: ReactNode }) {
   );
 
   return <ChatContext.Provider value={value}>{children}</ChatContext.Provider>;
-}
+};
 
 export function useChat() {
   const context = useContext(ChatContext);

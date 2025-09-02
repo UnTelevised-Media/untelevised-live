@@ -1,11 +1,8 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { videoModeManager } from "@/lib/video-mode-manager";
-import { LayoutTemplate } from "@/types";
 import {
   validateRequestBody,
   validatePathParams,
-  createSuccessResponse,
-  createErrorResponse,
 } from "@/lib/validation/utils";
 import { UpdateLayoutTemplateSchema } from "@/lib/validation/schemas";
 import { z } from "zod";

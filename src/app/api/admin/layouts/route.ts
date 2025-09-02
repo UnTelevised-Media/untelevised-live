@@ -1,11 +1,7 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { videoModeManager } from "@/lib/video-mode-manager";
 import { LayoutTemplate } from "@/types";
-import {
-  validateRequestBody,
-  createSuccessResponse,
-  createErrorResponse,
-} from "@/lib/validation/utils";
+import { validateRequestBody } from "@/lib/validation/utils";
 import { CreateLayoutTemplateSchema } from "@/lib/validation/schemas";
 
 // GET /api/admin/layouts - Get all available layout templates

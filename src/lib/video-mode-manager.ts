@@ -276,7 +276,7 @@ class VideoModeManager implements IVideoModeManager {
 
     if (mode === "primary") {
       config.primaryVideo = {
-        streamUrl: process.env.NEXT_PUBLIC_DEFAULT_HLS_URL || "",
+        streamUrl: process.env.NEXT_PUBLIC_DEFAULT_HLS_URL ?? "",
         title: "UnTelevised Live",
         autoplay: true,
         controls: true,
@@ -284,7 +284,7 @@ class VideoModeManager implements IVideoModeManager {
       };
     } else if (mode === "stream-wall") {
       const defaultLayout =
-        this.layouts.find((l) => l.id === "dual-horizontal") || this.layouts[0];
+        this.layouts.find((l) => l.id === "dual-horizontal") ?? this.layouts[0];
       if (!defaultLayout) {
         throw new Error("No layout templates available");
       }
@@ -375,7 +375,7 @@ class VideoModeManager implements IVideoModeManager {
     this.saveToStorage();
     this.logAdminAction(
       "video.mode.changed",
-      `Switched from ${previousMode || "none"} to ${mode}`,
+      `Switched from ${previousMode ?? "none"} to ${mode}`,
       { previousMode, newMode: mode }
     );
     this.notifyListeners();

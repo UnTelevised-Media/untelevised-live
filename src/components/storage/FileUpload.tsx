@@ -36,7 +36,7 @@ interface FileUploadProps {
   className?: string;
 }
 
-export function FileUpload({
+export const FileUpload = ({
   onUploadComplete,
   onUploadError,
   acceptedTypes = ["image/*", "video/*", "audio/*"],
@@ -44,7 +44,7 @@ export function FileUpload({
   maxSize = 100 * 1024 * 1024, // 100MB
   folder = "uploads",
   className,
-}: FileUploadProps) {
+}: FileUploadProps) => {
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<Record<string, number>>(
     {}
@@ -54,7 +54,9 @@ export function FileUpload({
 
   const onDrop = useCallback(
     async (acceptedFiles: File[]) => {
-      if (acceptedFiles.length === 0) return;
+      if (acceptedFiles.length === 0) {
+        return;
+      }
 
       setUploading(true);
       setErrors([]);
@@ -78,7 +80,7 @@ export function FileUpload({
             setUploadProgress((prev) => ({
               ...prev,
               [file.name]: Math.min(
-                (prev[file.name] || 0) + Math.random() * 30,
+                (prev[file.name] ?? 0) + Math.random() * 30,
                 90
               ),
             }));
@@ -97,7 +99,7 @@ export function FileUpload({
           if (!response.ok) {
             const errorData: unknown = await response.json();
             if (isErrorResponse(errorData)) {
-              throw new Error(errorData.error || "Upload failed");
+              throw new Error(errorData.error ?? "Upload failed");
             }
             throw new Error("Upload failed");
           }
@@ -160,25 +162,39 @@ export function FileUpload({
   };
 
   const getFileIcon = (type: string) => {
-    if (type.startsWith("image/")) return Image;
-    if (type.startsWith("video/")) return Video;
-    if (type.startsWith("audio/")) return Music;
+    if (type.startsWith("image/")) {
+      return Image;
+    }
+    if (type.startsWith("video/")) {
+      return Video;
+    }
+    if (type.startsWith("audio/")) {
+      return Music;
+    }
     return File;
   };
 
   const getFileType = (mimeType: string): string => {
-    if (mimeType.startsWith("image/")) return "image";
-    if (mimeType.startsWith("video/")) return "video";
-    if (mimeType.startsWith("audio/")) return "audio";
+    if (mimeType.startsWith("image/")) {
+      return "image";
+    }
+    if (mimeType.startsWith("video/")) {
+      return "video";
+    }
+    if (mimeType.startsWith("audio/")) {
+      return "audio";
+    }
     return "general";
   };
 
   const formatFileSize = (bytes: number): string => {
-    if (bytes === 0) return "0 Bytes";
+    if (bytes === 0) {
+      return "0 Bytes";
+    }
     const k = 1024;
     const sizes = ["Bytes", "KB", "MB", "GB"];
     const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + sizes[i];
+    return `${parseFloat((bytes / Math.pow(k, i)).toFixed(2))} ${sizes[i]}`;
   };
 
   return (
@@ -313,4 +329,4 @@ export function FileUpload({
       )}
     </div>
   );
-}
+};

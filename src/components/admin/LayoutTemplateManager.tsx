@@ -38,7 +38,7 @@ interface LayoutTemplateManagerProps {
   className?: string;
 }
 
-export function LayoutTemplateManager({
+export const LayoutTemplateManager = ({
   layouts,
   selectedLayoutId,
   onLayoutSelect,
@@ -47,7 +47,7 @@ export function LayoutTemplateManager({
   onLayoutDelete,
   onLayoutDuplicate,
   className,
-}: LayoutTemplateManagerProps) {
+}: LayoutTemplateManagerProps) => {
   const [isCreating, setIsCreating] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [previewLayout, setPreviewLayout] = useState<LayoutTemplate | null>(
@@ -108,7 +108,9 @@ export function LayoutTemplateManager({
   }, []);
 
   const handleSave = useCallback(async () => {
-    if (!previewLayout) return;
+    if (!previewLayout) {
+      return;
+    }
 
     try {
       if (isCreating) {
@@ -174,7 +176,9 @@ export function LayoutTemplateManager({
 
   const updatePreviewLayout = useCallback(
     (updates: Partial<LayoutTemplate>) => {
-      if (!previewLayout) return;
+      if (!previewLayout) {
+        return;
+      }
       setPreviewLayout({ ...previewLayout, ...updates });
     },
     [previewLayout]
@@ -182,7 +186,9 @@ export function LayoutTemplateManager({
 
   const handleGridSizeChange = useCallback(
     (rows: number, cols: number) => {
-      if (!previewLayout) return;
+      if (!previewLayout) {
+        return;
+      }
 
       const newCells: LayoutCell[] = [];
       for (let y = 0; y < rows; y++) {
@@ -205,7 +211,9 @@ export function LayoutTemplateManager({
 
   const handleCellUpdate = useCallback(
     (cellId: string, updates: Partial<LayoutCell>) => {
-      if (!previewLayout) return;
+      if (!previewLayout) {
+        return;
+      }
 
       const newCells = previewLayout.cells.map((cell) =>
         cell.id === cellId ? { ...cell, ...updates } : cell
@@ -231,7 +239,9 @@ export function LayoutTemplateManager({
   const importLayout = useCallback(
     (event: React.ChangeEvent<HTMLInputElement>) => {
       const file = event.target.files?.[0];
-      if (!file) return;
+      if (!file) {
+        return;
+      }
 
       const reader = new FileReader();
       reader.onload = (e) => {
@@ -311,7 +321,7 @@ export function LayoutTemplateManager({
       </div>
 
       {/* Layout Editor */}
-      {(isCreating || editingId) && previewLayout && (
+      {(isCreating ?? editingId) && previewLayout && (
         <LayoutEditor
           layout={previewLayout}
           isCreating={isCreating}
@@ -324,7 +334,7 @@ export function LayoutTemplateManager({
       )}
     </div>
   );
-}
+};
 
 interface LayoutTemplateCardProps {
   layout: LayoutTemplate;
@@ -337,7 +347,7 @@ interface LayoutTemplateCardProps {
   onExport: () => void;
 }
 
-function LayoutTemplateCard({
+const LayoutTemplateCard = ({
   layout,
   isSelected,
   isEditing,
@@ -346,7 +356,7 @@ function LayoutTemplateCard({
   onDelete,
   onDuplicate,
   onExport,
-}: LayoutTemplateCardProps) {
+}: LayoutTemplateCardProps) => {
   return (
     <div
       className={cn(
@@ -423,14 +433,14 @@ function LayoutTemplateCard({
       </div>
     </div>
   );
-}
+};
 
 interface LayoutPreviewProps {
   layout: LayoutTemplate;
   className?: string;
 }
 
-function LayoutPreview({ layout, className }: LayoutPreviewProps) {
+const LayoutPreview = ({ layout, className }: LayoutPreviewProps) => {
   return (
     <div
       className={cn("w-full h-full grid gap-1", className)}
@@ -453,7 +463,7 @@ function LayoutPreview({ layout, className }: LayoutPreviewProps) {
       ))}
     </div>
   );
-}
+};
 
 // Import the detailed LayoutEditor component
 import { LayoutEditor } from "./LayoutEditor";

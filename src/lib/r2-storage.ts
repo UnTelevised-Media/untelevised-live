@@ -42,7 +42,7 @@ export class R2Storage {
     this.client = new S3Client({
       region: "auto",
       endpoint:
-        config.endpoint ||
+        config.endpoint ??
         `https://${config.accountId}.r2.cloudflarestorage.com`,
       credentials: {
         accessKeyId: config.accessKeyId,
@@ -61,9 +61,9 @@ export class R2Storage {
         Bucket: this.bucketName,
         Key: key,
         Body: data,
-        ContentType: options.contentType || "application/octet-stream",
+        ContentType: options.contentType ?? "application/octet-stream",
         Metadata: options.metadata,
-        CacheControl: options.cacheControl || "public, max-age=31536000",
+        CacheControl: options.cacheControl ?? "public, max-age=31536000",
         Expires: options.expires,
       });
 
@@ -87,9 +87,9 @@ export class R2Storage {
         Bucket: this.bucketName,
         Key: key,
         Body: stream,
-        ContentType: options.contentType || "application/octet-stream",
+        ContentType: options.contentType ?? "application/octet-stream",
         Metadata: options.metadata,
-        CacheControl: options.cacheControl || "public, max-age=31536000",
+        CacheControl: options.cacheControl ?? "public, max-age=31536000",
         Expires: options.expires,
       });
 
@@ -122,7 +122,9 @@ export class R2Storage {
 
       while (true) {
         const { done, value } = await reader.read();
-        if (done) break;
+        if (done) {
+          break;
+        }
         chunks.push(value);
       }
 
@@ -218,7 +220,7 @@ export class R2Storage {
 
       const response = await this.client.send(command);
 
-      return (response.Contents || []).map((obj) => ({
+      return (response.Contents ?? []).map((obj) => ({
         key: obj.Key!,
         size: obj.Size!,
         lastModified: obj.LastModified!,

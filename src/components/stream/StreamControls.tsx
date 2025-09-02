@@ -22,13 +22,15 @@ interface StreamControlsProps {
   className?: string;
 }
 
-export function StreamControls({ className }: StreamControlsProps) {
+export const StreamControls = ({ className }: StreamControlsProps) => {
   const { user } = useAuth();
   const { state: streamState, getAllStreams, setActiveStream } = useStream();
 
   // Basic permission check - allow all for authenticated users
   const hasPermission = (permission: string) => {
-    if (!user) return false; // No permissions for unauthenticated users
+    if (!user) {
+      return false;
+    } // No permissions for unauthenticated users
     return true; // All permissions for authenticated users for now
   };
   const [showAddStream, setShowAddStream] = useState(false);
@@ -38,12 +40,12 @@ export function StreamControls({ className }: StreamControlsProps) {
   const streams = getAllStreams();
   const liveStreams = streams.filter((s) => s.status === "live");
   const totalViewers = streams.reduce(
-    (sum, s) => sum + (s.viewerCount || 0),
+    (sum, s) => sum + (s.viewerCount ?? 0),
     0
   );
 
   const canManageStreams =
-    hasPermission("stream.manage") || hasPermission("stream.create");
+    hasPermission("stream.manage") ?? hasPermission("stream.create");
 
   const handleAddStream = useCallback(
     async (url: string, title?: string) => {
@@ -188,16 +190,16 @@ export function StreamControls({ className }: StreamControlsProps) {
       )}
     </div>
   );
-}
+};
 
 // Add Stream Modal Component
-function AddStreamModal({
+const AddStreamModal = ({
   onAdd,
   onClose,
 }: {
   onAdd: (url: string, title?: string) => void;
   onClose: () => void;
-}) {
+}) => {
   const [url, setUrl] = useState("");
   const [title, setTitle] = useState("");
   const [isValidUrl, setIsValidUrl] = useState(false);
@@ -215,7 +217,7 @@ function AddStreamModal({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (isValidUrl) {
-      onAdd(url, title || undefined);
+      onAdd(url, title ?? undefined);
     }
   };
 
@@ -307,4 +309,4 @@ function AddStreamModal({
       </div>
     </div>
   );
-}
+};

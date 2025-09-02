@@ -1,10 +1,6 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { getR2Storage } from "@/lib/r2-storage";
-import {
-  validateRequestBody,
-  createSuccessResponse,
-  createErrorResponse,
-} from "@/lib/validation/utils";
+import { validateRequestBody } from "@/lib/validation/utils";
 import { FileActionSchema } from "@/lib/validation/schemas";
 
 interface RouteParams {
@@ -46,7 +42,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
 
       return new Response(new Uint8Array(fileData), {
         headers: {
-          "Content-Type": metadata.contentType || "application/octet-stream",
+          "Content-Type": metadata.contentType ?? "application/octet-stream",
           "Content-Length": metadata.size.toString(),
           "Content-Disposition": `attachment; filename="${key.split("/").pop()}"`,
           "Cache-Control": "public, max-age=31536000",
@@ -58,7 +54,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
       // TODO: Implement Stack Auth validation
       // For now, allow all signed URL requests (development only)
 
-      const expiresIn = parseInt(url.searchParams.get("expires") || "3600");
+      const expiresIn = parseInt(url.searchParams.get("expires") ?? "3600");
       const signedUrl = await r2Storage.getSignedDownloadUrl(key, expiresIn);
 
       return NextResponse.json({
@@ -175,7 +171,7 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
 
     const { action, destinationKey } = validation.data;
 
-    if (!action || !destinationKey) {
+    if (!action ?? !destinationKey) {
       return NextResponse.json(
         {
           success: false,
@@ -267,17 +263,27 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
 function getFileType(key: string): string {
   const extension = key.split(".").pop()?.toLowerCase();
 
-  if (!extension) return "unknown";
+  if (!extension) {
+    return "unknown";
+  }
 
   const imageExtensions = ["jpg", "jpeg", "png", "gif", "webp", "svg", "bmp"];
   const videoExtensions = ["mp4", "webm", "mov", "avi", "mkv", "flv", "m4v"];
   const audioExtensions = ["mp3", "wav", "ogg", "m4a", "aac", "flac"];
   const documentExtensions = ["pdf", "doc", "docx", "txt", "rtf"];
 
-  if (imageExtensions.includes(extension)) return "image";
-  if (videoExtensions.includes(extension)) return "video";
-  if (audioExtensions.includes(extension)) return "audio";
-  if (documentExtensions.includes(extension)) return "document";
+  if (imageExtensions.includes(extension)) {
+    return "image";
+  }
+  if (videoExtensions.includes(extension)) {
+    return "video";
+  }
+  if (audioExtensions.includes(extension)) {
+    return "audio";
+  }
+  if (documentExtensions.includes(extension)) {
+    return "document";
+  }
 
   return "other";
 }

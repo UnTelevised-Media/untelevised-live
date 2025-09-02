@@ -1,6 +1,6 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { StreamManager, StreamConfig } from "@/lib/stream-utils";
-import { Stream } from "@/types";
+
 import {
   validateRequestBody,
   createSuccessResponse,
@@ -14,8 +14,8 @@ export async function GET(request: NextRequest) {
     const url = new URL(request.url);
     const status = url.searchParams.get("status");
     const type = url.searchParams.get("type");
-    const limit = parseInt(url.searchParams.get("limit") || "50");
-    const offset = parseInt(url.searchParams.get("offset") || "0");
+    const limit = parseInt(url.searchParams.get("limit") ?? "50");
+    const offset = parseInt(url.searchParams.get("offset") ?? "0");
 
     const streamManager = StreamManager.getInstance();
     let streams = streamManager.getAllStreams();
@@ -49,7 +49,7 @@ export async function GET(request: NextRequest) {
 }
 
 // POST /api/streams - Create a new stream
-export async function POST(request: NextRequest) {
+export async function POST(_request: NextRequest) {
   try {
     // TODO: Implement Stack Auth validation
     // For now, allow all requests (development only)

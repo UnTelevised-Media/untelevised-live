@@ -14,14 +14,14 @@ interface EmbedPlayerProps {
   onError?: (error: string) => void;
 }
 
-export function EmbedPlayer({
+export const EmbedPlayer = ({
   stream,
   className,
   autoplay = true,
   muted = true,
   onLoad,
   onError,
-}: EmbedPlayerProps) {
+}: EmbedPlayerProps) => {
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -59,17 +59,21 @@ export function EmbedPlayer({
         if (url.hostname === "youtu.be") {
           videoId = url.pathname.slice(1);
         } else if (url.hostname.includes("youtube.com")) {
-          videoId = url.searchParams.get("v") || "";
+          videoId = url.searchParams.get("v") ?? "";
           // Handle live streams
           if (!videoId && url.pathname.includes("/live/")) {
-            videoId = url.pathname.split("/live/")[1] || "";
+            videoId = url.pathname.split("/live/")[1] ?? "";
           }
         }
 
         if (videoId) {
           const embedUrl = new URL(`https://www.youtube.com/embed/${videoId}`);
-          if (autoplay) embedUrl.searchParams.set("autoplay", "1");
-          if (muted) embedUrl.searchParams.set("mute", "1");
+          if (autoplay) {
+            embedUrl.searchParams.set("autoplay", "1");
+          }
+          if (muted) {
+            embedUrl.searchParams.set("mute", "1");
+          }
           embedUrl.searchParams.set("controls", "1");
           embedUrl.searchParams.set("rel", "0");
           embedUrl.searchParams.set("modestbranding", "1");
@@ -89,8 +93,12 @@ export function EmbedPlayer({
           const embedUrl = new URL(`https://player.twitch.tv/`);
           embedUrl.searchParams.set("channel", channel);
           embedUrl.searchParams.set("parent", window.location.hostname);
-          if (autoplay) embedUrl.searchParams.set("autoplay", "true");
-          if (muted) embedUrl.searchParams.set("muted", "true");
+          if (autoplay) {
+            embedUrl.searchParams.set("autoplay", "true");
+          }
+          if (muted) {
+            embedUrl.searchParams.set("muted", "true");
+          }
           return embedUrl.toString();
         }
         break;
@@ -102,7 +110,9 @@ export function EmbedPlayer({
         embedUrl.searchParams.set("href", originalUrl);
         embedUrl.searchParams.set("width", "560");
         embedUrl.searchParams.set("show_text", "false");
-        if (autoplay) embedUrl.searchParams.set("autoplay", "true");
+        if (autoplay) {
+          embedUrl.searchParams.set("autoplay", "true");
+        }
         return embedUrl.toString();
       }
 
@@ -166,8 +176,12 @@ export function EmbedPlayer({
         // Direct embed URL - just add parameters if possible
         try {
           const url = new URL(originalUrl);
-          if (autoplay) url.searchParams.set("autoplay", "1");
-          if (muted) url.searchParams.set("muted", "1");
+          if (autoplay) {
+            url.searchParams.set("autoplay", "1");
+          }
+          if (muted) {
+            url.searchParams.set("muted", "1");
+          }
           return url.toString();
         } catch {
           return originalUrl;
@@ -297,37 +311,37 @@ export function EmbedPlayer({
       )}
     </div>
   );
-}
+};
 
 // Platform-specific embed components for better control
-export function TwitchEmbed({ stream, ...props }: EmbedPlayerProps) {
+export const TwitchEmbed = ({ stream, ...props }: EmbedPlayerProps) => {
   return <EmbedPlayer {...props} stream={{ ...stream, type: "twitch" }} />;
-}
+};
 
-export function YouTubeEmbed({ stream, ...props }: EmbedPlayerProps) {
+export const YouTubeEmbed = ({ stream, ...props }: EmbedPlayerProps) => {
   return <EmbedPlayer {...props} stream={{ ...stream, type: "youtube" }} />;
-}
+};
 
-export function FacebookEmbed({ stream, ...props }: EmbedPlayerProps) {
+export const FacebookEmbed = ({ stream, ...props }: EmbedPlayerProps) => {
   return <EmbedPlayer {...props} stream={{ ...stream, type: "facebook" }} />;
-}
+};
 
-export function TikTokEmbed({ stream, ...props }: EmbedPlayerProps) {
+export const TikTokEmbed = ({ stream, ...props }: EmbedPlayerProps) => {
   return <EmbedPlayer {...props} stream={{ ...stream, type: "tiktok" }} />;
-}
+};
 
-export function RumbleEmbed({ stream, ...props }: EmbedPlayerProps) {
+export const RumbleEmbed = ({ stream, ...props }: EmbedPlayerProps) => {
   return <EmbedPlayer {...props} stream={{ ...stream, type: "rumble" }} />;
-}
+};
 
-export function InstagramEmbed({ stream, ...props }: EmbedPlayerProps) {
+export const InstagramEmbed = ({ stream, ...props }: EmbedPlayerProps) => {
   return <EmbedPlayer {...props} stream={{ ...stream, type: "instagram" }} />;
-}
+};
 
-export function TwitterEmbed({ stream, ...props }: EmbedPlayerProps) {
+export const TwitterEmbed = ({ stream, ...props }: EmbedPlayerProps) => {
   return <EmbedPlayer {...props} stream={{ ...stream, type: "twitter" }} />;
-}
+};
 
-export function ThreadsEmbed({ stream, ...props }: EmbedPlayerProps) {
+export const ThreadsEmbed = ({ stream, ...props }: EmbedPlayerProps) => {
   return <EmbedPlayer {...props} stream={{ ...stream, type: "threads" }} />;
-}
+};

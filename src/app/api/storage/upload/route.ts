@@ -30,8 +30,8 @@ export async function POST(request: NextRequest) {
 
     const formData = await request.formData();
     const file = formData.get("file") as File;
-    const type = (formData.get("type") as string) || "general";
-    const folder = (formData.get("folder") as string) || "uploads";
+    const type = (formData.get("type") as string) ?? "general";
+    const folder = (formData.get("folder") as string) ?? "uploads";
 
     if (!file) {
       return NextResponse.json(
@@ -150,10 +150,10 @@ export async function GET(request: NextRequest) {
 
     const url = new URL(request.url);
     const contentType = url.searchParams.get("contentType");
-    const folder = url.searchParams.get("folder") || "uploads";
+    const folder = url.searchParams.get("folder") ?? "uploads";
     const filename = url.searchParams.get("filename");
 
-    if (!contentType || !filename) {
+    if (!contentType ?? !filename) {
       return NextResponse.json(
         {
           success: false,

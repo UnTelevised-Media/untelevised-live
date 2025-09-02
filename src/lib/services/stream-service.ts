@@ -33,10 +33,10 @@ const mockSubmissions: StreamSubmission[] = [
     submittedAt: new Date("2024-01-15T10:00:00Z"),
     submittedBy: "user_123",
     platform: "youtube",
-    type: "youtube"
+    type: "youtube",
   },
   {
-    id: "sub_2", 
+    id: "sub_2",
     title: "Gaming Tournament",
     description: "Live esports tournament coverage",
     url: "https://twitch.tv/tournament",
@@ -45,8 +45,8 @@ const mockSubmissions: StreamSubmission[] = [
     submittedAt: new Date("2024-01-15T11:30:00Z"),
     submittedBy: "user_456",
     platform: "twitch",
-    type: "twitch"
-  }
+    type: "twitch",
+  },
 ];
 
 const mockApprovedStreams: AdminStream[] = [
@@ -61,7 +61,7 @@ const mockApprovedStreams: AdminStream[] = [
     isOnStreamWall: false,
     platform: "custom",
     viewerCount: 1250,
-    startedAt: new Date("2024-01-15T08:00:00Z")
+    startedAt: new Date("2024-01-15T08:00:00Z"),
   },
   {
     id: "stream_2",
@@ -74,8 +74,8 @@ const mockApprovedStreams: AdminStream[] = [
     isOnStreamWall: true,
     platform: "youtube",
     viewerCount: 850,
-    startedAt: new Date("2024-01-15T09:00:00Z")
-  }
+    startedAt: new Date("2024-01-15T09:00:00Z"),
+  },
 ];
 
 const mockStreamWallStreams: AdminStream[] = [
@@ -90,31 +90,33 @@ const mockStreamWallStreams: AdminStream[] = [
     isOnStreamWall: true,
     platform: "youtube",
     viewerCount: 850,
-    startedAt: new Date("2024-01-15T09:00:00Z")
-  }
+    startedAt: new Date("2024-01-15T09:00:00Z"),
+  },
 ];
 
 export class StreamService {
   static async getPendingSubmissions(): Promise<StreamSubmission[]> {
     // Simulate API delay
-    await new Promise(resolve => setTimeout(resolve, 500));
-    return mockSubmissions.filter(sub => sub.status === "pending");
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    return mockSubmissions.filter((sub) => sub.status === "pending");
   }
 
   static async getApprovedStreams(): Promise<AdminStream[]> {
-    await new Promise(resolve => setTimeout(resolve, 500));
+    await new Promise((resolve) => setTimeout(resolve, 500));
     return mockApprovedStreams;
   }
 
   static async getStreamWallStreams(): Promise<AdminStream[]> {
-    await new Promise(resolve => setTimeout(resolve, 500));
+    await new Promise((resolve) => setTimeout(resolve, 500));
     return mockStreamWallStreams;
   }
 
-  static async approveSubmission(submissionId: string): Promise<{ success: boolean; stream?: AdminStream }> {
-    await new Promise(resolve => setTimeout(resolve, 300));
-    
-    const submission = mockSubmissions.find(sub => sub.id === submissionId);
+  static async approveSubmission(
+    submissionId: string
+  ): Promise<{ success: boolean; stream?: AdminStream }> {
+    await new Promise((resolve) => setTimeout(resolve, 300));
+
+    const submission = mockSubmissions.find((sub) => sub.id === submissionId);
     if (!submission) {
       return { success: false };
     }
@@ -128,22 +130,25 @@ export class StreamService {
       title: submission.title,
       description: submission.description,
       url: submission.url,
-      type: submission.type || "custom",
+      type: submission.type ?? "custom",
       status: "offline",
       isActive: false,
       isOnStreamWall: false,
       platform: submission.platform,
-      startedAt: new Date()
+      startedAt: new Date(),
     };
 
     mockApprovedStreams.push(newStream);
     return { success: true, stream: newStream };
   }
 
-  static async rejectSubmission(submissionId: string, reason?: string): Promise<{ success: boolean }> {
-    await new Promise(resolve => setTimeout(resolve, 300));
-    
-    const submission = mockSubmissions.find(sub => sub.id === submissionId);
+  static async rejectSubmission(
+    submissionId: string,
+    reason?: string
+  ): Promise<{ success: boolean }> {
+    await new Promise((resolve) => setTimeout(resolve, 300));
+
+    const submission = mockSubmissions.find((sub) => sub.id === submissionId);
     if (!submission) {
       return { success: false };
     }
@@ -152,34 +157,38 @@ export class StreamService {
     return { success: true };
   }
 
-  static async addToStreamWall(streamId: string): Promise<{ success: boolean }> {
-    await new Promise(resolve => setTimeout(resolve, 300));
-    
-    const stream = mockApprovedStreams.find(s => s.id === streamId);
+  static async addToStreamWall(
+    streamId: string
+  ): Promise<{ success: boolean }> {
+    await new Promise((resolve) => setTimeout(resolve, 300));
+
+    const stream = mockApprovedStreams.find((s) => s.id === streamId);
     if (!stream) {
       return { success: false };
     }
 
     stream.isOnStreamWall = true;
-    
+
     // Add to stream wall if not already there
-    if (!mockStreamWallStreams.find(s => s.id === streamId)) {
+    if (!mockStreamWallStreams.find((s) => s.id === streamId)) {
       mockStreamWallStreams.push(stream);
     }
 
     return { success: true };
   }
 
-  static async removeFromStreamWall(streamId: string): Promise<{ success: boolean }> {
-    await new Promise(resolve => setTimeout(resolve, 300));
-    
-    const stream = mockApprovedStreams.find(s => s.id === streamId);
+  static async removeFromStreamWall(
+    streamId: string
+  ): Promise<{ success: boolean }> {
+    await new Promise((resolve) => setTimeout(resolve, 300));
+
+    const stream = mockApprovedStreams.find((s) => s.id === streamId);
     if (stream) {
       stream.isOnStreamWall = false;
     }
 
     // Remove from stream wall
-    const index = mockStreamWallStreams.findIndex(s => s.id === streamId);
+    const index = mockStreamWallStreams.findIndex((s) => s.id === streamId);
     if (index > -1) {
       mockStreamWallStreams.splice(index, 1);
     }
@@ -187,14 +196,16 @@ export class StreamService {
     return { success: true };
   }
 
-  static async submitStream(submission: Omit<StreamSubmission, 'id' | 'submittedAt' | 'status'>): Promise<{ success: boolean; submissionId?: string }> {
-    await new Promise(resolve => setTimeout(resolve, 500));
-    
+  static async submitStream(
+    submission: Omit<StreamSubmission, "id" | "submittedAt" | "status">
+  ): Promise<{ success: boolean; submissionId?: string }> {
+    await new Promise((resolve) => setTimeout(resolve, 500));
+
     const newSubmission: StreamSubmission = {
       ...submission,
       id: `sub_${Date.now()}`,
       status: "pending",
-      submittedAt: new Date()
+      submittedAt: new Date(),
     };
 
     mockSubmissions.push(newSubmission);

@@ -12,21 +12,14 @@ import {
   Grid3X3,
   Layout,
   Eye,
-  EyeOff,
   Palette,
   Settings,
-  Plus,
-  Trash2,
-  Edit,
   Check,
-  X,
   Monitor,
   Users,
-  Clock,
   Signal,
   Volume2,
   VolumeX,
-  Maximize,
   RotateCcw,
 } from "lucide-react";
 
@@ -42,7 +35,7 @@ interface StreamWallControlsProps {
   className?: string;
 }
 
-export function StreamWallControls({
+export const StreamWallControls = ({
   config,
   availableLayouts,
   availableStreams,
@@ -52,7 +45,7 @@ export function StreamWallControls({
   onStreamToggle,
   onChange,
   className,
-}: StreamWallControlsProps) {
+}: StreamWallControlsProps) => {
   const [activeTab, setActiveTab] = useState<
     "layout" | "streams" | "overlays" | "composite"
   >("layout");
@@ -612,4 +605,4 @@ export function StreamWallControls({
       </div>
     </div>
   );
-}
+};

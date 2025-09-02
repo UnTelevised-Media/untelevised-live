@@ -35,7 +35,7 @@ interface SimpleAuthProviderProps {
   children: ReactNode;
 }
 
-export function SimpleAuthProvider({ children }: SimpleAuthProviderProps) {
+export const SimpleAuthProvider = ({ children }: SimpleAuthProviderProps) => {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 

@@ -3,7 +3,7 @@
 import { useAuth } from "@/components/auth/SimpleAuthProvider";
 import Link from "next/link";
 
-export function LazyHeader() {
+export const LazyHeader = () => {
   const { user, logout } = useAuth();
 
   return (

@@ -30,7 +30,7 @@ interface OfflineFallbackProps {
   submitButtonLink?: string;
 }
 
-export function OfflineFallback({
+export const OfflineFallback = ({
   className,
   backgroundVideoPath = "/Static-Loop.mp4",
   overlayImagePath = "/youtube.png",
@@ -41,7 +41,7 @@ export function OfflineFallback({
   showSubmitButton = true,
   submitButtonText = "Submit Streams",
   submitButtonLink = "/submit",
-}: OfflineFallbackProps) {
+}: OfflineFallbackProps) => {
   const [isPlaying, setIsPlaying] = useState(autoplay);
   const [isMuted, setIsMuted] = useState(muted);
   const [volume, setVolume] = useState(0.5);
@@ -56,7 +56,9 @@ export function OfflineFallback({
   // Handle video events
   useEffect(() => {
     const video = videoRef.current;
-    if (!video) return;
+    if (!video) {
+      return;
+    }
 
     const handleLoadedData = () => {
       setIsVideoLoaded(true);
@@ -93,7 +95,9 @@ export function OfflineFallback({
 
   const handlePlayPause = () => {
     const video = videoRef.current;
-    if (!video) return;
+    if (!video) {
+      return;
+    }
 
     if (isPlaying) {
       video.pause();
@@ -104,7 +108,9 @@ export function OfflineFallback({
 
   const handleMuteToggle = () => {
     const video = videoRef.current;
-    if (!video) return;
+    if (!video) {
+      return;
+    }
 
     const newMuted = !isMuted;
     setIsMuted(newMuted);
@@ -113,7 +119,9 @@ export function OfflineFallback({
 
   const handleVolumeChange = (newVolume: number) => {
     const video = videoRef.current;
-    if (!video) return;
+    if (!video) {
+      return;
+    }
 
     setVolume(newVolume);
     video.volume = newVolume;
@@ -329,7 +337,7 @@ export function OfflineFallback({
       )}
     </div>
   );
-}
+};
 
 // Hook for managing offline fallback state
 export function useOfflineFallback(streamUrl?: string) {
@@ -337,7 +345,7 @@ export function useOfflineFallback(streamUrl?: string) {
   const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
-    setIsOffline(!streamUrl || streamUrl.trim() === "");
+    setIsOffline(!streamUrl ?? streamUrl.trim() === "");
   }, [streamUrl]);
 
   const retry = () => {

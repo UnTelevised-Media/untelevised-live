@@ -1,10 +1,6 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { getR2Storage } from "@/lib/r2-storage";
-import {
-  validateRequestBody,
-  createSuccessResponse,
-  createErrorResponse,
-} from "@/lib/validation/utils";
+import { validateRequestBody } from "@/lib/validation/utils";
 import { BulkFileActionSchema } from "@/lib/validation/schemas";
 
 // GET /api/storage/files - List files in storage
@@ -14,8 +10,8 @@ export async function GET(request: NextRequest) {
     // For now, allow all requests (development only)
 
     const url = new URL(request.url);
-    const prefix = url.searchParams.get("prefix") || "";
-    const maxKeys = parseInt(url.searchParams.get("limit") || "100");
+    const prefix = url.searchParams.get("prefix") ?? "";
+    const maxKeys = parseInt(url.searchParams.get("limit") ?? "100");
     const folder = url.searchParams.get("folder");
 
     const r2Storage = getR2Storage();
@@ -68,7 +64,7 @@ export async function DELETE(request: NextRequest) {
 
     const { keys } = validation.data;
 
-    if (!keys || !Array.isArray(keys) || keys.length === 0) {
+    if (!keys ?? !Array.isArray(keys) ?? keys.length === 0) {
       return NextResponse.json(
         {
           success: false,
@@ -145,17 +141,27 @@ export async function DELETE(request: NextRequest) {
 function getFileType(key: string): string {
   const extension = key.split(".").pop()?.toLowerCase();
 
-  if (!extension) return "unknown";
+  if (!extension) {
+    return "unknown";
+  }
 
   const imageExtensions = ["jpg", "jpeg", "png", "gif", "webp", "svg", "bmp"];
   const videoExtensions = ["mp4", "webm", "mov", "avi", "mkv", "flv", "m4v"];
   const audioExtensions = ["mp3", "wav", "ogg", "m4a", "aac", "flac"];
   const documentExtensions = ["pdf", "doc", "docx", "txt", "rtf"];
 
-  if (imageExtensions.includes(extension)) return "image";
-  if (videoExtensions.includes(extension)) return "video";
-  if (audioExtensions.includes(extension)) return "audio";
-  if (documentExtensions.includes(extension)) return "document";
+  if (imageExtensions.includes(extension)) {
+    return "image";
+  }
+  if (videoExtensions.includes(extension)) {
+    return "video";
+  }
+  if (audioExtensions.includes(extension)) {
+    return "audio";
+  }
+  if (documentExtensions.includes(extension)) {
+    return "document";
+  }
 
   return "other";
 }

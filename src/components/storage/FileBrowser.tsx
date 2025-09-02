@@ -41,12 +41,12 @@ interface FileBrowserProps {
   className?: string;
 }
 
-export function FileBrowser({
+export const FileBrowser = ({
   folder = "",
   onFileSelect,
   selectable = false,
   className,
-}: FileBrowserProps) {
+}: FileBrowserProps) => {
   const { hasPermission } = useUser();
   const [files, setFiles] = useState<StorageFile[]>([]);
   const [loading, setLoading] = useState(true);
@@ -73,7 +73,9 @@ export function FileBrowser({
       setError(null);
 
       const params = new URLSearchParams();
-      if (folder) params.set("folder", folder);
+      if (folder) {
+        params.set("folder", folder);
+      }
       params.set("limit", "1000");
 
       const response = await fetch(`/api/storage/files?${params}`, {
@@ -85,7 +87,7 @@ export function FileBrowser({
       if (!response.ok) {
         const errorData: unknown = await response.json();
         if (isErrorResponse(errorData)) {
-          throw new Error(errorData.error || "Failed to fetch files");
+          throw new Error(errorData.error ?? "Failed to fetch files");
         }
         throw new Error("Failed to fetch files");
       }
@@ -98,7 +100,7 @@ export function FileBrowser({
         result.data !== null &&
         "files" in result.data
       ) {
-        setFiles((result.data as { files: any[] }).files || []);
+        setFiles((result.data as { files: any[] }).files ?? []);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to fetch files");
@@ -120,7 +122,9 @@ export function FileBrowser({
     try {
       switch (action) {
         case "delete":
-          if (!canDelete) return;
+          if (!canDelete) {
+            return;
+          }
 
           const deleteResponse = await fetch(
             `/api/storage/files/${encodeURIComponent(fileKey)}`,
@@ -152,7 +156,7 @@ export function FileBrowser({
             const url = window.URL.createObjectURL(blob);
             const a = document.createElement("a");
             a.href = url;
-            a.download = fileKey.split("/").pop() || "download";
+            a.download = fileKey.split("/").pop() ?? "download";
             document.body.appendChild(a);
             a.click();
             window.URL.revokeObjectURL(url);
@@ -186,26 +190,26 @@ export function FileBrowser({
   };
 
   const formatFileSize = (bytes: number): string => {
-    if (bytes === 0) return "0 Bytes";
+    if (bytes === 0) {
+      return "0 Bytes";
+    }
     const k = 1024;
     const sizes = ["Bytes", "KB", "MB", "GB"];
     const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + sizes[i];
+    return `${parseFloat((bytes / Math.pow(k, i)).toFixed(2))} ${sizes[i]}`;
   };
 
   const formatDate = (date: Date): string => {
-    return (
-      new Date(date).toLocaleDateString() +
-      " " +
-      new Date(date).toLocaleTimeString()
-    );
+    return `${new Date(date).toLocaleDateString()} ${new Date(
+      date
+    ).toLocaleTimeString()}`;
   };
 
   const filteredFiles = files.filter((file) => {
     const matchesSearch = file.filename
       .toLowerCase()
       .includes(searchQuery.toLowerCase());
-    const matchesType = typeFilter === "all" || file.type === typeFilter;
+    const matchesType = typeFilter === "all" ?? file.type === typeFilter;
     return matchesSearch && matchesType;
   });
 
@@ -310,7 +314,7 @@ export function FileBrowser({
             No Files Found
           </h3>
           <p className="text-gray-400">
-            {searchQuery || typeFilter !== "all"
+            {(searchQuery ?? typeFilter !== "all")
               ? "Try adjusting your search or filter criteria"
               : "Upload some files to get started"}
           </p>
@@ -429,4 +433,4 @@ export function FileBrowser({
       )}
     </div>
   );
-}
+};

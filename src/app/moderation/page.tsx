@@ -1,15 +1,15 @@
-import { Suspense } from 'react'
-import { ModerationDashboard } from '@/components/moderation/ModerationDashboard'
-import { StreamMonitor } from '@/components/moderation/StreamMonitor'
-import { ChatModeration } from '@/components/moderation/ChatModeration'
-import { AnalyticsDashboard } from '@/components/moderation/AnalyticsDashboard'
-import { LoadingSpinner } from '@/components/ui/LoadingSpinner'
-
-export default function ModerationPage() {
+import { Suspense } from "react";
+import { ModerationDashboard } from "@/components/moderation/ModerationDashboard";
+import { StreamMonitor } from "@/components/moderation/StreamMonitor";
+import { ChatModeration } from "@/components/moderation/ChatModeration";
+import { AnalyticsDashboard } from "@/components/moderation/AnalyticsDashboard";
+const ModerationPage = () => {
   return (
     <div className="container mx-auto px-4 py-6">
       <div className="mb-6">
-        <h1 className="text-3xl font-bold text-white mb-2">Moderation Dashboard</h1>
+        <h1 className="text-3xl font-bold text-white mb-2">
+          Moderation Dashboard
+        </h1>
         <p className="text-gray-400">
           Monitor and manage streams, chat, and community activity
         </p>
@@ -21,7 +21,7 @@ export default function ModerationPage() {
           <Suspense fallback={<DashboardSkeleton />}>
             <ModerationDashboard />
           </Suspense>
-          
+
           <Suspense fallback={<StreamMonitorSkeleton />}>
             <StreamMonitor />
           </Suspense>
@@ -32,17 +32,17 @@ export default function ModerationPage() {
           <Suspense fallback={<ChatModerationSkeleton />}>
             <ChatModeration />
           </Suspense>
-          
+
           <Suspense fallback={<AnalyticsSkeleton />}>
             <AnalyticsDashboard />
           </Suspense>
         </div>
       </div>
     </div>
-  )
-}
+  );
+};
 
-function DashboardSkeleton() {
+const DashboardSkeleton = () => {
   return (
     <div className="bg-dark-800 rounded-lg p-6">
       <div className="h-6 w-48 bg-dark-600 rounded mb-4" />
@@ -55,16 +55,19 @@ function DashboardSkeleton() {
         ))}
       </div>
     </div>
-  )
-}
+  );
+};
 
-function StreamMonitorSkeleton() {
+const StreamMonitorSkeleton = () => {
   return (
     <div className="bg-dark-800 rounded-lg p-6">
       <div className="h-6 w-32 bg-dark-600 rounded mb-4" />
       <div className="space-y-3">
         {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="flex items-center space-x-4 p-3 bg-dark-700 rounded-lg">
+          <div
+            key={i}
+            className="flex items-center space-x-4 p-3 bg-dark-700 rounded-lg"
+          >
             <div className="w-16 h-10 bg-dark-600 rounded" />
             <div className="flex-1">
               <div className="h-4 w-48 bg-dark-600 rounded mb-1" />
@@ -75,10 +78,10 @@ function StreamMonitorSkeleton() {
         ))}
       </div>
     </div>
-  )
-}
+  );
+};
 
-function ChatModerationSkeleton() {
+const ChatModerationSkeleton = () => {
   return (
     <div className="bg-dark-800 rounded-lg p-6">
       <div className="h-6 w-32 bg-dark-600 rounded mb-4" />
@@ -94,10 +97,10 @@ function ChatModerationSkeleton() {
         ))}
       </div>
     </div>
-  )
-}
+  );
+};
 
-function AnalyticsSkeleton() {
+const AnalyticsSkeleton = () => {
   return (
     <div className="bg-dark-800 rounded-lg p-6">
       <div className="h-6 w-24 bg-dark-600 rounded mb-4" />
@@ -113,5 +116,7 @@ function AnalyticsSkeleton() {
         </div>
       </div>
     </div>
-  )
-}
+  );
+};
+
+export default ModerationPage;

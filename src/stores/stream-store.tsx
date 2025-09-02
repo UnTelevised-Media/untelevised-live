@@ -59,7 +59,7 @@ function streamReducer(state: StreamState, action: StreamAction): StreamState {
 
     case 'UPDATE_STREAM':
       const existingStream = state.streams.get(action.payload.id)
-      if (!existingStream) return state
+      if (!existingStream) {return state}
       
       const updatedStream = { ...existingStream, ...action.payload.updates }
       return {
@@ -124,7 +124,7 @@ interface StreamContextType {
 
 const StreamContext = createContext<StreamContextType | undefined>(undefined)
 
-export function StreamProvider({ children }: { children: ReactNode }) {
+export const StreamProvider = ({ children }: { children: ReactNode }) => {
   const [state, dispatch] = useReducer(streamReducer, initialState)
 
   const addStream = (stream: Stream) => {

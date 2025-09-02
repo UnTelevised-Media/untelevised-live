@@ -7,7 +7,7 @@ export class ChatClient {
   private reconnectDelay = 1000;
   private isConnecting = false;
   private messageQueue: WebSocketMessage[] = [];
-  private listeners: Map<string, Set<Function>> = new Map();
+  private listeners: Map<string, Set<(...args: any[]) => void>> = new Map();
 
   constructor(
     private roomId: string,
@@ -18,7 +18,7 @@ export class ChatClient {
 
   async connect(): Promise<void> {
     if (
-      this.isConnecting ||
+      this.isConnecting ??
       (this.ws && this.ws.readyState === WebSocket.OPEN)
     ) {
       return;
@@ -173,14 +173,14 @@ export class ChatClient {
   }
 
   // Event system
-  on(event: string, callback: Function): void {
+  on(event: string, callback: (...args: any[]) => void): void {
     if (!this.listeners.has(event)) {
       this.listeners.set(event, new Set());
     }
     this.listeners.get(event)!.add(callback);
   }
 
-  off(event: string, callback: Function): void {
+  off(event: string, callback: (...args: any[]) => void): void {
     const eventListeners = this.listeners.get(event);
     if (eventListeners) {
       eventListeners.delete(callback);
@@ -206,7 +206,9 @@ export class ChatClient {
   }
 
   get connectionState(): string {
-    if (!this.ws) return "disconnected";
+    if (!this.ws) {
+      return "disconnected";
+    }
 
     switch (this.ws.readyState) {
       case WebSocket.CONNECTING:
@@ -286,7 +288,9 @@ export function useChatClient(roomId: string, userId?: string, token?: string) {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!userId || !token) return;
+    if (!userId ?? !token) {
+      return;
+    }
 
     const chatService = ChatService.getInstance();
 
@@ -298,7 +302,7 @@ export function useChatClient(roomId: string, userId?: string, token?: string) {
         chatClient.on("connected", () => setIsConnected(true));
         chatClient.on("disconnected", () => setIsConnected(false));
         chatClient.on("error", (err: any) =>
-          setError(err.message || "Chat error")
+          setError(err.message ?? "Chat error")
         );
       } catch (err) {
         setError(

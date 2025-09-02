@@ -16,24 +16,30 @@ const compat = new FlatCompat({
 });
 
 export default [
-  // Global ignores
   {
     ignores: [
+      "node_modules/**",
+      ".next/**",
+      "out/**",
+      "build/**",
+      "dist/**",
+      "next-env.d.ts",
+      ".sample projects/**",
       "**/*.woff2",
-      "**/dist",
-      "**/out",
-      "**/node_modules",
-      "**/.next/",
       "**/coverage",
       "**/public",
       "**/__tests__",
       "**/tailwind.config.ts",
+      "**/tailwind.config.js",
+      "**/next.config.js",
+      "**/postcss.config.js",
+      "**/prettier.config.js",
+      "**/eslint.config.mjs",
       "src/components/ui/**",
       "src/hooks/use-toast.ts",
       "src/models/types/react-syntax-highlighter.d.ts",
     ],
-  },
-  // Main configuration
+  }, // Main configuration
   ...compat.extends(
     "next",
     "next/core-web-vitals",
@@ -154,8 +160,7 @@ export default [
       eqeqeq: ["error", "always"],
       curly: ["error", "all"],
     },
-  },
-  // Test files configuration
+  }, // Test files configuration
   {
     files: ["**/*.test.ts", "**/*.test.tsx", "**/*.spec.ts", "**/*.spec.tsx"],
 
@@ -168,8 +173,7 @@ export default [
     rules: {
       "@typescript-eslint/no-explicit-any": "off",
     },
-  },
-  // Config files configuration
+  }, // Config files configuration
   {
     files: ["**/next.config.ts", "**/tailwind.config.ts", "**/jest.config.ts"],
 

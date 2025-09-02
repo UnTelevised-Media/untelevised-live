@@ -7,7 +7,7 @@ import { useChat } from "@/stores/chat-store";
 import { cn } from "@/lib/utils";
 import { Send, Users, Settings, Smile, Eye } from "lucide-react";
 
-export function ChatPanel() {
+export const ChatPanel = () => {
   const { user, isAuthenticated } = useAuth();
   const { state: chatState, sendMessage, resetUnreadCount } = useChat();
   const [message, setMessage] = useState("");
@@ -20,7 +20,9 @@ export function ChatPanel() {
 
   // Check if user is at the bottom of the chat
   const isAtBottom = () => {
-    if (!messagesContainerRef.current) return true;
+    if (!messagesContainerRef.current) {
+      return true;
+    }
     const { scrollTop, scrollHeight, clientHeight } =
       messagesContainerRef.current;
     return scrollTop + clientHeight >= scrollHeight - 10; // 10px threshold
@@ -28,7 +30,9 @@ export function ChatPanel() {
 
   // Handle scroll events to detect if user is manually scrolling
   const handleScroll = () => {
-    if (!hasInitialLoad) return; // Don't track during initial load
+    if (!hasInitialLoad) {
+      return;
+    } // Don't track during initial load
 
     const atBottom = isAtBottom();
     setIsUserScrolling(!atBottom);
@@ -67,7 +71,9 @@ export function ChatPanel() {
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!message.trim() || !user || !isAuthenticated) return;
+    if (!message.trim() ?? !user ?? !isAuthenticated) {
+      return;
+    }
 
     const messageContent = message.trim();
     setMessage(""); // Clear input immediately
@@ -174,7 +180,7 @@ export function ChatPanel() {
         ) : (
           chatState.messages.map((msg) => (
             <div key={msg.id} className="group">
-              {msg.type === "system" || msg.type === "announcement" ? (
+              {(msg.type === "system" ?? msg.type === "announcement") ? (
                 <div
                   className={cn(
                     "text-center text-sm py-2 px-3 rounded-lg",
@@ -269,7 +275,7 @@ export function ChatPanel() {
 
             <button
               type="submit"
-              disabled={!message.trim() || !chatState.isConnected}
+              disabled={!message.trim() ?? !chatState.isConnected}
               className="px-4 py-2 bg-primary-600 hover:bg-primary-700 disabled:bg-gray-600 disabled:cursor-not-allowed text-white rounded-lg transition-colors flex items-center space-x-1"
             >
               <Send className="w-4 h-4" />
@@ -291,4 +297,4 @@ export function ChatPanel() {
       </div>
     </div>
   );
-}
+};

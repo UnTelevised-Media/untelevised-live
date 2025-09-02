@@ -5,18 +5,24 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/auth/SimpleAuthProvider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Eye, EyeOff, LogIn } from "lucide-react";
 import Link from "next/link";
 
-export default function LoginPage() {
+const LoginPage = () => {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
-  
+
   const { login } = useAuth();
   const router = useRouter();
 
@@ -32,7 +38,7 @@ export default function LoginPage() {
       } else {
         setError("Invalid username or password");
       }
-    } catch (err) {
+    } catch {
       setError("Login failed. Please try again.");
     } finally {
       setIsLoading(false);
@@ -53,7 +59,10 @@ export default function LoginPage() {
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
-              <label htmlFor="username" className="text-sm font-medium text-gray-300">
+              <label
+                htmlFor="username"
+                className="text-sm font-medium text-gray-300"
+              >
                 Username
               </label>
               <Input
@@ -66,9 +75,12 @@ export default function LoginPage() {
                 className="bg-gray-700 border-gray-600 text-white placeholder-gray-400"
               />
             </div>
-            
+
             <div className="space-y-2">
-              <label htmlFor="password" className="text-sm font-medium text-gray-300">
+              <label
+                htmlFor="password"
+                className="text-sm font-medium text-gray-300"
+              >
                 Password
               </label>
               <div className="relative">
@@ -116,9 +128,7 @@ export default function LoginPage() {
           </form>
 
           <div className="mt-6 text-center">
-            <p className="text-gray-400 text-sm">
-              Demo credentials:
-            </p>
+            <p className="text-gray-400 text-sm">Demo credentials:</p>
             <div className="mt-2 space-y-1 text-xs text-gray-500">
               <p>Admin: admin / admin</p>
               <p>Viewer: viewer / viewer</p>
@@ -126,7 +136,10 @@ export default function LoginPage() {
           </div>
 
           <div className="mt-6 text-center">
-            <Link href="/" className="text-primary-400 hover:text-primary-300 text-sm">
+            <Link
+              href="/"
+              className="text-primary-400 hover:text-primary-300 text-sm"
+            >
               ← Back to Home
             </Link>
           </div>
@@ -134,4 +147,6 @@ export default function LoginPage() {
       </Card>
     </div>
   );
-}
+};
+
+export default LoginPage;

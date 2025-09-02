@@ -45,12 +45,14 @@ function userReducer(state: UserState, action: UserAction): UserState {
         ...state,
         currentUser: action.payload,
         isAuthenticated: !!action.payload,
-        preferences: action.payload?.preferences || state.preferences,
+        preferences: action.payload?.preferences ?? state.preferences,
         error: null,
       };
 
     case "UPDATE_USER":
-      if (!state.currentUser) return state;
+      if (!state.currentUser) {
+        return state;
+      }
 
       const updatedUser = { ...state.currentUser, ...action.payload };
       return {
@@ -120,7 +122,7 @@ interface UserContextType {
 
 const UserContext = createContext<UserContextType | undefined>(undefined);
 
-export function UserProvider({ children }: { children: ReactNode }) {
+export const UserProvider = ({ children }: { children: ReactNode }) => {
   const [state, dispatch] = useReducer(userReducer, initialState);
 
   const setUser = (user: User | null) => {
@@ -149,7 +151,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
     // Persist preferences to localStorage
     try {
       const currentPrefs = JSON.parse(
-        localStorage.getItem("userPreferences") || "{}"
+        localStorage.getItem("userPreferences") ?? "{}"
       );
       const newPrefs = { ...currentPrefs, ...preferences };
       localStorage.setItem("userPreferences", JSON.stringify(newPrefs));
@@ -192,12 +194,12 @@ export function UserProvider({ children }: { children: ReactNode }) {
         const user: User = {
           id: data.user.id,
           username: data.user.username,
-          displayName: data.user.displayName || data.user.username,
+          displayName: data.user.displayName ?? data.user.username,
           email: data.user.email,
           avatar: data.user.avatar,
           role: data.user.role,
-          permissions: data.user.permissions || [],
-          preferences: data.user.preferences || {
+          permissions: data.user.permissions ?? [],
+          preferences: data.user.preferences ?? {
             theme: "dark",
             chatNotifications: true,
             streamNotifications: true,
@@ -212,7 +214,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
         return true;
       } else {
         if (isErrorResponse(data)) {
-          setError(data.error || "Login failed");
+          setError(data.error ?? "Login failed");
         } else {
           setError("Login failed");
         }
@@ -227,16 +229,18 @@ export function UserProvider({ children }: { children: ReactNode }) {
   };
 
   const hasPermission = (permission: string): boolean => {
-    if (!state.currentUser) return false;
+    if (!state.currentUser) {
+      return false;
+    }
     return state.currentUser.permissions.includes(permission as any);
   };
 
   const isModerator = (): boolean => {
-    return state.currentUser?.role === "moderator" || isAdmin();
+    return state.currentUser?.role === "moderator" ?? isAdmin();
   };
 
   const isStreamer = (): boolean => {
-    return state.currentUser?.role === "streamer" || isAdmin();
+    return state.currentUser?.role === "streamer" ?? isAdmin();
   };
 
   const isAdmin = (): boolean => {
@@ -287,7 +291,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
   };
 
   return <UserContext.Provider value={value}>{children}</UserContext.Provider>;
-}
+};
 
 export function useUser() {
   const context = useContext(UserContext);

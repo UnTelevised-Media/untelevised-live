@@ -19,11 +19,11 @@ interface VideoDisplayManagerProps {
   allowModeSwitch?: boolean;
 }
 
-export function VideoDisplayManager({
+export const VideoDisplayManager = ({
   className,
   showModeIndicator = true,
   allowModeSwitch = false,
-}: VideoDisplayManagerProps) {
+}: VideoDisplayManagerProps) => {
   const {
     currentMode,
     isLoading,
@@ -116,7 +116,7 @@ export function VideoDisplayManager({
     );
   }
 
-  if (error || localError) {
+  if (error ?? localError) {
     return (
       <div
         className={cn(
@@ -130,7 +130,7 @@ export function VideoDisplayManager({
             <h3 className="text-xl font-semibold mb-2 text-red-400">
               Configuration Error
             </h3>
-            <p className="mb-4">{error || localError}</p>
+            <p className="mb-4">{error ?? localError}</p>
             <button
               onClick={() => window.location.reload()}
               className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
@@ -326,11 +326,11 @@ export function VideoDisplayManager({
       )}
     </div>
   );
-}
+};
 
 // Default configurations for new modes
 export const DEFAULT_PRIMARY_CONFIG: PrimaryVideoConfig = {
-  streamUrl: process.env.NEXT_PUBLIC_DEFAULT_HLS_URL || "",
+  streamUrl: process.env.NEXT_PUBLIC_DEFAULT_HLS_URL ?? "",
   title: "UnTelevised Live",
   autoplay: true,
   controls: true,

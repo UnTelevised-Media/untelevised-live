@@ -19,7 +19,7 @@ import {
   EyeOff,
 } from "lucide-react";
 
-export function ChatModeration() {
+export const ChatModeration = () => {
   const { isModerator, isAdmin } = useUser();
   const { state: chatState } = useChat();
   const { canModerate, getChatSettings, updateChatSettings, getChatUsers } =
@@ -57,7 +57,7 @@ export function ChatModeration() {
         setChatSettings(settingsResponse.settings);
       }
       if (isSuccessResponse(usersResponse) && usersResponse.users) {
-        setChatUsers(usersResponse.users || []);
+        setChatUsers(usersResponse.users ?? []);
       }
     } catch (err) {
       setError(
@@ -166,7 +166,7 @@ export function ChatModeration() {
                   type="number"
                   min="0"
                   max="300"
-                  value={chatSettings.slowMode || 0}
+                  value={chatSettings.slowMode ?? 0}
                   onChange={(e) =>
                     handleSettingsUpdate({ slowMode: parseInt(e.target.value) })
                   }
@@ -374,4 +374,4 @@ export function ChatModeration() {
       </div>
     </div>
   );
-}
+};

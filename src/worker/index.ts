@@ -43,7 +43,7 @@ async function handleChatRequest(
   _ctx: ExecutionContext
 ): Promise<Response> {
   const url = new URL(request.url);
-  const roomId = url.searchParams.get("roomId") || "main";
+  const roomId = url.searchParams.get("roomId") ?? "main";
 
   // Get the ChatRoom Durable Object
   const id = env.CHAT_ROOM.idFromName(roomId);
@@ -59,7 +59,7 @@ async function handleStreamRequest(
   _ctx: ExecutionContext
 ): Promise<Response> {
   const url = new URL(request.url);
-  const streamId = url.searchParams.get("streamId") || "main";
+  const streamId = url.searchParams.get("streamId") ?? "main";
 
   // Get the StreamState Durable Object
   const id = env.STREAM_STATE.idFromName(streamId);

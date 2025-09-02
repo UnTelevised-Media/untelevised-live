@@ -1,16 +1,16 @@
-'use client'
+"use client";
 
-import { useState, useEffect } from 'react'
-import { useUser } from '@/stores/user-store'
-import { apiClient } from '@/lib/api-client'
-import { Stream } from '@/types'
-import { cn } from '@/lib/utils'
-import { 
-  Play, 
-  Pause, 
-  Square, 
-  AlertTriangle, 
-  CheckCircle, 
+import { useState, useEffect } from "react";
+import { useUser } from "@/stores/user-store";
+import { apiClient } from "@/lib/api-client";
+import { Stream } from "@/types";
+import { cn } from "@/lib/utils";
+import {
+  Play,
+  Pause,
+  Square,
+  AlertTriangle,
+  CheckCircle,
   XCircle,
   Eye,
   Clock,
@@ -19,170 +19,189 @@ import {
   MoreVertical,
   Trash2,
   Flag,
-  RefreshCw
-} from 'lucide-react'
+  RefreshCw,
+} from "lucide-react";
 
 interface StreamWithHealth extends Stream {
   health?: {
-    isHealthy: boolean
-    latency?: number
-    error?: string
-  }
+    isHealthy: boolean;
+    latency?: number;
+    error?: string;
+  };
 }
 
-export function StreamMonitor() {
-  const { isModerator, isAdmin } = useUser()
-  const [streams, setStreams] = useState<StreamWithHealth[]>([])
-  const [isLoading, setIsLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
-  const [selectedStream, setSelectedStream] = useState<string | null>(null)
-  const [actionLoading, setActionLoading] = useState<string | null>(null)
+export const StreamMonitor = () => {
+  const { isModerator, isAdmin } = useUser();
+  const [streams, setStreams] = useState<StreamWithHealth[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [selectedStream, setSelectedStream] = useState<string | null>(null);
+  const [actionLoading, setActionLoading] = useState<string | null>(null);
 
-  const canModerate = isModerator() || isAdmin()
+  const canModerate = isModerator() ?? isAdmin();
 
   useEffect(() => {
-    if (!canModerate) return
+    if (!canModerate) {
+      return;
+    }
 
-    fetchStreams()
-    
+    fetchStreams();
+
     // Refresh streams every 15 seconds
-    const interval = setInterval(fetchStreams, 15000)
-    return () => clearInterval(interval)
-  }, [canModerate])
+    const interval = setInterval(fetchStreams, 15000);
+    return () => clearInterval(interval);
+  }, [canModerate]);
 
   const fetchStreams = async () => {
     try {
-      setError(null)
-      
+      setError(null);
+
       // Fetch streams and their health status
       const [streamsResponse, healthResponse] = await Promise.all([
         apiClient.getStreams(),
-        apiClient.checkStreamHealth()
-      ])
+        apiClient.checkStreamHealth(),
+      ]);
 
       if (streamsResponse.success && healthResponse.success) {
-        const streamsData = streamsResponse.data || []
-        const healthData = healthResponse.data?.streams || []
-        
+        const streamsData = streamsResponse.data ?? [];
+        const healthData = healthResponse.data?.streams ?? [];
+
         // Merge stream data with health information
-        const streamsWithHealth = streamsData.map(stream => {
-          const healthInfo = healthData.find((h: any) => h.streamId === stream.id)
+        const streamsWithHealth = streamsData.map((stream) => {
+          const healthInfo = healthData.find(
+            (h: any) => h.streamId === stream.id
+          );
           return {
             ...stream,
-            health: healthInfo?.health
-          }
-        })
-        
-        setStreams(streamsWithHealth)
+            health: healthInfo?.health,
+          };
+        });
+
+        setStreams(streamsWithHealth);
       } else {
-        setError('Failed to fetch stream data')
+        setError("Failed to fetch stream data");
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to fetch streams')
+      setError(err instanceof Error ? err.message : "Failed to fetch streams");
     } finally {
-      setIsLoading(false)
+      setIsLoading(false);
     }
-  }
+  };
 
-  const handleStreamAction = async (streamId: string, action: string, reason?: string) => {
-    if (!canModerate) return
+  const handleStreamAction = async (
+    streamId: string,
+    action: string,
+    reason?: string
+  ) => {
+    if (!canModerate) {
+      return;
+    }
 
-    setActionLoading(streamId)
-    
+    setActionLoading(streamId);
+
     try {
-      let response
-      
+      let response;
+
       switch (action) {
-        case 'disable':
+        case "disable":
           response = await apiClient.performModerationAction({
-            action: 'disable_stream',
+            action: "disable_stream",
             target: streamId,
-            reason: reason || 'Disabled by moderator'
-          })
-          break
-          
-        case 'enable':
+            reason: reason ?? "Disabled by moderator",
+          });
+          break;
+
+        case "enable":
           response = await apiClient.performModerationAction({
-            action: 'enable_stream',
+            action: "enable_stream",
             target: streamId,
-            reason: reason || 'Enabled by moderator'
-          })
-          break
-          
-        case 'remove':
+            reason: reason ?? "Enabled by moderator",
+          });
+          break;
+
+        case "remove":
           response = await apiClient.performModerationAction({
-            action: 'remove_stream',
+            action: "remove_stream",
             target: streamId,
-            reason: reason || 'Removed by moderator'
-          })
-          break
-          
-        case 'flag':
+            reason: reason ?? "Removed by moderator",
+          });
+          break;
+
+        case "flag":
           response = await apiClient.performModerationAction({
-            action: 'flag_stream',
+            action: "flag_stream",
             target: streamId,
-            reason: reason || 'Flagged for review'
-          })
-          break
-          
-        case 'health_check':
-          response = await apiClient.forceHealthCheck(streamId)
-          break
-          
+            reason: reason ?? "Flagged for review",
+          });
+          break;
+
+        case "health_check":
+          response = await apiClient.forceHealthCheck(streamId);
+          break;
+
         default:
-          throw new Error('Unknown action')
+          throw new Error("Unknown action");
       }
 
       if (response.success) {
         // Refresh streams after action
-        await fetchStreams()
+        await fetchStreams();
       } else {
-        setError(response.error || 'Action failed')
+        setError(response.error ?? "Action failed");
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Action failed')
+      setError(err instanceof Error ? err.message : "Action failed");
     } finally {
-      setActionLoading(null)
+      setActionLoading(null);
     }
-  }
+  };
 
   const getStatusIcon = (stream: StreamWithHealth) => {
     if (stream.health && !stream.health.isHealthy) {
-      return <WifiOff className="w-4 h-4 text-red-400" />
+      return <WifiOff className="w-4 h-4 text-red-400" />;
     }
-    
+
     switch (stream.status) {
-      case 'live':
-        return <CheckCircle className="w-4 h-4 text-green-400" />
-      case 'offline':
-        return <XCircle className="w-4 h-4 text-gray-400" />
-      case 'error':
-        return <AlertTriangle className="w-4 h-4 text-red-400" />
-      case 'starting':
-        return <Clock className="w-4 h-4 text-yellow-400" />
+      case "live":
+        return <CheckCircle className="w-4 h-4 text-green-400" />;
+      case "offline":
+        return <XCircle className="w-4 h-4 text-gray-400" />;
+      case "error":
+        return <AlertTriangle className="w-4 h-4 text-red-400" />;
+      case "starting":
+        return <Clock className="w-4 h-4 text-yellow-400" />;
       default:
-        return <XCircle className="w-4 h-4 text-gray-400" />
+        return <XCircle className="w-4 h-4 text-gray-400" />;
     }
-  }
+  };
 
   const getStatusColor = (stream: StreamWithHealth) => {
-    if (stream.health && !stream.health.isHealthy) return 'text-red-400'
-    
-    switch (stream.status) {
-      case 'live': return 'text-green-400'
-      case 'offline': return 'text-gray-400'
-      case 'error': return 'text-red-400'
-      case 'starting': return 'text-yellow-400'
-      default: return 'text-gray-400'
+    if (stream.health && !stream.health.isHealthy) {
+      return "text-red-400";
     }
-  }
+
+    switch (stream.status) {
+      case "live":
+        return "text-green-400";
+      case "offline":
+        return "text-gray-400";
+      case "error":
+        return "text-red-400";
+      case "starting":
+        return "text-yellow-400";
+      default:
+        return "text-gray-400";
+    }
+  };
 
   if (!canModerate) {
     return (
       <div className="bg-dark-800 rounded-lg p-6 text-center">
-        <p className="text-gray-400">Insufficient permissions to view stream monitor</p>
+        <p className="text-gray-400">
+          Insufficient permissions to view stream monitor
+        </p>
       </div>
-    )
+    );
   }
 
   if (isLoading) {
@@ -193,7 +212,7 @@ export function StreamMonitor() {
           <span className="ml-3 text-gray-400">Loading streams...</span>
         </div>
       </div>
-    )
+    );
   }
 
   return (
@@ -238,24 +257,31 @@ export function StreamMonitor() {
               {/* Stream info */}
               <div className="flex-1 min-w-0">
                 <div className="flex items-center space-x-2 mb-1">
-                  <h3 className="text-white font-medium truncate">{stream.title}</h3>
+                  <h3 className="text-white font-medium truncate">
+                    {stream.title}
+                  </h3>
                   <span className="text-xs bg-dark-600 px-2 py-1 rounded uppercase">
                     {stream.type}
                   </span>
                 </div>
-                
+
                 <div className="flex items-center space-x-4 text-sm text-gray-400">
-                  <span className={cn("flex items-center space-x-1", getStatusColor(stream))}>
+                  <span
+                    className={cn(
+                      "flex items-center space-x-1",
+                      getStatusColor(stream)
+                    )}
+                  >
                     <span>{stream.status}</span>
                   </span>
-                  
+
                   {stream.viewerCount !== undefined && (
                     <span className="flex items-center space-x-1">
                       <Eye className="w-3 h-3" />
                       <span>{stream.viewerCount.toLocaleString()}</span>
                     </span>
                   )}
-                  
+
                   {stream.health?.latency && (
                     <span className="flex items-center space-x-1">
                       <Wifi className="w-3 h-3" />
@@ -265,7 +291,9 @@ export function StreamMonitor() {
                 </div>
 
                 {stream.health?.error && (
-                  <p className="text-xs text-red-400 mt-1">{stream.health.error}</p>
+                  <p className="text-xs text-red-400 mt-1">
+                    {stream.health.error}
+                  </p>
                 )}
               </div>
 
@@ -275,9 +303,9 @@ export function StreamMonitor() {
                   <div className="loading-spinner w-4 h-4" />
                 ) : (
                   <>
-                    {stream.status === 'live' ? (
+                    {stream.status === "live" ? (
                       <button
-                        onClick={() => handleStreamAction(stream.id, 'disable')}
+                        onClick={() => handleStreamAction(stream.id, "disable")}
                         className="p-2 bg-red-600 hover:bg-red-700 rounded transition-colors"
                         title="Disable Stream"
                       >
@@ -285,7 +313,7 @@ export function StreamMonitor() {
                       </button>
                     ) : (
                       <button
-                        onClick={() => handleStreamAction(stream.id, 'enable')}
+                        onClick={() => handleStreamAction(stream.id, "enable")}
                         className="p-2 bg-green-600 hover:bg-green-700 rounded transition-colors"
                         title="Enable Stream"
                       >
@@ -294,7 +322,9 @@ export function StreamMonitor() {
                     )}
 
                     <button
-                      onClick={() => handleStreamAction(stream.id, 'health_check')}
+                      onClick={() =>
+                        handleStreamAction(stream.id, "health_check")
+                      }
                       className="p-2 bg-blue-600 hover:bg-blue-700 rounded transition-colors"
                       title="Health Check"
                     >
@@ -303,7 +333,11 @@ export function StreamMonitor() {
 
                     <div className="relative">
                       <button
-                        onClick={() => setSelectedStream(selectedStream === stream.id ? null : stream.id)}
+                        onClick={() =>
+                          setSelectedStream(
+                            selectedStream === stream.id ? null : stream.id
+                          )
+                        }
                         className="p-2 bg-dark-600 hover:bg-dark-500 rounded transition-colors"
                       >
                         <MoreVertical className="w-4 h-4 text-gray-400" />
@@ -312,14 +346,18 @@ export function StreamMonitor() {
                       {selectedStream === stream.id && (
                         <div className="absolute right-0 top-10 bg-dark-700 border border-dark-600 rounded-lg shadow-xl z-10 min-w-32">
                           <button
-                            onClick={() => handleStreamAction(stream.id, 'flag')}
+                            onClick={() =>
+                              handleStreamAction(stream.id, "flag")
+                            }
                             className="flex items-center space-x-2 w-full px-3 py-2 text-left text-yellow-400 hover:bg-dark-600 transition-colors"
                           >
                             <Flag className="w-4 h-4" />
                             <span>Flag</span>
                           </button>
                           <button
-                            onClick={() => handleStreamAction(stream.id, 'remove')}
+                            onClick={() =>
+                              handleStreamAction(stream.id, "remove")
+                            }
                             className="flex items-center space-x-2 w-full px-3 py-2 text-left text-red-400 hover:bg-dark-600 transition-colors"
                           >
                             <Trash2 className="w-4 h-4" />
@@ -341,5 +379,5 @@ export function StreamMonitor() {
         )}
       </div>
     </div>
-  )
-}
+  );
+};

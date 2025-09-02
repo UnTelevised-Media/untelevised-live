@@ -15,10 +15,10 @@ interface ChatComponentProps {
   className?: string;
 }
 
-export function ChatComponent({
+export const ChatComponent = ({
   roomId = "general",
   className = "",
-}: ChatComponentProps) {
+}: ChatComponentProps) => {
   const { user, isAuthenticated } = useAuth();
   const [ws, setWs] = useState<WebSocket | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -37,7 +37,9 @@ export function ChatComponent({
   }, [messages]);
 
   const connectWebSocket = useCallback(async () => {
-    if (!isAuthenticated || !user || isConnecting) return;
+    if (!isAuthenticated ?? !user ?? isConnecting) {
+      return;
+    }
 
     setIsConnecting(true);
 
@@ -47,7 +49,7 @@ export function ChatComponent({
       const token = `user_token_${user.id}`;
 
       const wsUrl =
-        process.env.NEXT_PUBLIC_WEBSOCKET_URL || "ws://localhost:8080";
+        process.env.NEXT_PUBLIC_WEBSOCKET_URL ?? "ws://localhost:8080";
       const socket = new WebSocket(`${wsUrl}/api/chat/ws`);
 
       socket.onopen = () => {
@@ -75,8 +77,8 @@ export function ChatComponent({
               break;
 
             case "room_state":
-              setMessages(data.messages || []);
-              setUsers(data.users || []);
+              setMessages(data.messages ?? []);
+              setUsers(data.users ?? []);
               break;
 
             case "new_message":
@@ -156,7 +158,9 @@ export function ChatComponent({
   }, [isAuthenticated, user, connectWebSocket]);
 
   const sendMessage = () => {
-    if (!ws || !isConnected || !inputMessage.trim()) return;
+    if (!ws ?? !isConnected ?? !inputMessage.trim()) {
+      return;
+    }
 
     ws.send(
       JSON.stringify({
@@ -227,14 +231,14 @@ export function ChatComponent({
                   <Avatar className="w-8 h-8">
                     <AvatarImage src={message.avatar} />
                     <AvatarFallback>
-                      {message.displayName?.charAt(0) ||
+                      {message.displayName?.charAt(0) ??
                         message.username.charAt(0)}
                     </AvatarFallback>
                   </Avatar>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-1">
                       <span className="font-medium text-sm">
-                        {message.displayName || message.username}
+                        {message.displayName ?? message.username}
                       </span>
                       {message.role && message.role !== "user" && (
                         <Badge
@@ -252,7 +256,7 @@ export function ChatComponent({
                   </div>
                 </>
               )}
-              {(message.type === "join" || message.type === "leave") && (
+              {(message.type === "join" ?? message.type === "leave") && (
                 <div className="flex-1">
                   <p className="text-xs text-muted-foreground italic">
                     {message.content}
@@ -278,7 +282,7 @@ export function ChatComponent({
           />
           <Button
             onClick={sendMessage}
-            disabled={!isConnected || !inputMessage.trim()}
+            disabled={!isConnected ?? !inputMessage.trim()}
             size="sm"
           >
             <Send className="w-4 h-4" />
@@ -287,4 +291,4 @@ export function ChatComponent({
       </div>
     </div>
   );
-}
+};

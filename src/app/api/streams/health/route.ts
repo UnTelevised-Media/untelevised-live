@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { StreamManager, checkStreamHealth } from "@/lib/stream-utils";
 import {
   validateRequestBody,
@@ -58,8 +58,8 @@ export async function GET(request: NextRequest) {
     const averageLatency =
       healthChecks
         .filter((check) => check.health.latency)
-        .reduce((sum, check) => sum + (check.health.latency || 0), 0) /
-        healthChecks.filter((check) => check.health.latency).length || 0;
+        .reduce((sum, check) => sum + (check.health.latency ?? 0), 0) /
+        healthChecks.filter((check) => check.health.latency).length ?? 0;
 
     return createSuccessResponse({
       summary: {

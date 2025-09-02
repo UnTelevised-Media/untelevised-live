@@ -2,11 +2,7 @@ import { NextRequest } from "next/server";
 import { WebSocketServer, WebSocket } from "ws";
 import { ChatManager } from "@/lib/chat/chat-manager";
 import { nanoid } from "nanoid";
-import {
-  validateRequestBody,
-  createSuccessResponse,
-  createErrorResponse,
-} from "@/lib/validation/utils";
+import { validateRequestBody } from "@/lib/validation/utils";
 import { z } from "zod";
 
 const RoomStatsSchema = z.object({
@@ -20,7 +16,7 @@ let wss: WebSocketServer | null = null;
 function initWebSocketServer() {
   if (!wss) {
     wss = new WebSocketServer({
-      port: parseInt(process.env.WS_PORT || "8080"),
+      port: parseInt(process.env.WS_PORT ?? "8080"),
       path: "/api/chat/ws",
     });
 
@@ -31,7 +27,7 @@ function initWebSocketServer() {
       chatManager.cleanup();
     }, 30000); // Every 30 seconds
 
-    wss.on("connection", async (ws: WebSocket, request) => {
+    wss.on("connection", async (ws: WebSocket, _request) => {
       const connectionId = nanoid();
       let userId: string | null = null;
       let roomId = "general"; // Default room
@@ -55,7 +51,7 @@ function initWebSocketServer() {
                 };
 
                 userId = user.id;
-                roomId = message.roomId || "general";
+                roomId = message.roomId ?? "general";
 
                 // Add user to chat room
                 chatManager.addUserToRoom(
@@ -189,7 +185,7 @@ function initWebSocketServer() {
     });
 
     console.log(
-      `WebSocket server started on port ${process.env.WS_PORT || "8080"}`
+      `WebSocket server started on port ${process.env.WS_PORT ?? "8080"}`
     );
   }
 
@@ -197,7 +193,7 @@ function initWebSocketServer() {
 }
 
 // HTTP endpoint for WebSocket upgrade (Next.js App Router)
-export async function GET(request: NextRequest) {
+export async function GET(_request: NextRequest) {
   // Initialize WebSocket server if not already done
   initWebSocketServer();
 
@@ -205,7 +201,7 @@ export async function GET(request: NextRequest) {
   return new Response(
     JSON.stringify({
       message: "WebSocket server is running",
-      port: process.env.WS_PORT || "8080",
+      port: process.env.WS_PORT ?? "8080",
       path: "/api/chat/ws",
     }),
     {
@@ -226,7 +222,7 @@ export async function POST(request: NextRequest) {
     const { roomId } = validation.data;
 
     const chatManager = ChatManager.getInstance();
-    const stats = chatManager.getRoomStats(roomId || "general");
+    const stats = chatManager.getRoomStats(roomId ?? "general");
 
     return new Response(
       JSON.stringify({

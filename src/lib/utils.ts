@@ -10,12 +10,24 @@ export function calculateGridDimensions(streamCount: number): {
   rows: number;
   cols: number;
 } {
-  if (streamCount <= 0) return { rows: 1, cols: 1 };
-  if (streamCount === 1) return { rows: 1, cols: 1 };
-  if (streamCount <= 4) return { rows: 2, cols: 2 };
-  if (streamCount <= 9) return { rows: 3, cols: 3 };
-  if (streamCount <= 16) return { rows: 4, cols: 4 };
-  if (streamCount <= 25) return { rows: 5, cols: 5 };
+  if (streamCount <= 0) {
+    return { rows: 1, cols: 1 };
+  }
+  if (streamCount === 1) {
+    return { rows: 1, cols: 1 };
+  }
+  if (streamCount <= 4) {
+    return { rows: 2, cols: 2 };
+  }
+  if (streamCount <= 9) {
+    return { rows: 3, cols: 3 };
+  }
+  if (streamCount <= 16) {
+    return { rows: 4, cols: 4 };
+  }
+  if (streamCount <= 25) {
+    return { rows: 5, cols: 5 };
+  }
 
   // For larger numbers, calculate optimal grid
   const sqrt = Math.sqrt(streamCount);
@@ -49,30 +61,49 @@ export function getStreamPlatform(
   | "threads"
   | "hls"
   | "unknown" {
-  if (!isValidUrl(url)) return "unknown";
+  if (!isValidUrl(url)) {
+    return "unknown";
+  }
 
   const urlObj = new URL(url);
   const hostname = urlObj.hostname.toLowerCase();
 
-  if (hostname.includes("twitch.tv")) return "twitch";
-  if (hostname.includes("youtube.com") || hostname.includes("youtu.be"))
+  if (hostname.includes("twitch.tv")) {
+    return "twitch";
+  }
+  if (hostname.includes("youtube.com") ?? hostname.includes("youtu.be")) {
     return "youtube";
-  if (hostname.includes("facebook.com") || hostname.includes("fb.com"))
+  }
+  if (hostname.includes("facebook.com") ?? hostname.includes("fb.com")) {
     return "facebook";
-  if (hostname.includes("tiktok.com")) return "tiktok";
-  if (hostname.includes("rumble.com")) return "rumble";
-  if (hostname.includes("instagram.com")) return "instagram";
-  if (hostname.includes("twitter.com") || hostname.includes("x.com"))
+  }
+  if (hostname.includes("tiktok.com")) {
+    return "tiktok";
+  }
+  if (hostname.includes("rumble.com")) {
+    return "rumble";
+  }
+  if (hostname.includes("instagram.com")) {
+    return "instagram";
+  }
+  if (hostname.includes("twitter.com") ?? hostname.includes("x.com")) {
     return "twitter";
-  if (hostname.includes("threads.net")) return "threads";
-  if (url.includes(".m3u8") || url.includes("hls")) return "hls";
+  }
+  if (hostname.includes("threads.net")) {
+    return "threads";
+  }
+  if (url.includes(".m3u8") ?? url.includes("hls")) {
+    return "hls";
+  }
 
   return "unknown";
 }
 
 // Extract stream ID from various platforms
 export function extractStreamId(url: string): string | null {
-  if (!isValidUrl(url)) return null;
+  if (!isValidUrl(url)) {
+    return null;
+  }
 
   const urlObj = new URL(url);
   const platform = getStreamPlatform(url);
@@ -82,7 +113,7 @@ export function extractStreamId(url: string): string | null {
       // Extract from twitch.tv/username or twitch.tv/videos/123456
       const twitchPath = urlObj.pathname.split("/").filter(Boolean);
       if (twitchPath.length > 0) {
-        return twitchPath[twitchPath.length - 1] || null;
+        return twitchPath[twitchPath.length - 1] ?? null;
       }
       return null;
 
@@ -97,7 +128,7 @@ export function extractStreamId(url: string): string | null {
       // For HLS streams, use the filename or a hash of the URL
       const pathParts = urlObj.pathname.split("/");
       const filename = pathParts[pathParts.length - 1];
-      return filename?.replace(".m3u8", "") || generateStreamId(url);
+      return filename?.replace(".m3u8", "") ?? generateStreamId(url);
 
     default:
       return generateStreamId(url);

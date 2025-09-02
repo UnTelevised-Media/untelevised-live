@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { videoModeManager } from "@/lib/video-mode-manager";
 import { StreamWallConfig } from "@/types";
 import {

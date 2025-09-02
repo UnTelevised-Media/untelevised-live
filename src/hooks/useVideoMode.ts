@@ -154,7 +154,7 @@ export function useVideoMode(): UseVideoModeReturn {
 
       const [data] = await Promise.all([response.json(), minLoadTime]);
       if (isSuccessResponse(data) && data.mode) {
-        setCurrentMode(data.mode || null);
+        setCurrentMode(data.mode ?? null);
       }
     } catch (err) {
       const errorMessage =
@@ -166,7 +166,7 @@ export function useVideoMode(): UseVideoModeReturn {
         mode: "primary",
         primaryVideo: {
           streamUrl:
-            process.env.NEXT_PUBLIC_DEFAULT_HLS_URL ||
+            process.env.NEXT_PUBLIC_DEFAULT_HLS_URL ??
             "https://demo.unified-streaming.com/k8s/features/stable/video/tears-of-steel/tears-of-steel.ism/.m3u8",
           title: "UnTelevised Live (Demo Mode)",
           autoplay: true,
@@ -327,7 +327,7 @@ export function useVideoMode(): UseVideoModeReturn {
 
       const data: unknown = await response.json();
       if (isSuccessResponse(data) && data.layouts) {
-        return data.layouts || DEFAULT_LAYOUTS;
+        return data.layouts ?? DEFAULT_LAYOUTS;
       }
       return DEFAULT_LAYOUTS;
     } catch (err) {
@@ -414,14 +414,14 @@ export function createDefaultVideoModeConfig(
 
   if (mode === "primary") {
     baseConfig.primaryVideo = {
-      streamUrl: process.env.NEXT_PUBLIC_DEFAULT_HLS_URL || "",
+      streamUrl: process.env.NEXT_PUBLIC_DEFAULT_HLS_URL ?? "",
       title: "UnTelevised Live",
       autoplay: true,
       controls: true,
       muted: false,
     };
   } else if (mode === "stream-wall") {
-    const defaultLayout = DEFAULT_LAYOUTS[1] || DEFAULT_LAYOUTS[0];
+    const defaultLayout = DEFAULT_LAYOUTS[1] ?? DEFAULT_LAYOUTS[0];
     if (!defaultLayout) {
       throw new Error("No default layout templates available");
     }

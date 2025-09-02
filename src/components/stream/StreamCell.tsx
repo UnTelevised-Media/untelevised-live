@@ -30,14 +30,14 @@ interface StreamCellProps {
   onStreamAssign?: (streamId: string | null) => void;
 }
 
-export function StreamCell({
+export const StreamCell = ({
   cell,
   stream,
   isActive = false,
   isDraggable = true,
   onClick,
   onStreamAssign,
-}: StreamCellProps) {
+}: StreamCellProps) => {
   const [isHovered, setIsHovered] = useState(false);
   const [isMuted, setIsMuted] = useState(true);
   const [volume, setVolume] = useState(0.7);
@@ -337,13 +337,13 @@ export function StreamCell({
 }
 
 // Simple stream selector component
-function StreamSelector({
+const StreamSelector = ({
   onSelect,
   onClose,
 }: {
   onSelect: (streamId: string) => void;
   onClose: () => void;
-}) {
+}) => {
   // This would typically fetch available streams from an API
   const availableStreams = [
     { id: "stream1", title: "Main Stream", type: "hls" },

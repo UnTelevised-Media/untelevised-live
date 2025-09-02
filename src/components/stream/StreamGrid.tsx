@@ -22,8 +22,7 @@ import { useStream } from "@/stores/stream-store";
 import { StreamCell } from "./StreamCell";
 import { StreamWallCell } from "./StreamWallCell";
 import { GridControls } from "./GridControls";
-import { calculateGridDimensions } from "@/lib/utils";
-import { cn } from "@/lib/utils";
+import { calculateGridDimensions, cn } from "@/lib/utils";
 
 interface StreamGridProps {
   className?: string;
@@ -44,7 +43,7 @@ interface StreamGridProps {
   onStreamRemove?: (cellId: string) => void;
 }
 
-export function StreamGrid({
+export const StreamGrid = ({
   className,
   layout: initialLayout,
   maxStreams = 4,
@@ -60,7 +59,7 @@ export function StreamGrid({
   onCompositeUpdate,
   onStreamAssign,
   onStreamRemove,
-}: StreamGridProps) {
+}: StreamGridProps) => {
   const { getAllStreams, getStream } = useStream();
 
   // Convert LayoutTemplate to GridLayout if needed
@@ -85,7 +84,7 @@ export function StreamGrid({
       cols: template.cols,
       cells: template.cells.map((cell) => ({
         ...cell,
-        streamId: cell.streamId || undefined,
+        streamId: cell.streamId ?? undefined,
         isActive: false,
       })),
     };
@@ -171,13 +170,15 @@ export function StreamGrid({
 
   const handleDragStart = useCallback(
     (event: DragStartEvent) => {
-      if (!allowDragDrop) return;
+      if (!allowDragDrop) {
+        return;
+      }
 
       setActiveId(event.active.id as string);
       const cell = layout.cells.find((c) => c.id === event.active.id);
       if (cell?.streamId) {
         const stream = getStream(cell.streamId);
-        setDraggedStream(stream || null);
+        setDraggedStream(stream ?? null);
       }
     },
     [allowDragDrop, layout.cells, getStream]
@@ -185,7 +186,9 @@ export function StreamGrid({
 
   const handleDragEnd = useCallback(
     (event: DragEndEvent) => {
-      if (!allowDragDrop) return;
+      if (!allowDragDrop) {
+        return;
+      }
 
       const { active, over } = event;
 
@@ -230,7 +233,7 @@ export function StreamGrid({
   const handleStreamAssignment = useCallback(
     (cellId: string, streamId: string | null) => {
       const newCells = layout.cells.map((cell) =>
-        cell.id === cellId ? { ...cell, streamId: streamId || undefined } : cell
+        cell.id === cellId ? { ...cell, streamId: streamId ?? undefined } : cell
       );
 
       const newLayout: GridLayout = { ...layout, cells: newCells };
@@ -302,7 +305,7 @@ export function StreamGrid({
                     isDraggable={allowDragDrop}
                     onClick={() => handleCellClick(cell.id)}
                     onStreamAssign={(streamId: string | null) =>
-                      handleStreamAssignment(cell.id, streamId || "")
+                      handleStreamAssignment(cell.id, streamId ?? "")
                     }
                   />
                 )}
@@ -361,7 +364,7 @@ export function StreamGrid({
       )}
     </div>
   );
-}
+};
 
 function createDefaultLayout(maxStreams: number): GridLayout {
   const { rows, cols } = calculateGridDimensions(maxStreams);

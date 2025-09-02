@@ -17,11 +17,10 @@ import {
   AlertTriangle,
   CheckCircle,
   Clock,
-  Users,
   Activity,
 } from "lucide-react";
 
-export default function AdminVideoPage() {
+const AdminVideoPage = () => {
   const { currentMode, isLoading, error, refreshConfig } = useVideoMode();
   const { user } = useAuth();
   // For now, allow all authenticated users admin access
@@ -40,13 +39,13 @@ export default function AdminVideoPage() {
     }
   }, [currentMode]);
 
-  const handleModeChange = (mode: VideoDisplayMode) => {
-    console.log("Video mode changed to:", mode);
+  const handleModeChange = (_mode: VideoDisplayMode) => {
+    // Video mode changed to: mode
     setLastUpdate(new Date());
   };
 
-  const handleConfigUpdate = (config: VideoModeConfig) => {
-    console.log("Video configuration updated:", config);
+  const handleConfigUpdate = (_config: VideoModeConfig) => {
+    // Video configuration updated: config
     setLastUpdate(new Date());
   };
 
@@ -361,4 +360,6 @@ export default function AdminVideoPage() {
       </div>
     </div>
   );
-}
+};
+
+export default AdminVideoPage;

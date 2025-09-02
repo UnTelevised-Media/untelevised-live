@@ -31,7 +31,9 @@ export class ApiClient {
         options.headers.forEach(([key, value]) => headers.set(key, value));
       } else {
         Object.entries(options.headers).forEach(([key, value]) => {
-          if (value) headers.set(key, value);
+          if (value) {
+            headers.set(key, value);
+          }
         });
       }
     }
@@ -50,7 +52,7 @@ export class ApiClient {
 
       if (!response.ok) {
         if (isErrorResponse(data)) {
-          throw new Error(data.error || `HTTP ${response.status}`);
+          throw new Error(data.error ?? `HTTP ${response.status}`);
         }
         throw new Error(`HTTP ${response.status}`);
       }
@@ -75,10 +77,18 @@ export class ApiClient {
     offset?: number;
   }): Promise<PaginatedResponse<Stream>> {
     const searchParams = new URLSearchParams();
-    if (params?.status) searchParams.set("status", params.status);
-    if (params?.type) searchParams.set("type", params.type);
-    if (params?.limit) searchParams.set("limit", params.limit.toString());
-    if (params?.offset) searchParams.set("offset", params.offset.toString());
+    if (params?.status) {
+      searchParams.set("status", params.status);
+    }
+    if (params?.type) {
+      searchParams.set("type", params.type);
+    }
+    if (params?.limit) {
+      searchParams.set("limit", params.limit.toString());
+    }
+    if (params?.offset) {
+      searchParams.set("offset", params.offset.toString());
+    }
 
     const query = searchParams.toString();
     const response = await this.request<Stream[]>(
@@ -89,11 +99,11 @@ export class ApiClient {
     return {
       ...response,
       pagination: {
-        page: Math.floor((params?.offset || 0) / (params?.limit || 10)) + 1,
-        limit: params?.limit || 10,
-        total: response.data?.length || 0,
+        page: Math.floor((params?.offset ?? 0) / (params?.limit ?? 10)) + 1,
+        limit: params?.limit ?? 10,
+        total: response.data?.length ?? 0,
         hasNext: false, // This would be determined by the API
-        hasPrev: (params?.offset || 0) > 0,
+        hasPrev: (params?.offset ?? 0) > 0,
       },
     };
   }
@@ -281,7 +291,7 @@ export async function fetchStreams(
 ) {
   try {
     const response = await apiClient.getStreams(params);
-    return response.data || [];
+    return response.data ?? [];
   } catch (error) {
     console.error("Failed to fetch streams:", error);
     return [];
@@ -291,7 +301,7 @@ export async function fetchStreams(
 export async function fetchLayouts(includeDefault = true) {
   try {
     const response = await apiClient.getLayouts(includeDefault);
-    return response.data || [];
+    return response.data ?? [];
   } catch (error) {
     console.error("Failed to fetch layouts:", error);
     return [];

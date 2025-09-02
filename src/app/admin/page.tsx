@@ -25,7 +25,7 @@ import {
   Eye,
 } from "lucide-react";
 // Import types from the global types file
-import { Stream, StreamType, StreamStatus } from "@/types";
+import { Stream, StreamType } from "@/types";
 
 // Extended types for admin functionality
 type StreamSubmission = {
@@ -50,7 +50,7 @@ type AdminStream = Stream & {
 };
 import { useRouter } from "next/navigation";
 
-export default function AdminDashboard() {
+const AdminDashboard = () => {
   const { user } = useAuth();
   const router = useRouter();
   const [pendingSubmissions, setPendingSubmissions] = useState<
@@ -79,7 +79,7 @@ export default function AdminDashboard() {
       if (pendingResponse.ok) {
         const pendingData: unknown = await pendingResponse.json();
         if (isSuccessResponse(pendingData) && pendingData.submissions) {
-          setPendingSubmissions(pendingData.submissions || []);
+          setPendingSubmissions(pendingData.submissions ?? []);
         }
       }
 
@@ -88,7 +88,7 @@ export default function AdminDashboard() {
       if (approvedResponse.ok) {
         const approvedData: unknown = await approvedResponse.json();
         if (isSuccessResponse(approvedData) && approvedData.streams) {
-          setApprovedStreams(approvedData.streams || []);
+          setApprovedStreams(approvedData.streams ?? []);
         }
       }
 
@@ -97,7 +97,7 @@ export default function AdminDashboard() {
       if (wallResponse.ok) {
         const wallData: unknown = await wallResponse.json();
         if (isSuccessResponse(wallData) && wallData.streams) {
-          setStreamWallStreams(wallData.streams || []);
+          setStreamWallStreams(wallData.streams ?? []);
         }
       }
     } catch (error) {
@@ -406,4 +406,6 @@ export default function AdminDashboard() {
       </Tabs>
     </div>
   );
-}
+};
+
+export default AdminDashboard;

@@ -1,17 +1,17 @@
-'use client'
+"use client";
 
-import { useEffect, useCallback } from 'react'
-import { useChat } from '@/stores/chat-store'
-import { useUser } from '@/stores/user-store'
-import { useChatClient } from '@/lib/chat-client'
-import { ChatMessage, User } from '@/types'
+import { useEffect, useCallback } from "react";
+import { useChat } from "@/stores/chat-store";
+import { useUser } from "@/stores/user-store";
+import { useChatClient } from "@/lib/chat-client";
+import { ChatMessage, User } from "@/types";
 
 interface UseCloudflareChat {
-  roomId?: string
+  roomId?: string;
 }
 
-export function useCloudflareChat({ roomId = 'main' }: UseCloudflareChat = {}) {
-  const { state: userState } = useUser()
+export function useCloudflareChat({ roomId = "main" }: UseCloudflareChat = {}) {
+  const { state: userState } = useUser();
   const {
     addMessage,
     addUser,
@@ -20,11 +20,13 @@ export function useCloudflareChat({ roomId = 'main' }: UseCloudflareChat = {}) {
     setError,
     setRoomId,
     clearMessages,
-  } = useChat()
+  } = useChat();
 
   // Generate a simple token for demo purposes
   // In production, this would come from your authentication system
-  const token = userState.currentUser ? `token_${userState.currentUser.id}` : undefined
+  const token = userState.currentUser
+    ? `token_${userState.currentUser.id}`
+    : undefined;
 
   const {
     client,
@@ -32,97 +34,107 @@ export function useCloudflareChat({ roomId = 'main' }: UseCloudflareChat = {}) {
     error,
     sendMessage: clientSendMessage,
     setTyping: clientSetTyping,
-  } = useChatClient(roomId, userState.currentUser?.id, token)
+  } = useChatClient(roomId, userState.currentUser?.id, token);
 
   // Update chat store connection state
   useEffect(() => {
-    setConnected(isConnected)
-  }, [isConnected, setConnected])
+    setConnected(isConnected);
+  }, [isConnected, setConnected]);
 
   // Update chat store error state
   useEffect(() => {
-    setError(error)
-  }, [error, setError])
+    setError(error);
+  }, [error, setError]);
 
   // Update room ID
   useEffect(() => {
-    setRoomId(roomId)
-  }, [roomId, setRoomId])
+    setRoomId(roomId);
+  }, [roomId, setRoomId]);
 
   // Set up event listeners
   useEffect(() => {
-    if (!client) return
+    if (!client) {
+      return;
+    }
 
     const handleJoined = (data: any) => {
-      const { messages, users } = data
-      
+      const { messages, users } = data;
+
       // Clear existing messages and add new ones
-      clearMessages()
+      clearMessages();
       if (messages && Array.isArray(messages)) {
-        messages.forEach((message: ChatMessage) => addMessage(message))
+        messages.forEach((message: ChatMessage) => addMessage(message));
       }
-      
+
       // Add users
       if (users && Array.isArray(users)) {
-        users.forEach((user: User) => addUser(user))
+        users.forEach((user: User) => addUser(user));
       }
-    }
+    };
 
     const handleMessage = (message: ChatMessage) => {
-      addMessage(message)
-    }
+      addMessage(message);
+    };
 
     const handleUserUpdate = (data: any) => {
-      const { type, user } = data
-      
-      if (type === 'joined') {
-        addUser(user)
-      } else if (type === 'left') {
-        removeUser(user.id)
+      const { type, user } = data;
+
+      if (type === "joined") {
+        addUser(user);
+      } else if (type === "left") {
+        removeUser(user.id);
       }
-    }
+    };
 
     const handleTyping = (data: any) => {
       // Handle typing indicators
-      console.log('User typing:', data)
-    }
+      console.log("User typing:", data);
+    };
 
     const handleSettingsUpdate = (settings: any) => {
       // Handle chat settings updates
-      console.log('Chat settings updated:', settings)
-    }
+      console.log("Chat settings updated:", settings);
+    };
 
     // Register event listeners
-    client.on('joined', handleJoined)
-    client.on('message', handleMessage)
-    client.on('userUpdate', handleUserUpdate)
-    client.on('typing', handleTyping)
-    client.on('settingsUpdate', handleSettingsUpdate)
+    client.on("joined", handleJoined);
+    client.on("message", handleMessage);
+    client.on("userUpdate", handleUserUpdate);
+    client.on("typing", handleTyping);
+    client.on("settingsUpdate", handleSettingsUpdate);
 
     // Cleanup
     return () => {
-      client.off('joined', handleJoined)
-      client.off('message', handleMessage)
-      client.off('userUpdate', handleUserUpdate)
-      client.off('typing', handleTyping)
-      client.off('settingsUpdate', handleSettingsUpdate)
-    }
-  }, [client, addMessage, addUser, removeUser, clearMessages])
+      client.off("joined", handleJoined);
+      client.off("message", handleMessage);
+      client.off("userUpdate", handleUserUpdate);
+      client.off("typing", handleTyping);
+      client.off("settingsUpdate", handleSettingsUpdate);
+    };
+  }, [client, addMessage, addUser, removeUser, clearMessages]);
 
   // Wrapper functions
-  const sendMessage = useCallback((content: string) => {
-    if (!userState.currentUser) {
-      setError('You must be logged in to send messages')
-      return
-    }
-    
-    clientSendMessage?.(content)
-  }, [clientSendMessage, userState.currentUser, setError])
+  const sendMessage = useCallback(
+    (content: string) => {
+      if (!userState.currentUser) {
+        setError("You must be logged in to send messages");
+        return;
+      }
 
-  const setTyping = useCallback((isTyping: boolean) => {
-    if (!userState.currentUser) return
-    clientSetTyping?.(isTyping)
-  }, [clientSetTyping, userState.currentUser])
+      clientSendMessage?.(content);
+    },
+    [clientSendMessage, userState.currentUser, setError]
+  );
+
+  const setTyping = useCallback(
+    (isTyping: boolean) => {
+      if (!userState.currentUser) {
+        return;
+      }
+      clientSetTyping?.(isTyping);
+    },
+    [clientSetTyping, userState.currentUser]
+  );
 
   return {
     isConnected,
@@ -130,86 +142,92 @@ export function useCloudflareChat({ roomId = 'main' }: UseCloudflareChat = {}) {
     sendMessage,
     setTyping,
     client,
-  }
+  };
 }
 
 // Hook for chat moderation features
-export function useChatModeration(roomId: string = 'main') {
-  const { state: userState, isModerator, isAdmin } = useUser()
+export function useChatModeration(roomId: string = "main") {
+  const { state: userState, isModerator, isAdmin } = useUser();
 
-  const canModerate = isModerator() || isAdmin()
+  const canModerate = isModerator() ?? isAdmin();
 
-  const updateChatSettings = useCallback(async (settings: any) => {
-    if (!canModerate) {
-      throw new Error('Insufficient permissions')
-    }
-
-    try {
-      const response = await fetch(`/api/chat/settings?roomId=${roomId}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(settings),
-      })
-
-      if (!response.ok) {
-        throw new Error('Failed to update settings')
+  const updateChatSettings = useCallback(
+    async (settings: any) => {
+      if (!canModerate) {
+        throw new Error("Insufficient permissions");
       }
 
-      return await response.json()
-    } catch (error) {
-      console.error('Error updating chat settings:', error)
-      throw error
-    }
-  }, [roomId, canModerate])
+      try {
+        const response = await fetch(`/api/chat/settings?roomId=${roomId}`, {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(settings),
+        });
+
+        if (!response.ok) {
+          throw new Error("Failed to update settings");
+        }
+
+        return await response.json();
+      } catch (error) {
+        console.error("Error updating chat settings:", error);
+        throw error;
+      }
+    },
+    [roomId, canModerate]
+  );
 
   const getChatSettings = useCallback(async () => {
     try {
-      const response = await fetch(`/api/chat/settings?roomId=${roomId}`)
-      
+      const response = await fetch(`/api/chat/settings?roomId=${roomId}`);
+
       if (!response.ok) {
-        throw new Error('Failed to fetch settings')
+        throw new Error("Failed to fetch settings");
       }
 
-      return await response.json()
+      return await response.json();
     } catch (error) {
-      console.error('Error fetching chat settings:', error)
-      throw error
+      console.error("Error fetching chat settings:", error);
+      throw error;
     }
-  }, [roomId])
+  }, [roomId]);
 
   const getChatUsers = useCallback(async () => {
     try {
-      const response = await fetch(`/api/chat/users?roomId=${roomId}`)
-      
+      const response = await fetch(`/api/chat/users?roomId=${roomId}`);
+
       if (!response.ok) {
-        throw new Error('Failed to fetch users')
+        throw new Error("Failed to fetch users");
       }
 
-      return await response.json()
+      return await response.json();
     } catch (error) {
-      console.error('Error fetching chat users:', error)
-      throw error
+      console.error("Error fetching chat users:", error);
+      throw error;
     }
-  }, [roomId])
+  }, [roomId]);
 
-  const getChatHistory = useCallback(async (limit: number = 50, offset: number = 0) => {
-    try {
-      const response = await fetch(
-        `/api/chat/messages?roomId=${roomId}&limit=${limit}&offset=${offset}`
-      )
-      
-      if (!response.ok) {
-        throw new Error('Failed to fetch chat history')
+  const getChatHistory = useCallback(
+    async (limit: number = 50, offset: number = 0) => {
+      try {
+        const response = await fetch(
+          `/api/chat/messages?roomId=${roomId}&limit=${limit}&offset=${offset}`
+        );
+
+        if (!response.ok) {
+          throw new Error("Failed to fetch chat history");
+        }
+
+        return await response.json();
+      } catch (error) {
+        console.error("Error fetching chat history:", error);
+        throw error;
       }
-
-      return await response.json()
-    } catch (error) {
-      console.error('Error fetching chat history:', error)
-      throw error
-    }
-  }, [roomId])
+    },
+    [roomId]
+  );
 
   return {
     canModerate,
@@ -217,5 +235,5 @@ export function useChatModeration(roomId: string = 'main') {
     getChatSettings,
     getChatUsers,
     getChatHistory,
-  }
+  };
 }

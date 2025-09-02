@@ -6,13 +6,10 @@ import { cn } from "@/lib/utils";
 import {
   Monitor,
   Play,
-  Pause,
   Volume2,
   VolumeX,
   Settings,
   ExternalLink,
-  Eye,
-  EyeOff,
   RotateCcw,
   Check,
   AlertTriangle,
@@ -25,14 +22,14 @@ interface PrimaryVideoControlsProps {
   className?: string;
 }
 
-export function PrimaryVideoControls({
+export const PrimaryVideoControls = ({
   config,
   isEditing,
   onChange,
   className,
-}: PrimaryVideoControlsProps) {
+}: PrimaryVideoControlsProps) => {
   const [streamUrlInput, setStreamUrlInput] = useState(config.streamUrl);
-  const [titleInput, setTitleInput] = useState(config.title || "");
+  const [titleInput, setTitleInput] = useState(config.title ?? "");
   const [isValidating, setIsValidating] = useState(false);
   const [validationError, setValidationError] = useState<string | null>(null);
 
@@ -105,7 +102,7 @@ export function PrimaryVideoControls({
 
   const resetToDefaults = useCallback(() => {
     const defaults: PrimaryVideoConfig = {
-      streamUrl: process.env.NEXT_PUBLIC_DEFAULT_HLS_URL || "",
+      streamUrl: process.env.NEXT_PUBLIC_DEFAULT_HLS_URL ?? "",
       title: "UnTelevised Live",
       autoplay: true,
       controls: true,
@@ -113,7 +110,7 @@ export function PrimaryVideoControls({
     };
 
     setStreamUrlInput(defaults.streamUrl);
-    setTitleInput(defaults.title || "");
+    setTitleInput(defaults.title ?? "");
     onChange(defaults);
   }, [onChange]);
 
@@ -158,7 +155,7 @@ export function PrimaryVideoControls({
             {isEditing && (
               <button
                 onClick={handleTestStream}
-                disabled={isValidating || !streamUrlInput.trim()}
+                disabled={isValidating ?? !streamUrlInput.trim()}
                 className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center space-x-2"
               >
                 {isValidating ? (
@@ -312,4 +309,4 @@ export function PrimaryVideoControls({
       </div>
     </div>
   );
-}
+};

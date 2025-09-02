@@ -29,7 +29,7 @@ export class StreamManager {
 
     const stream: Stream = {
       id: streamId,
-      title: config.title || "Untitled Stream",
+      title: config.title ?? "Untitled Stream",
       url: this.normalizeStreamUrl(config.url, streamType),
       type: streamType,
       status: "offline",
@@ -72,7 +72,9 @@ export class StreamManager {
   }
 
   private detectStreamType(url: string): StreamType {
-    if (!isValidUrl(url)) return "custom";
+    if (!isValidUrl(url)) {
+      return "custom";
+    }
 
     const platform = getStreamPlatform(url);
 
@@ -85,8 +87,12 @@ export class StreamManager {
         return "facebook";
       default:
         // Check file extension for HLS/DASH
-        if (url.includes(".m3u8")) return "hls";
-        if (url.includes(".mpd")) return "dash";
+        if (url.includes(".m3u8")) {
+          return "hls";
+        }
+        if (url.includes(".mpd")) {
+          return "dash";
+        }
         return "custom";
     }
   }
@@ -106,7 +112,9 @@ export class StreamManager {
 
   private normalizeTwitchUrl(url: string): string {
     const streamId = extractStreamId(url);
-    if (!streamId) return url;
+    if (!streamId) {
+      return url;
+    }
 
     // Convert to embed URL for iframe
     return `https://player.twitch.tv/?channel=${streamId}&parent=${window.location.hostname}&autoplay=true&muted=true`;
@@ -114,7 +122,9 @@ export class StreamManager {
 
   private normalizeYouTubeUrl(url: string): string {
     const videoId = extractStreamId(url);
-    if (!videoId) return url;
+    if (!videoId) {
+      return url;
+    }
 
     // Convert to embed URL
     return `https://www.youtube.com/embed/${videoId}?autoplay=1&mute=1&controls=1&rel=0&modestbranding=1`;
@@ -134,7 +144,7 @@ export class StreamManager {
     try {
       switch (type) {
         case "twitch":
-          metadata.streamerName = extractStreamId(url) || undefined;
+          metadata.streamerName = extractStreamId(url) ?? undefined;
           metadata.category = "Live Stream";
           break;
         case "youtube":
@@ -170,9 +180,15 @@ export class StreamQualityManager {
 
   selectOptimalQuality(availableBandwidth: number): string {
     // Simple bandwidth-based quality selection
-    if (availableBandwidth > 5000) return "1080p";
-    if (availableBandwidth > 2500) return "720p";
-    if (availableBandwidth > 1200) return "480p";
+    if (availableBandwidth > 5000) {
+      return "1080p";
+    }
+    if (availableBandwidth > 2500) {
+      return "720p";
+    }
+    if (availableBandwidth > 1200) {
+      return "480p";
+    }
     return "360p";
   }
 
@@ -212,7 +228,7 @@ export class StreamAnalytics {
   recordEvent(type: string, data: any) {
     this.events.push({
       type,
-      streamId: data.streamId || "unknown",
+      streamId: data.streamId ?? "unknown",
       timestamp: new Date(),
       data,
     });
@@ -263,7 +279,9 @@ export class StreamAnalytics {
 
   async sendAnalytics() {
     // In a real implementation, send to analytics service
-    if (this.events.length === 0) return;
+    if (this.events.length === 0) {
+      return;
+    }
 
     try {
       // Send to Cloudflare Analytics Engine or other service
@@ -318,7 +336,9 @@ export function createStreamThumbnail(videoElement: HTMLVideoElement): string {
   const canvas = document.createElement("canvas");
   const ctx = canvas.getContext("2d");
 
-  if (!ctx) return "";
+  if (!ctx) {
+    return "";
+  }
 
   canvas.width = 320;
   canvas.height = 180;

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useUser } from "@/stores/user-store";
 import { Shield, Check, AlertTriangle } from "lucide-react";
 
-export function AdminRoleManager() {
+export const AdminRoleManager = () => {
   const { state, isAdmin, updateUserRole } = useUser();
   const [isUpdating, setIsUpdating] = useState(false);
   const [message, setMessage] = useState<{
@@ -13,7 +13,9 @@ export function AdminRoleManager() {
   } | null>(null);
 
   const handleSetAdminRole = async () => {
-    if (!state.currentUser) return;
+    if (!state.currentUser) {
+      return;
+    }
 
     setIsUpdating(true);
     setMessage(null);
@@ -31,7 +33,7 @@ export function AdminRoleManager() {
           text: "Failed to assign admin role. You may not have permission to set this role.",
         });
       }
-    } catch (error) {
+    } catch {
       setMessage({
         type: "error",
         text: "An error occurred while updating your role. Please try again.",
@@ -63,7 +65,7 @@ export function AdminRoleManager() {
           <div>
             <p className="text-white font-medium">Current Role</p>
             <p className="text-sm text-gray-400">
-              {state.currentUser.email} - {state.currentUser.role || "user"}
+              {state.currentUser.email} - {state.currentUser.role ?? "user"}
             </p>
           </div>
           <div className="flex items-center space-x-2">
@@ -102,7 +104,7 @@ export function AdminRoleManager() {
             >
               {isUpdating ? (
                 <>
-                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white" />
                   <span>Setting Admin Role...</span>
                 </>
               ) : (
@@ -155,7 +157,7 @@ export function AdminRoleManager() {
           <div className="text-xs text-gray-400 space-y-1">
             <p>Email: {state.currentUser.email}</p>
             <p>User ID: {state.currentUser.id}</p>
-            <p>Current Role: {state.currentUser.role || "user"}</p>
+            <p>Current Role: {state.currentUser.role ?? "user"}</p>
             <p>Is Admin: {isAdmin() ? "Yes" : "No"}</p>
             <p>
               Admin Check:{" "}
@@ -168,4 +170,4 @@ export function AdminRoleManager() {
       </div>
     </div>
   );
-}
+};

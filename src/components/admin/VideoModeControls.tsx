@@ -19,18 +19,7 @@ import {
   Monitor,
   Grid3X3,
   Settings,
-  Save,
   RefreshCw,
-  Play,
-  Pause,
-  Volume2,
-  VolumeX,
-  Eye,
-  Users,
-  Palette,
-  Layout,
-  Plus,
-  Trash2,
   Edit,
   Check,
   X,
@@ -43,11 +32,11 @@ interface VideoModeControlsProps {
   onConfigUpdate?: (config: VideoModeConfig) => void;
 }
 
-export function VideoModeControls({
+export const VideoModeControls = ({
   className,
   onModeChange,
   onConfigUpdate,
-}: VideoModeControlsProps) {
+}: VideoModeControlsProps) => {
   const {
     currentMode,
     isLoading,
@@ -116,7 +105,9 @@ export function VideoModeControls({
   );
 
   const handleSaveConfig = useCallback(async () => {
-    if (!localConfig) return;
+    if (!localConfig) {
+      return;
+    }
 
     try {
       setIsSaving(true);
@@ -144,7 +135,9 @@ export function VideoModeControls({
   const handlePrimaryVideoChange = useCallback(
     (updates: Partial<PrimaryVideoConfig>) => {
       const current = localConfigRef.current;
-      if (!current || current.mode !== "primary") return;
+      if (!current ?? current.mode !== "primary") {
+        return;
+      }
 
       setLocalConfig({
         ...current,
@@ -160,7 +153,9 @@ export function VideoModeControls({
   const handleStreamWallChange = useCallback(
     (updates: Partial<StreamWallConfig>) => {
       const current = localConfigRef.current;
-      if (!current || current.mode !== "stream-wall") return;
+      if (!current ?? current.mode !== "stream-wall") {
+        return;
+      }
 
       setLocalConfig({
         ...current,
@@ -365,4 +360,4 @@ export function VideoModeControls({
       </div>
     </div>
   );
-}
+};

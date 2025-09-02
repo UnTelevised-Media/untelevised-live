@@ -1,14 +1,10 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { StreamManager } from "@/lib/stream-utils";
-import {
-  validateRequestBody,
-  createSuccessResponse,
-  createErrorResponse,
-} from "@/lib/validation/utils";
+import { validateRequestBody } from "@/lib/validation/utils";
 import { ModerationActionSchema } from "@/lib/validation/schemas";
 
 // GET /api/moderation - Get moderation dashboard data
-export async function GET(request: NextRequest) {
+export async function GET(_request: NextRequest) {
   try {
     // TODO: Implement Stack Auth validation
     // For now, allow all requests (development only)
@@ -22,10 +18,10 @@ export async function GET(request: NextRequest) {
       liveStreams: streams.filter((s) => s.status === "live").length,
       offlineStreams: streams.filter((s) => s.status === "offline").length,
       errorStreams: streams.filter((s) => s.status === "error").length,
-      totalViewers: streams.reduce((sum, s) => sum + (s.viewerCount || 0), 0),
+      totalViewers: streams.reduce((sum, s) => sum + (s.viewerCount ?? 0), 0),
       streamsByType: streams.reduce(
         (acc, s) => {
-          acc[s.type] = (acc[s.type] || 0) + 1;
+          acc[s.type] = (acc[s.type] ?? 0) + 1;
           return acc;
         },
         {} as Record<string, number>
@@ -94,7 +90,7 @@ export async function POST(request: NextRequest) {
 
     const { action, target, reason, duration } = validation.data;
 
-    if (!action || !target) {
+    if (!action ?? !target) {
       return NextResponse.json(
         {
           success: false,

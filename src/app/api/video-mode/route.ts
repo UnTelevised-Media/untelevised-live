@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { videoModeManager } from "@/lib/video-mode-manager";
 
 // GET /api/video-mode - Public endpoint to get current video mode configuration
@@ -14,7 +14,7 @@ export async function GET() {
         mode: "primary",
         primaryVideo: {
           streamUrl:
-            process.env.NEXT_PUBLIC_DEFAULT_HLS_URL ||
+            process.env.NEXT_PUBLIC_DEFAULT_HLS_URL ??
             "https://demo.unified-streaming.com/k8s/features/stable/video/tears-of-steel/tears-of-steel.ism/.m3u8",
           title: "UnTelevised Live",
           autoplay: true,

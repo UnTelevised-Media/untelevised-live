@@ -1,67 +1,69 @@
-'use client'
+"use client";
 
-import { useState, useEffect } from 'react'
-import { useUser } from '@/stores/user-store'
-import { cn } from '@/lib/utils'
-import { 
-  BarChart3, 
-  TrendingUp, 
-  TrendingDown, 
-  Users, 
-  Eye, 
+import { useState, useEffect } from "react";
+import { useUser } from "@/stores/user-store";
+import { cn } from "@/lib/utils";
+import {
+  BarChart3,
+  TrendingUp,
+  TrendingDown,
+  Users,
+  Eye,
   MessageCircle,
   Clock,
   Activity,
-  Calendar
-} from 'lucide-react'
+  Calendar,
+} from "lucide-react";
 
 interface AnalyticsData {
   viewerMetrics: {
-    concurrent: number
-    peak: number
-    total: number
-    averageWatchTime: number
-    bounceRate: number
-  }
+    concurrent: number;
+    peak: number;
+    total: number;
+    averageWatchTime: number;
+    bounceRate: number;
+  };
   chatMetrics: {
-    totalMessages: number
-    activeUsers: number
-    messagesPerMinute: number
-    averageMessageLength: number
-  }
+    totalMessages: number;
+    activeUsers: number;
+    messagesPerMinute: number;
+    averageMessageLength: number;
+  };
   streamMetrics: {
-    totalStreams: number
-    liveStreams: number
-    averageUptime: number
-    totalWatchTime: number
-  }
+    totalStreams: number;
+    liveStreams: number;
+    averageUptime: number;
+    totalWatchTime: number;
+  };
   trends: {
-    viewerGrowth: number
-    chatActivity: number
-    streamHealth: number
-  }
+    viewerGrowth: number;
+    chatActivity: number;
+    streamHealth: number;
+  };
 }
 
-export function AnalyticsDashboard() {
-  const { isModerator, isAdmin } = useUser()
-  const [analytics, setAnalytics] = useState<AnalyticsData | null>(null)
-  const [timeRange, setTimeRange] = useState<'1h' | '24h' | '7d' | '30d'>('24h')
-  const [isLoading, setIsLoading] = useState(true)
+export const AnalyticsDashboard = () => {
+  const { isModerator, isAdmin } = useUser();
+  const [analytics, setAnalytics] = useState<AnalyticsData | null>(null);
+  const [timeRange, setTimeRange] = useState<"1h" | "24h" | "7d" | "30d">(
+    "24h"
+  );
+  const [isLoading, setIsLoading] = useState(true);
 
-  const canViewAnalytics = isModerator() || isAdmin()
+  const canViewAnalytics = isModerator() ?? isAdmin();
 
   useEffect(() => {
     if (!canViewAnalytics) {
-      setIsLoading(false)
-      return
+      setIsLoading(false);
+      return;
     }
 
-    fetchAnalytics()
-    
+    fetchAnalytics();
+
     // Refresh analytics every 60 seconds
-    const interval = setInterval(fetchAnalytics, 60000)
-    return () => clearInterval(interval)
-  }, [canViewAnalytics, timeRange])
+    const interval = setInterval(fetchAnalytics, 60000);
+    return () => clearInterval(interval);
+  }, [canViewAnalytics, timeRange]);
 
   const fetchAnalytics = async () => {
     try {
@@ -91,38 +93,46 @@ export function AnalyticsDashboard() {
           chatActivity: (Math.random() - 0.5) * 0.6, // -30% to +30%
           streamHealth: (Math.random() - 0.5) * 0.2, // -10% to +10%
         },
-      }
+      };
 
-      setAnalytics(mockData)
+      setAnalytics(mockData);
     } catch (error) {
-      console.error('Failed to fetch analytics:', error)
+      console.error("Failed to fetch analytics:", error);
     } finally {
-      setIsLoading(false)
+      setIsLoading(false);
     }
-  }
+  };
 
   const formatDuration = (minutes: number) => {
-    const hours = Math.floor(minutes / 60)
-    const mins = minutes % 60
-    return hours > 0 ? `${hours}h ${mins}m` : `${mins}m`
-  }
+    const hours = Math.floor(minutes / 60);
+    const mins = minutes % 60;
+    return hours > 0 ? `${hours}h ${mins}m` : `${mins}m`;
+  };
 
   const formatPercentage = (value: number) => {
-    const sign = value >= 0 ? '+' : ''
-    return `${sign}${(value * 100).toFixed(1)}%`
-  }
+    const sign = value >= 0 ? "+" : "";
+    return `${sign}${(value * 100).toFixed(1)}%`;
+  };
 
   const getTrendColor = (value: number) => {
-    if (value > 0.05) return 'text-green-400'
-    if (value < -0.05) return 'text-red-400'
-    return 'text-gray-400'
-  }
+    if (value > 0.05) {
+      return "text-green-400";
+    }
+    if (value < -0.05) {
+      return "text-red-400";
+    }
+    return "text-gray-400";
+  };
 
   const getTrendIcon = (value: number) => {
-    if (value > 0.05) return TrendingUp
-    if (value < -0.05) return TrendingDown
-    return Activity
-  }
+    if (value > 0.05) {
+      return TrendingUp;
+    }
+    if (value < -0.05) {
+      return TrendingDown;
+    }
+    return Activity;
+  };
 
   if (!canViewAnalytics) {
     return (
@@ -130,7 +140,7 @@ export function AnalyticsDashboard() {
         <BarChart3 className="w-12 h-12 text-gray-400 mx-auto mb-4" />
         <p className="text-gray-400">Analytics require moderator permissions</p>
       </div>
-    )
+    );
   }
 
   if (isLoading) {
@@ -141,7 +151,7 @@ export function AnalyticsDashboard() {
           <span className="ml-3 text-gray-400">Loading analytics...</span>
         </div>
       </div>
-    )
+    );
   }
 
   if (!analytics) {
@@ -149,17 +159,17 @@ export function AnalyticsDashboard() {
       <div className="bg-dark-800 rounded-lg p-6 text-center">
         <p className="text-gray-400">Failed to load analytics data</p>
       </div>
-    )
+    );
   }
 
   return (
     <div className="bg-dark-800 rounded-lg p-6">
       <div className="flex items-center justify-between mb-6">
         <h2 className="text-xl font-medium text-white">Analytics</h2>
-        
+
         {/* Time range selector */}
         <div className="flex bg-dark-700 rounded-lg p-1">
-          {(['1h', '24h', '7d', '30d'] as const).map((range) => (
+          {(["1h", "24h", "7d", "30d"] as const).map((range) => (
             <button
               key={range}
               onClick={() => setTimeRange(range)}
@@ -184,21 +194,21 @@ export function AnalyticsDashboard() {
           trend={analytics.trends.viewerGrowth}
           icon={Eye}
         />
-        
+
         <MetricCard
           title="Chat Activity"
           value={`${analytics.chatMetrics.messagesPerMinute}/min`}
           trend={analytics.trends.chatActivity}
           icon={MessageCircle}
         />
-        
+
         <MetricCard
           title="Stream Health"
           value={`${(analytics.streamMetrics.averageUptime * 100).toFixed(0)}%`}
           trend={analytics.trends.streamHealth}
           icon={Activity}
         />
-        
+
         <MetricCard
           title="Avg. Watch Time"
           value={formatDuration(analytics.viewerMetrics.averageWatchTime)}
@@ -210,87 +220,121 @@ export function AnalyticsDashboard() {
       {/* Detailed metrics */}
       <div className="space-y-4">
         <div>
-          <h3 className="text-sm font-medium text-gray-300 mb-2">Viewer Metrics</h3>
+          <h3 className="text-sm font-medium text-gray-300 mb-2">
+            Viewer Metrics
+          </h3>
           <div className="grid grid-cols-2 gap-2 text-sm">
             <div className="flex justify-between">
               <span className="text-gray-400">Peak Viewers:</span>
-              <span className="text-white">{analytics.viewerMetrics.peak.toLocaleString()}</span>
+              <span className="text-white">
+                {analytics.viewerMetrics.peak.toLocaleString()}
+              </span>
             </div>
             <div className="flex justify-between">
               <span className="text-gray-400">Total Views:</span>
-              <span className="text-white">{analytics.viewerMetrics.total.toLocaleString()}</span>
+              <span className="text-white">
+                {analytics.viewerMetrics.total.toLocaleString()}
+              </span>
             </div>
             <div className="flex justify-between">
               <span className="text-gray-400">Bounce Rate:</span>
-              <span className="text-white">{(analytics.viewerMetrics.bounceRate * 100).toFixed(1)}%</span>
+              <span className="text-white">
+                {(analytics.viewerMetrics.bounceRate * 100).toFixed(1)}%
+              </span>
             </div>
             <div className="flex justify-between">
               <span className="text-gray-400">Watch Time:</span>
-              <span className="text-white">{analytics.streamMetrics.totalWatchTime}h</span>
+              <span className="text-white">
+                {analytics.streamMetrics.totalWatchTime}h
+              </span>
             </div>
           </div>
         </div>
 
         <div>
-          <h3 className="text-sm font-medium text-gray-300 mb-2">Chat Metrics</h3>
+          <h3 className="text-sm font-medium text-gray-300 mb-2">
+            Chat Metrics
+          </h3>
           <div className="grid grid-cols-2 gap-2 text-sm">
             <div className="flex justify-between">
               <span className="text-gray-400">Total Messages:</span>
-              <span className="text-white">{analytics.chatMetrics.totalMessages.toLocaleString()}</span>
+              <span className="text-white">
+                {analytics.chatMetrics.totalMessages.toLocaleString()}
+              </span>
             </div>
             <div className="flex justify-between">
               <span className="text-gray-400">Active Users:</span>
-              <span className="text-white">{analytics.chatMetrics.activeUsers}</span>
+              <span className="text-white">
+                {analytics.chatMetrics.activeUsers}
+              </span>
             </div>
             <div className="flex justify-between">
               <span className="text-gray-400">Avg. Length:</span>
-              <span className="text-white">{analytics.chatMetrics.averageMessageLength} chars</span>
+              <span className="text-white">
+                {analytics.chatMetrics.averageMessageLength} chars
+              </span>
             </div>
             <div className="flex justify-between">
               <span className="text-gray-400">Activity:</span>
-              <span className="text-white">{analytics.chatMetrics.messagesPerMinute}/min</span>
+              <span className="text-white">
+                {analytics.chatMetrics.messagesPerMinute}/min
+              </span>
             </div>
           </div>
         </div>
 
         <div>
-          <h3 className="text-sm font-medium text-gray-300 mb-2">Stream Status</h3>
+          <h3 className="text-sm font-medium text-gray-300 mb-2">
+            Stream Status
+          </h3>
           <div className="grid grid-cols-2 gap-2 text-sm">
             <div className="flex justify-between">
               <span className="text-gray-400">Total Streams:</span>
-              <span className="text-white">{analytics.streamMetrics.totalStreams}</span>
+              <span className="text-white">
+                {analytics.streamMetrics.totalStreams}
+              </span>
             </div>
             <div className="flex justify-between">
               <span className="text-gray-400">Live Now:</span>
-              <span className="text-green-400">{analytics.streamMetrics.liveStreams}</span>
+              <span className="text-green-400">
+                {analytics.streamMetrics.liveStreams}
+              </span>
             </div>
             <div className="flex justify-between">
               <span className="text-gray-400">Uptime:</span>
-              <span className="text-white">{(analytics.streamMetrics.averageUptime * 100).toFixed(1)}%</span>
+              <span className="text-white">
+                {(analytics.streamMetrics.averageUptime * 100).toFixed(1)}%
+              </span>
             </div>
             <div className="flex justify-between">
               <span className="text-gray-400">Health:</span>
               <span className={getTrendColor(analytics.trends.streamHealth)}>
-                {analytics.trends.streamHealth > 0 ? 'Good' : 'Fair'}
+                {analytics.trends.streamHealth > 0 ? "Good" : "Fair"}
               </span>
             </div>
           </div>
         </div>
       </div>
     </div>
-  )
-}
+  );
+};
 
 interface MetricCardProps {
-  title: string
-  value: string
-  trend: number
-  icon: React.ComponentType<{ className?: string }>
+  title: string;
+  value: string;
+  trend: number;
+  icon: React.ComponentType<{ className?: string }>;
 }
 
-function MetricCard({ title, value, trend, icon: Icon }: MetricCardProps) {
-  const TrendIcon = trend > 0.05 ? TrendingUp : trend < -0.05 ? TrendingDown : Activity
-  const trendColor = trend > 0.05 ? 'text-green-400' : trend < -0.05 ? 'text-red-400' : 'text-gray-400'
+const MetricCard = ({ title, value, trend, icon: Icon }: MetricCardProps) => {
+  const TrendIcon =
+    trend > 0.05 ? TrendingUp : trend < -0.05 ? TrendingDown : Activity;
+  const trendColor =
+    trend > 0.05
+      ? "text-green-400"
+      : trend < -0.05
+        ? "text-red-400"
+        : "text-gray-400";
 
   return (
     <div className="bg-dark-700 rounded-lg p-3">
@@ -306,5 +350,5 @@ function MetricCard({ title, value, trend, icon: Icon }: MetricCardProps) {
       <div className="text-lg font-semibold text-white mb-1">{value}</div>
       <div className="text-xs text-gray-400">{title}</div>
     </div>
-  )
-}
+  );
+};

@@ -11,11 +11,11 @@ interface GridControlsProps {
   className?: string;
 }
 
-export function GridControls({
+export const GridControls = ({
   layout,
   onLayoutChange,
   className,
-}: GridControlsProps) {
+}: GridControlsProps) => {
   const [isExpanded, setIsExpanded] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
 
@@ -43,8 +43,8 @@ export function GridControls({
           width: 1,
           height: 1,
           streamId: existingCell?.streamId,
-          isActive: existingCell?.isActive || false,
-          overlayPosition: existingCell?.overlayPosition || "bottom-right",
+          isActive: existingCell?.isActive ?? false,
+          overlayPosition: existingCell?.overlayPosition ?? "bottom-right",
         });
       }
     }
@@ -204,4 +204,4 @@ export function GridControls({
       )}
     </div>
   );
-}
+};

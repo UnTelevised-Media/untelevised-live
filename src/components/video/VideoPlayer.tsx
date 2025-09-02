@@ -26,7 +26,7 @@ interface VideoPlayerProps {
   onQualityChange?: (quality: StreamQuality) => void;
 }
 
-export function VideoPlayer({
+export const VideoPlayer = ({
   stream,
   className,
   autoplay = true,
@@ -36,7 +36,7 @@ export function VideoPlayer({
   onPause,
   onError,
   onQualityChange,
-}: VideoPlayerProps) {
+}: VideoPlayerProps) => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const hlsRef = useRef<Hls | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -58,7 +58,9 @@ export function VideoPlayer({
   // Safe autoplay function that handles browser policy
   const attemptAutoplay = useCallback(async () => {
     const video = videoRef.current;
-    if (!video || !autoplay) return;
+    if (!video ?? !autoplay) {
+      return;
+    }
 
     try {
       // First try with muted autoplay (browsers allow this)
@@ -76,7 +78,9 @@ export function VideoPlayer({
   // Handle user interaction to start playback
   const handleUserPlay = useCallback(async () => {
     const video = videoRef.current;
-    if (!video) return;
+    if (!video) {
+      return;
+    }
 
     try {
       setUserInteracted(true);
@@ -91,7 +95,9 @@ export function VideoPlayer({
   // Initialize HLS player
   useEffect(() => {
     const video = videoRef.current;
-    if (!video) return;
+    if (!video) {
+      return;
+    }
 
     // Clean up previous HLS instance
     if (hlsRef.current) {
@@ -125,7 +131,7 @@ export function VideoPlayer({
         const levels = hls.levels.map((level) => ({
           resolution: `${level.width}x${level.height}`,
           bitrate: level.bitrate,
-          fps: level.frameRate || 30,
+          fps: level.frameRate ?? 30,
         }));
         setQualities(levels);
 
@@ -139,7 +145,7 @@ export function VideoPlayer({
         if (data.fatal) {
           setError(`Streaming error: ${data.details}`);
           setIsLoading(false);
-          onError?.(data.details || "Unknown streaming error");
+          onError?.(data.details ?? "Unknown streaming error");
         }
       });
 
@@ -149,7 +155,7 @@ export function VideoPlayer({
           const quality: StreamQuality = {
             resolution: `${level.width}x${level.height}`,
             bitrate: level.bitrate,
-            fps: level.frameRate || 30,
+            fps: level.frameRate ?? 30,
           };
           setCurrentQuality(quality);
           onQualityChange?.(quality);
@@ -204,7 +210,9 @@ export function VideoPlayer({
   // Control handlers
   const togglePlay = useCallback(() => {
     const video = videoRef.current;
-    if (!video) return;
+    if (!video) {
+      return;
+    }
 
     if (isPlaying) {
       video.pause();
@@ -215,7 +223,9 @@ export function VideoPlayer({
 
   const toggleMute = useCallback(() => {
     const video = videoRef.current;
-    if (!video) return;
+    if (!video) {
+      return;
+    }
 
     video.muted = !video.muted;
     setIsMuted(video.muted);
@@ -223,7 +233,9 @@ export function VideoPlayer({
 
   const handleVolumeChange = useCallback((newVolume: number) => {
     const video = videoRef.current;
-    if (!video) return;
+    if (!video) {
+      return;
+    }
 
     video.volume = newVolume;
     setVolume(newVolume);
@@ -232,7 +244,9 @@ export function VideoPlayer({
 
   const toggleFullscreen = useCallback(() => {
     const video = videoRef.current;
-    if (!video) return;
+    if (!video) {
+      return;
+    }
 
     if (!isFullscreen) {
       if (video.requestFullscreen) {
@@ -333,7 +347,7 @@ export function VideoPlayer({
         <div
           className={cn(
             "video-controls transition-opacity duration-300",
-            showControls || !isPlaying ? "opacity-100" : "opacity-0"
+            (showControls ?? !isPlaying) ? "opacity-100" : "opacity-0"
           )}
         >
           <div className="flex items-center justify-between">
@@ -415,4 +429,4 @@ export function VideoPlayer({
       )}
     </div>
   );
-}
+};

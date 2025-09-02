@@ -1,15 +1,11 @@
-import { NextRequest, NextResponse } from "next/server";
-import {
-  validateRequestBody,
-  createSuccessResponse,
-  createErrorResponse,
-} from "@/lib/validation/utils";
+import { NextRequest } from "next/server";
+import { validateRequestBody } from "@/lib/validation/utils";
 import { ChatMessageSchema } from "@/lib/validation/schemas";
 
 // GET /api/chat/messages - Get chat messages (public endpoint)
 export async function GET(request: NextRequest) {
   const url = new URL(request.url);
-  const roomId = url.searchParams.get("roomId") || "general";
+  const roomId = url.searchParams.get("roomId") ?? "general";
 
   try {
     // Get the Durable Object namespace for chat
@@ -32,8 +28,8 @@ export async function GET(request: NextRequest) {
     // Forward the request to the Durable Object
     const apiUrl = new URL("/api/messages", "https://chat.untelevised.live");
     apiUrl.searchParams.set("roomId", roomId);
-    apiUrl.searchParams.set("limit", url.searchParams.get("limit") || "50");
-    apiUrl.searchParams.set("offset", url.searchParams.get("offset") || "0");
+    apiUrl.searchParams.set("limit", url.searchParams.get("limit") ?? "50");
+    apiUrl.searchParams.set("offset", url.searchParams.get("offset") ?? "0");
 
     const response = await chatRoom.fetch(apiUrl.toString());
     const data = await response.json();

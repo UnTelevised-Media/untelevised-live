@@ -159,7 +159,9 @@ export class ChatRoom {
 
   private async handleMessage(websocket: WebSocket, message: WebSocketMessage) {
     const session = this.sessions.get(websocket);
-    if (!session) return;
+    if (!session) {
+      return;
+    }
 
     const { user } = session;
 
@@ -334,8 +336,8 @@ export class ChatRoom {
   private async handleMessagesAPI(request: Request): Promise<Response> {
     if (request.method === "GET") {
       const url = new URL(request.url);
-      const limit = parseInt(url.searchParams.get("limit") || "50");
-      const offset = parseInt(url.searchParams.get("offset") || "0");
+      const limit = parseInt(url.searchParams.get("limit") ?? "50");
+      const offset = parseInt(url.searchParams.get("offset") ?? "0");
 
       const messages = this.messageHistory.slice(offset, offset + limit);
 

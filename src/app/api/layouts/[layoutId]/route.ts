@@ -1,10 +1,8 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { GridLayout } from "@/types";
 import {
   validateRequestBody,
   validatePathParams,
-  createSuccessResponse,
-  createErrorResponse,
 } from "@/lib/validation/utils";
 import {
   CreateLayoutSchema,
@@ -127,14 +125,14 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
       ...existingLayout,
       ...processedBody,
       id: layoutId, // Prevent ID changes
-      cells: processedBody.cells || existingLayout.cells, // Ensure cells is never undefined
+      cells: processedBody.cells ?? existingLayout.cells, // Ensure cells is never undefined
     };
 
     // Validate the updated layout
     if (
-      updatedLayout.rows < 1 ||
-      updatedLayout.rows > 10 ||
-      updatedLayout.cols < 1 ||
+      updatedLayout.rows < 1 ??
+      updatedLayout.rows > 10 ??
+      updatedLayout.cols < 1 ??
       updatedLayout.cols > 10
     ) {
       return NextResponse.json(
@@ -268,7 +266,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
         const assignment = streamAssignments[cell.id];
         return {
           ...cell,
-          streamId: assignment?.streamId || cell.streamId,
+          streamId: assignment?.streamId ?? cell.streamId,
           isActive:
             assignment?.isActive !== undefined
               ? assignment.isActive

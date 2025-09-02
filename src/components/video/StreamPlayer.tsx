@@ -21,7 +21,7 @@ interface StreamPlayerProps {
   onQualityChange?: (streamId: string, quality: StreamQuality) => void;
 }
 
-export function StreamPlayer({
+export const StreamPlayer = ({
   stream,
   className,
   autoplay = true,
@@ -32,7 +32,7 @@ export function StreamPlayer({
   onStreamEnd,
   onError,
   onQualityChange,
-}: StreamPlayerProps) {
+}: StreamPlayerProps) => {
   const [isHealthy, setIsHealthy] = useState(true);
   const [latency, setLatency] = useState<number | null>(null);
   const [healthError, setHealthError] = useState<string | null>(null);
@@ -40,14 +40,16 @@ export function StreamPlayer({
 
   // Health check effect
   useEffect(() => {
-    if (!showHealthIndicator) return;
+    if (!showHealthIndicator) {
+      return;
+    }
 
     const checkHealth = async () => {
       try {
         const health = await checkStreamHealth(stream);
         setIsHealthy(health.isHealthy);
-        setLatency(health.latency || null);
-        setHealthError(health.error || null);
+        setLatency(health.latency ?? null);
+        setHealthError(health.error ?? null);
 
         if (!health.isHealthy && health.error) {
           analytics.trackError(stream.id, health.error);
@@ -68,7 +70,9 @@ export function StreamPlayer({
     }
 
     return () => {
-      if (interval) clearInterval(interval);
+      if (interval) {
+        clearInterval(interval);
+      }
     };
   }, [stream.id, stream.status, stream.url, showHealthIndicator, analytics]);
 
@@ -213,26 +217,26 @@ export function StreamPlayer({
       </div>
     </div>
   );
-}
+};
 
 // Specialized components for different use cases
-export function LiveStreamPlayer(
+export const LiveStreamPlayer = (
   props: Omit<StreamPlayerProps, "stream"> & { stream: Stream }
-) {
+) => {
   return <StreamPlayer {...props} autoplay={true} showHealthIndicator={true} />;
-}
+};
 
-export function VODPlayer(
+export const VODPlayer = (
   props: Omit<StreamPlayerProps, "stream"> & { stream: Stream }
-) {
+) => {
   return (
     <StreamPlayer {...props} autoplay={false} showHealthIndicator={false} />
   );
-}
+};
 
-export function PreviewPlayer(
+export const PreviewPlayer = (
   props: Omit<StreamPlayerProps, "stream"> & { stream: Stream }
-) {
+) => {
   return (
     <StreamPlayer
       {...props}
@@ -242,4 +246,4 @@ export function PreviewPlayer(
       showHealthIndicator={false}
     />
   );
-}
+};

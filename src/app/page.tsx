@@ -10,7 +10,7 @@ import { useVideoMode } from "@/hooks/useVideoMode";
 import { cn } from "@/lib/utils";
 import { AlertTriangle } from "lucide-react";
 
-export default function HomePage() {
+const HomePage = () => {
   const { currentMode: mode, error: videoModeError } = useVideoMode();
   const [connectionStatus, setConnectionStatus] = useState<
     "online" | "offline" | "checking"
@@ -95,7 +95,7 @@ export default function HomePage() {
       {/* Connection status indicator */}
       {connectionStatus === "checking" && (
         <div className="fixed top-4 right-4 z-50 bg-yellow-600/90 text-white px-3 py-2 rounded-lg text-sm flex items-center space-x-2">
-          <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+          <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white" />
           <span>Checking connection...</span>
         </div>
       )}
@@ -144,14 +144,14 @@ export default function HomePage() {
       {/* Mode indicator (for debugging/admin) */}
       {process.env.NODE_ENV === "development" && (
         <div className="fixed bottom-4 left-4 z-50 bg-black/80 text-white px-3 py-2 rounded-lg text-xs">
-          Mode: {mode?.mode || "unknown"} | Retry: {retryCount}
+          Mode: {mode?.mode ?? "unknown"} | Retry: {retryCount}
         </div>
       )}
     </div>
   );
-}
+};
 
-function PrimaryVideoSkeleton({ mode }: { mode: any }) {
+const PrimaryVideoSkeleton = ({ mode: _mode }: { mode: any }) => {
   return (
     <div className="absolute inset-0 w-full h-full bg-gray-800 rounded-lg overflow-hidden">
       {/* Video placeholder with aspect ratio */}
@@ -162,7 +162,7 @@ function PrimaryVideoSkeleton({ mode }: { mode: any }) {
         {/* Minimal loading indicator */}
         <div className="absolute inset-0 flex items-center justify-center">
           <div className="text-center text-white/80">
-            <div className="w-12 h-12 border-2 border-primary-500/30 border-t-primary-500 rounded-full animate-spin mx-auto mb-3"></div>
+            <div className="w-12 h-12 border-2 border-primary-500/30 border-t-primary-500 rounded-full animate-spin mx-auto mb-3" />
             <p className="text-sm font-medium">Loading Video</p>
           </div>
         </div>
@@ -185,10 +185,10 @@ function PrimaryVideoSkeleton({ mode }: { mode: any }) {
       </div>
     </div>
   );
-}
+};
 
-function StreamGridSkeleton({ mode }: { mode: any }) {
-  const gridSize = mode?.streamWall?.layoutTemplate?.cells?.length || 4;
+const StreamGridSkeleton = ({ mode }: { mode: any }) => {
+  const gridSize = mode?.streamWall?.layoutTemplate?.cells?.length ?? 4;
   return (
     <div className="absolute inset-0 w-full h-full p-4">
       <div className="stream-grid-2x2 w-full h-full">
@@ -203,7 +203,7 @@ function StreamGridSkeleton({ mode }: { mode: any }) {
             {/* Stream placeholder content */}
             <div className="absolute inset-0 flex items-center justify-center">
               <div className="text-center text-white/70">
-                <div className="w-8 h-8 border-2 border-primary-500/30 border-t-primary-500 rounded-full animate-spin mx-auto mb-2"></div>
+                <div className="w-8 h-8 border-2 border-primary-500/30 border-t-primary-500 rounded-full animate-spin mx-auto mb-2" />
                 <p className="text-xs font-medium">Stream {i + 1}</p>
               </div>
             </div>
@@ -220,9 +220,9 @@ function StreamGridSkeleton({ mode }: { mode: any }) {
       </div>
     </div>
   );
-}
+};
 
-function ChatSkeleton() {
+const ChatSkeleton = () => {
   return (
     <div className="flex flex-col h-full max-h-[calc(100vh-8rem)] min-h-[calc(100vh-8rem)] bg-dark-900 rounded-lg border border-dark-700">
       {/* Chat header skeleton - matches ChatPanel header exactly */}
@@ -268,4 +268,6 @@ function ChatSkeleton() {
       </div>
     </div>
   );
-}
+};
+
+export default HomePage;

@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getCompositionEngine } from "@/lib/composition-engine";
-import { LayoutTemplate, OverlayConfig, CompositeSettings } from "@/types";
 import {
   validateRequestBody,
   createSuccessResponse,
@@ -52,7 +51,7 @@ export async function POST(request: NextRequest) {
 
     if (streams && streams.length > 0) {
       // Clear existing streams and assign new ones
-      for (const streamUrl of streams) {
+      for (const _streamUrl of streams) {
         // This would need to be updated based on your actual engine API
         // await engine.assignStream(cellId, streamUrl);
       }

@@ -55,7 +55,7 @@ const CATEGORIES = [
   "Other",
 ];
 
-export default function SubmitPage() {
+const SubmitPage = () => {
   const router = useRouter();
   const [formData, setFormData] = useState<StreamSubmission>({
     url: "",
@@ -75,15 +75,30 @@ export default function SubmitPage() {
   const [tagInput, setTagInput] = useState("");
 
   const detectPlatform = useCallback((url: string) => {
-    if (url.includes("youtube.com") || url.includes("youtu.be"))
+    if (url.includes("youtube.com") || url.includes("youtu.be")) {
       return "youtube";
-    if (url.includes("twitch.tv")) return "twitch";
-    if (url.includes("facebook.com")) return "facebook";
-    if (url.includes("tiktok.com")) return "tiktok";
-    if (url.includes("rumble.com")) return "rumble";
-    if (url.includes("instagram.com")) return "instagram";
-    if (url.includes("twitter.com") || url.includes("x.com")) return "twitter";
-    if (url.includes("threads.net")) return "threads";
+    }
+    if (url.includes("twitch.tv")) {
+      return "twitch";
+    }
+    if (url.includes("facebook.com")) {
+      return "facebook";
+    }
+    if (url.includes("tiktok.com")) {
+      return "tiktok";
+    }
+    if (url.includes("rumble.com")) {
+      return "rumble";
+    }
+    if (url.includes("instagram.com")) {
+      return "instagram";
+    }
+    if (url.includes("twitter.com") || url.includes("x.com")) {
+      return "twitter";
+    }
+    if (url.includes("threads.net")) {
+      return "threads";
+    }
     return "other";
   }, []);
 
@@ -586,4 +601,6 @@ export default function SubmitPage() {
       </div>
     </div>
   );
-}
+};
+
+export default SubmitPage;

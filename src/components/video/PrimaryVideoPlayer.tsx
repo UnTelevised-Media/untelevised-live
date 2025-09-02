@@ -31,7 +31,7 @@ interface PrimaryVideoPlayerProps {
   showHealthIndicator?: boolean;
 }
 
-export function PrimaryVideoPlayer({
+export const PrimaryVideoPlayer = ({
   config,
   className,
   onConfigChange,
@@ -40,7 +40,7 @@ export function PrimaryVideoPlayer({
   onStreamEnd,
   showControls = true,
   showHealthIndicator = true,
-}: PrimaryVideoPlayerProps) {
+}: PrimaryVideoPlayerProps) => {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(config.muted);
   const [volume, setVolume] = useState(0.8);
@@ -62,41 +62,62 @@ export function PrimaryVideoPlayer({
   // Create a stream object from the config for compatibility with existing components
   const stream: Stream = {
     id: "primary-video",
-    title: config.title || "Live Stream",
+    title: config.title ?? "Live Stream",
     url: config.streamUrl,
     type: detectStreamType(config.streamUrl),
     status: isHealthy ? "live" : "error",
     metadata: {
       streamerName: "UnTelevised Live",
-      quality: currentQuality || undefined,
+      quality: currentQuality ?? undefined,
     },
   };
 
   // Detect stream type from URL
   function detectStreamType(url: string): Stream["type"] {
-    if (url.includes(".m3u8")) return "hls";
-    if (url.includes(".mpd")) return "dash";
-    if (url.includes("twitch.tv")) return "twitch";
-    if (url.includes("youtube.com") || url.includes("youtu.be"))
+    if (url.includes(".m3u8")) {
+      return "hls";
+    }
+    if (url.includes(".mpd")) {
+      return "dash";
+    }
+    if (url.includes("twitch.tv")) {
+      return "twitch";
+    }
+    if (url.includes("youtube.com") ?? url.includes("youtu.be")) {
       return "youtube";
-    if (url.includes("facebook.com")) return "facebook";
-    if (url.includes("tiktok.com")) return "tiktok";
-    if (url.includes("rumble.com")) return "rumble";
-    if (url.includes("instagram.com")) return "instagram";
-    if (url.includes("twitter.com") || url.includes("x.com")) return "twitter";
-    if (url.includes("threads.net")) return "threads";
+    }
+    if (url.includes("facebook.com")) {
+      return "facebook";
+    }
+    if (url.includes("tiktok.com")) {
+      return "tiktok";
+    }
+    if (url.includes("rumble.com")) {
+      return "rumble";
+    }
+    if (url.includes("instagram.com")) {
+      return "instagram";
+    }
+    if (url.includes("twitter.com") ?? url.includes("x.com")) {
+      return "twitter";
+    }
+    if (url.includes("threads.net")) {
+      return "threads";
+    }
     return "custom";
   }
 
   // Health monitoring
   useEffect(() => {
-    if (!config.streamUrl) return;
+    if (!config.streamUrl) {
+      return;
+    }
 
     const checkHealth = async () => {
       try {
         const health = await checkStreamHealth(stream);
         setIsHealthy(health.isHealthy);
-        setLatency(health.latency || null);
+        setLatency(health.latency ?? null);
 
         if (!health.isHealthy && health.error) {
           setError(health.error);
@@ -174,7 +195,9 @@ export function PrimaryVideoPlayer({
   }, [isMuted, config, onConfigChange]);
 
   const handleFullscreenToggle = useCallback(() => {
-    if (!containerRef.current) return;
+    if (!containerRef.current) {
+      return;
+    }
 
     if (!isFullscreen) {
       containerRef.current.requestFullscreen?.();
@@ -280,7 +303,7 @@ export function PrimaryVideoPlayer({
   };
 
   // Show offline fallback when no stream URL is provided or stream is offline
-  if (isOffline || !config.streamUrl || config.streamUrl.trim() === "") {
+  if (isOffline ?? !config.streamUrl ?? config.streamUrl.trim() === "") {
     return (
       <div className={cn("relative w-full h-full", className)}>
         <OfflineFallback
@@ -425,4 +448,4 @@ export function PrimaryVideoPlayer({
       )}
     </div>
   );
-}
+};
