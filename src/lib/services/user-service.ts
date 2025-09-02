@@ -1,7 +1,14 @@
-import { db, users, userSessions, type User, type NewUser, type NewUserSession } from '@/lib/db'
-import { eq, and } from 'drizzle-orm'
-import { StackAuthUser } from '@/lib/auth/jwt-validation'
-import stackServerApp from '@/lib/auth/stack-server'
+import {
+  db,
+  users,
+  userSessions,
+  type User,
+  type NewUser,
+  type NewUserSession,
+} from "@/lib/db";
+import { eq, and } from "drizzle-orm";
+import { AuthUser } from "@/lib/auth/jwt-validation";
+import { NeonAuthService } from "@/lib/auth/neon-auth";
 
 export class UserService {
   /**
@@ -14,7 +21,7 @@ export class UserService {
         .select()
         .from(users)
         .where(eq(users.stackAuthId, stackUser.sub))
-        .limit(1)
+        .limit(1);
 
       if (existingUser.length > 0) {
         // Update existing user
@@ -26,32 +33,29 @@ export class UserService {
             updatedAt: new Date(),
           })
           .where(eq(users.stackAuthId, stackUser.sub))
-          .returning()
+          .returning();
 
-        return updatedUser[0]
+        return updatedUser[0];
       } else {
         // Create new user
         const newUser: NewUser = {
           stackAuthId: stackUser.sub,
           email: stackUser.email,
-          displayName: stackUser.email.split('@')[0], // Default display name
-          role: 'user',
+          displayName: stackUser.email.split("@")[0], // Default display name
+          role: "user",
           permissions: [],
           preferences: {},
           isActive: true,
           lastLoginAt: new Date(),
-        }
+        };
 
-        const createdUser = await db
-          .insert(users)
-          .values(newUser)
-          .returning()
+        const createdUser = await db.insert(users).values(newUser).returning();
 
-        return createdUser[0]
+        return createdUser[0];
       }
     } catch (error) {
-      console.error('Error syncing user from Stack Auth:', error)
-      throw new Error('Failed to sync user data')
+      console.error("Error syncing user from Stack Auth:", error);
+      throw new Error("Failed to sync user data");
     }
   }
 
@@ -64,12 +68,12 @@ export class UserService {
         .select()
         .from(users)
         .where(eq(users.stackAuthId, stackAuthId))
-        .limit(1)
+        .limit(1);
 
-      return result.length > 0 ? result[0] : null
+      return result.length > 0 ? result[0] : null;
     } catch (error) {
-      console.error('Error getting user by Stack Auth ID:', error)
-      return null
+      console.error("Error getting user by Stack Auth ID:", error);
+      return null;
     }
   }
 
@@ -82,19 +86,22 @@ export class UserService {
         .select()
         .from(users)
         .where(eq(users.id, userId))
-        .limit(1)
+        .limit(1);
 
-      return result.length > 0 ? result[0] : null
+      return result.length > 0 ? result[0] : null;
     } catch (error) {
-      console.error('Error getting user by ID:', error)
-      return null
+      console.error("Error getting user by ID:", error);
+      return null;
     }
   }
 
   /**
    * Update user profile
    */
-  static async updateUser(userId: string, updates: Partial<User>): Promise<User | null> {
+  static async updateUser(
+    userId: string,
+    updates: Partial<User>
+  ): Promise<User | null> {
     try {
       const updatedUser = await db
         .update(users)
@@ -103,29 +110,32 @@ export class UserService {
           updatedAt: new Date(),
         })
         .where(eq(users.id, userId))
-        .returning()
+        .returning();
 
-      return updatedUser.length > 0 ? updatedUser[0] : null
+      return updatedUser.length > 0 ? updatedUser[0] : null;
     } catch (error) {
-      console.error('Error updating user:', error)
-      throw new Error('Failed to update user')
+      console.error("Error updating user:", error);
+      throw new Error("Failed to update user");
     }
   }
 
   /**
    * Update user preferences
    */
-  static async updateUserPreferences(userId: string, preferences: any): Promise<User | null> {
+  static async updateUserPreferences(
+    userId: string,
+    preferences: any
+  ): Promise<User | null> {
     try {
-      const user = await this.getUserById(userId)
-      if (!user) return null
+      const user = await this.getUserById(userId);
+      if (!user) return null;
 
-      const mergedPreferences = { ...user.preferences, ...preferences }
+      const mergedPreferences = { ...user.preferences, ...preferences };
 
-      return await this.updateUser(userId, { preferences: mergedPreferences })
+      return await this.updateUser(userId, { preferences: mergedPreferences });
     } catch (error) {
-      console.error('Error updating user preferences:', error)
-      throw new Error('Failed to update user preferences')
+      console.error("Error updating user preferences:", error);
+      throw new Error("Failed to update user preferences");
     }
   }
 
@@ -139,8 +149,8 @@ export class UserService {
     userAgent?: string
   ): Promise<void> {
     try {
-      const expiresAt = new Date()
-      expiresAt.setDate(expiresAt.getDate() + 30) // 30 days
+      const expiresAt = new Date();
+      expiresAt.setDate(expiresAt.getDate() + 30); // 30 days
 
       const newSession: NewUserSession = {
         userId,
@@ -149,12 +159,12 @@ export class UserService {
         userAgent,
         isActive: true,
         expiresAt,
-      }
+      };
 
-      await db.insert(userSessions).values(newSession)
+      await db.insert(userSessions).values(newSession);
     } catch (error) {
-      console.error('Error creating user session:', error)
-      throw new Error('Failed to create user session')
+      console.error("Error creating user session:", error);
+      throw new Error("Failed to create user session");
     }
   }
 
@@ -166,10 +176,10 @@ export class UserService {
       await db
         .update(userSessions)
         .set({ isActive: false })
-        .where(eq(userSessions.sessionToken, sessionToken))
+        .where(eq(userSessions.sessionToken, sessionToken));
     } catch (error) {
-      console.error('Error invalidating user session:', error)
-      throw new Error('Failed to invalidate user session')
+      console.error("Error invalidating user session:", error);
+      throw new Error("Failed to invalidate user session");
     }
   }
 
@@ -182,33 +192,33 @@ export class UserService {
         .select()
         .from(userSessions)
         .where(
-          and(
-            eq(userSessions.userId, userId),
-            eq(userSessions.isActive, true)
-          )
-        )
+          and(eq(userSessions.userId, userId), eq(userSessions.isActive, true))
+        );
     } catch (error) {
-      console.error('Error getting active user sessions:', error)
-      return []
+      console.error("Error getting active user sessions:", error);
+      return [];
     }
   }
 
   /**
    * Check if user has permission
    */
-  static async hasPermission(userId: string, permission: string): Promise<boolean> {
+  static async hasPermission(
+    userId: string,
+    permission: string
+  ): Promise<boolean> {
     try {
-      const user = await this.getUserById(userId)
-      if (!user) return false
+      const user = await this.getUserById(userId);
+      if (!user) return false;
 
       // Admin has all permissions
-      if (user.role === 'admin') return true
+      if (user.role === "admin") return true;
 
       // Check specific permissions
-      return user.permissions.includes(permission)
+      return user.permissions.includes(permission);
     } catch (error) {
-      console.error('Error checking user permission:', error)
-      return false
+      console.error("Error checking user permission:", error);
+      return false;
     }
   }
 
@@ -217,11 +227,11 @@ export class UserService {
    */
   static async isAdmin(userId: string): Promise<boolean> {
     try {
-      const user = await this.getUserById(userId)
-      return user?.role === 'admin' || false
+      const user = await this.getUserById(userId);
+      return user?.role === "admin" || false;
     } catch (error) {
-      console.error('Error checking if user is admin:', error)
-      return false
+      console.error("Error checking if user is admin:", error);
+      return false;
     }
   }
 
@@ -230,11 +240,11 @@ export class UserService {
    */
   static async isModerator(userId: string): Promise<boolean> {
     try {
-      const user = await this.getUserById(userId)
-      return user?.role === 'moderator' || user?.role === 'admin' || false
+      const user = await this.getUserById(userId);
+      return user?.role === "moderator" || user?.role === "admin" || false;
     } catch (error) {
-      console.error('Error checking if user is moderator:', error)
-      return false
+      console.error("Error checking if user is moderator:", error);
+      return false;
     }
   }
 
@@ -244,25 +254,25 @@ export class UserService {
   static async getUserFromToken(token: string): Promise<User | null> {
     try {
       // Get user from Stack Auth
-      const stackUser = await stackServerApp.getUser({ accessToken: token })
-      if (!stackUser) return null
+      const stackUser = await stackServerApp.getUser({ accessToken: token });
+      if (!stackUser) return null;
 
       // Convert Stack Auth user to our StackAuthUser format
       const authUser: StackAuthUser = {
         sub: stackUser.id,
-        email: stackUser.primaryEmail || '',
+        email: stackUser.primaryEmail || "",
         email_verified: stackUser.primaryEmailVerified || false,
         iat: Math.floor(Date.now() / 1000),
         exp: Math.floor(Date.now() / 1000) + 3600, // 1 hour
         aud: process.env.NEXT_PUBLIC_STACK_PROJECT_ID!,
         iss: `https://api.stack-auth.com/api/v1/projects/${process.env.NEXT_PUBLIC_STACK_PROJECT_ID}`,
-      }
+      };
 
       // Sync with our database
-      return await this.syncUserFromStackAuth(authUser)
+      return await this.syncUserFromStackAuth(authUser);
     } catch (error) {
-      console.error('Error getting user from token:', error)
-      return null
+      console.error("Error getting user from token:", error);
+      return null;
     }
   }
 }

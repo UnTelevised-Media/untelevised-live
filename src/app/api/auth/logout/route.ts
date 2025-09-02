@@ -1,23 +1,31 @@
 import { NextRequest, NextResponse } from "next/server";
-import { AuthService } from "@/lib/auth/auth-service";
+import { NeonAuthService } from "@/lib/auth/neon-auth";
 
 export async function POST(request: NextRequest) {
   try {
-    // Get auth token from cookie
-    const authToken = request.cookies.get("auth-token")?.value;
+    // Get session token from cookie
+    const sessionToken = request.cookies.get("session-token")?.value;
 
-    if (authToken) {
+    if (sessionToken) {
       // Invalidate session in database
-      await AuthService.logout(authToken);
+      await NeonAuthService.logout(sessionToken);
     }
 
-    // Clear the auth cookie
+    // Clear both auth cookies
     const response = NextResponse.json({
       success: true,
       message: "Logged out successfully",
     });
 
     response.cookies.set("auth-token", "", {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      maxAge: 0, // Expire immediately
+      path: "/",
+    });
+
+    response.cookies.set("session-token", "", {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",

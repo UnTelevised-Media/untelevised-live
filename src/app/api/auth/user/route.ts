@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { validateUserFromRequest } from "@/lib/auth/jwt-validation";
+import { NeonAuthService } from "@/lib/auth/neon-auth";
 
 export async function GET(request: NextRequest) {
   try {
@@ -13,17 +14,22 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // Check if user has admin privileges using the same logic as middleware
-    const isAdmin =
-      user.email?.includes("admin") ||
-      user.email?.endsWith("@admin.com") ||
-      user.sub?.includes("admin");
+    // Get full user data from database
+    const fullUser = await NeonAuthService.getUserById(user.id);
+
+    if (!fullUser) {
+      return NextResponse.json({ error: "User not found" }, { status: 404 });
+    }
 
     const userData = {
-      id: user.sub,
-      email: user.email,
-      name: user.name || user.email,
-      role: isAdmin ? "admin" : "user",
+      id: fullUser.id,
+      email: fullUser.email,
+      username: fullUser.username,
+      displayName: fullUser.displayName,
+      role: fullUser.role,
+      permissions: fullUser.permissions || [],
+      avatar: fullUser.avatar,
+      preferences: fullUser.preferences,
       isAuthenticated: true,
     };
 
@@ -53,31 +59,42 @@ export async function PATCH(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { role } = body;
+    const { role, permissions } = body;
 
-    // Only allow setting admin role for specific users
-    // In a real implementation, you'd update the database
-    if (role === "admin") {
-      const isAllowedAdmin =
-        user.email?.includes("admin") ||
-        user.email?.endsWith("@admin.com") ||
-        user.sub?.includes("admin");
-
-      if (!isAllowedAdmin) {
-        return NextResponse.json(
-          { error: "Not authorized to set admin role" },
-          { status: 403 }
-        );
-      }
+    // Check if current user is admin (only admins can update roles)
+    if (user.role !== "admin") {
+      return NextResponse.json(
+        { error: "Admin access required to update user roles" },
+        { status: 403 }
+      );
     }
 
-    // For demo purposes, we'll just return success
-    // In a real implementation, you'd update the user role in the database
+    // Update user role and/or permissions in database
+    let updatedUser;
+    if (role) {
+      updatedUser = await NeonAuthService.updateUserRole(user.id, role);
+    }
+    if (permissions) {
+      updatedUser = await NeonAuthService.updateUserPermissions(
+        user.id,
+        permissions
+      );
+    }
+
+    if (!updatedUser) {
+      return NextResponse.json(
+        { error: "Failed to update user" },
+        { status: 500 }
+      );
+    }
+
     const userData = {
-      id: user.sub,
-      email: user.email,
-      name: user.name || user.email,
-      role: role || "user",
+      id: updatedUser.id,
+      email: updatedUser.email,
+      username: updatedUser.username,
+      displayName: updatedUser.displayName,
+      role: updatedUser.role,
+      permissions: updatedUser.permissions || [],
       isAuthenticated: true,
     };
 

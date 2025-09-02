@@ -1,37 +1,30 @@
-import { jwtVerify, createRemoteJWKSet } from 'jose'
-import { NextRequest } from 'next/server'
+import { NextRequest } from "next/server";
+import { verify } from "jsonwebtoken";
 
-if (!process.env.STACK_JWKS_URL) {
-  throw new Error('STACK_JWKS_URL environment variable is required')
+if (!process.env.JWT_SECRET) {
+  throw new Error("JWT_SECRET environment variable is required");
 }
 
-// Create JWKS instance for Stack Auth
-const JWKS = createRemoteJWKSet(new URL(process.env.STACK_JWKS_URL))
-
-export interface StackAuthUser {
-  sub: string // Stack Auth user ID
-  email: string
-  email_verified: boolean
-  iat: number
-  exp: number
-  aud: string
-  iss: string
+export interface AuthUser {
+  id: string; // User ID from database
+  email: string;
+  username: string;
+  role: "viewer" | "moderator" | "streamer" | "admin";
+  permissions: string[];
+  iat: number;
+  exp: number;
 }
 
 /**
- * Verify JWT token from Stack Auth using JWKS
+ * Verify JWT token using our own JWT secret
  */
-export async function verifyStackAuthToken(token: string): Promise<StackAuthUser | null> {
+export async function verifyAuthToken(token: string): Promise<AuthUser | null> {
   try {
-    const { payload } = await jwtVerify(token, JWKS, {
-      issuer: `https://api.stack-auth.com/api/v1/projects/${process.env.NEXT_PUBLIC_STACK_PROJECT_ID}`,
-      audience: process.env.NEXT_PUBLIC_STACK_PROJECT_ID,
-    })
-
-    return payload as StackAuthUser
+    const payload = verify(token, process.env.JWT_SECRET!) as AuthUser;
+    return payload;
   } catch (error) {
-    console.error('JWT verification failed:', error)
-    return null
+    console.error("JWT verification failed:", error);
+    return null;
   }
 }
 
@@ -40,54 +33,68 @@ export async function verifyStackAuthToken(token: string): Promise<StackAuthUser
  */
 export function extractTokenFromRequest(request: NextRequest): string | null {
   // Try Authorization header first
-  const authHeader = request.headers.get('authorization')
-  if (authHeader && authHeader.startsWith('Bearer ')) {
-    return authHeader.substring(7)
+  const authHeader = request.headers.get("authorization");
+  if (authHeader && authHeader.startsWith("Bearer ")) {
+    return authHeader.substring(7);
   }
 
   // Try cookies as fallback
-  const tokenCookie = request.cookies.get('stack-auth-token')
+  const tokenCookie = request.cookies.get("auth-token");
   if (tokenCookie) {
-    return tokenCookie.value
+    return tokenCookie.value;
   }
 
-  return null
+  return null;
 }
 
 /**
  * Validate user authentication from request
  */
-export async function validateUserFromRequest(request: NextRequest): Promise<StackAuthUser | null> {
-  const token = extractTokenFromRequest(request)
+export async function validateUserFromRequest(
+  request: NextRequest
+): Promise<AuthUser | null> {
+  const token = extractTokenFromRequest(request);
   if (!token) {
-    return null
+    return null;
   }
 
-  return await verifyStackAuthToken(token)
+  return await verifyAuthToken(token);
 }
 
 /**
  * Check if user has required permissions
  */
-export function hasPermission(user: StackAuthUser, requiredPermissions: string[]): boolean {
-  // This would need to be enhanced based on how Stack Auth handles permissions
-  // For now, we'll implement basic role-based checks
-  return true // Placeholder - implement based on your permission system
+export function hasPermission(
+  user: AuthUser,
+  requiredPermissions: string[]
+): boolean {
+  // Check if user has all required permissions
+  return requiredPermissions.every((permission) =>
+    user.permissions.includes(permission)
+  );
 }
 
 /**
  * Check if user is admin
  */
-export function isAdmin(user: StackAuthUser): boolean {
-  // Implement admin check based on your user roles
-  // This might involve checking the database for user role
-  return false // Placeholder
+export function isAdmin(user: AuthUser): boolean {
+  return user.role === "admin";
 }
 
 /**
  * Check if user is moderator or admin
  */
-export function isModerator(user: StackAuthUser): boolean {
-  // Implement moderator check
-  return false // Placeholder
+export function isModerator(user: AuthUser): boolean {
+  return user.role === "moderator" || user.role === "admin";
+}
+
+/**
+ * Check if user is streamer, moderator, or admin
+ */
+export function isStreamer(user: AuthUser): boolean {
+  return (
+    user.role === "streamer" ||
+    user.role === "moderator" ||
+    user.role === "admin"
+  );
 }

@@ -11,19 +11,18 @@ import {
 } from "drizzle-orm/pg-core";
 import { relations } from "drizzle-orm";
 
-// Users table - linked to Stack Auth
+// Users table - enhanced for Neon Auth
 export const users = pgTable(
   "users",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    stackAuthId: text("stack_auth_id").unique(), // Stack Auth user ID (nullable for local auth)
     email: text("email").unique().notNull(),
-    username: text("username").unique(),
+    username: text("username").unique().notNull(),
     displayName: text("display_name"),
     avatar: text("avatar"),
-    passwordHash: text("password_hash"), // For local authentication
-    role: text("role", { enum: ["user", "streamer", "moderator", "admin"] })
-      .default("user")
+    passwordHash: text("password_hash").notNull(), // Required for authentication
+    role: text("role", { enum: ["viewer", "streamer", "moderator", "admin"] })
+      .default("viewer")
       .notNull(),
     permissions: jsonb("permissions").$type<string[]>().default([]),
     preferences: jsonb("preferences")
@@ -41,11 +40,15 @@ export const users = pgTable(
     lastLoginAt: timestamp("last_login_at"),
     createdAt: timestamp("created_at").defaultNow().notNull(),
     updatedAt: timestamp("updated_at").defaultNow().notNull(),
+    emailVerified: boolean("email_verified").default(false).notNull(),
+    emailVerificationToken: text("email_verification_token"),
+    passwordResetToken: text("password_reset_token"),
+    passwordResetExpiresAt: timestamp("password_reset_expires_at"),
   },
   (table) => ({
-    stackAuthIdIdx: index("users_stack_auth_id_idx").on(table.stackAuthId),
     emailIdx: index("users_email_idx").on(table.email),
     usernameIdx: index("users_username_idx").on(table.username),
+    roleIdx: index("users_role_idx").on(table.role),
   })
 );
 

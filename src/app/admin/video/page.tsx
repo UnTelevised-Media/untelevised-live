@@ -131,7 +131,8 @@ export default function AdminVideoPage() {
               <RefreshCw className="w-5 h-5 text-gray-400" />
             </button>
           </div>
-        </div>
+        
+
 
         {/* Current Mode Info */}
         {currentMode && (
@@ -179,7 +180,8 @@ export default function AdminVideoPage() {
             </div>
           </div>
         )}
-      </div>
+        </>
+        )}
 
       {/* Main Content */}
       <div className="grid grid-cols-1 xl:grid-cols-3 gap-8">
@@ -355,8 +357,6 @@ export default function AdminVideoPage() {
           </div>
         </div>
       </div>
-        </>
-      )}
     </div>
   );
 }

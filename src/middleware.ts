@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { validateUserFromRequest } from "@/lib/auth/jwt-validation";
+import { NeonAuthService } from "@/lib/auth/neon-auth";
 
 // Define protected routes that require authentication
 const protectedRoutes = [
@@ -59,8 +60,27 @@ export async function middleware(request: NextRequest) {
   );
 
   if (isProtectedRoute) {
-    // Validate user authentication
-    const user = await validateUserFromRequest(request);
+    // Try JWT validation first
+    let user = await validateUserFromRequest(request);
+
+    // If JWT validation fails, try session validation
+    if (!user) {
+      const sessionToken = request.cookies.get("session-token")?.value;
+      if (sessionToken) {
+        const sessionData = await NeonAuthService.validateSession(sessionToken);
+        if (sessionData) {
+          user = {
+            id: sessionData.user.id,
+            email: sessionData.user.email,
+            username: sessionData.user.username,
+            role: sessionData.user.role as any,
+            permissions: sessionData.user.permissions || [],
+            iat: Math.floor(Date.now() / 1000),
+            exp: Math.floor((Date.now() + 7 * 24 * 60 * 60 * 1000) / 1000),
+          };
+        }
+      }
+    }
 
     if (!user) {
       // Redirect to login for web pages, return 401 for API routes
@@ -82,12 +102,8 @@ export async function middleware(request: NextRequest) {
     );
 
     if (isAdminRoute) {
-      // Check if user has admin privileges
-      // For now, we'll check if the email contains "admin" or matches specific patterns
-      const isUserAdmin =
-        user.email?.includes("admin") ||
-        user.email?.endsWith("@admin.com") ||
-        user.sub?.includes("admin");
+      // Check if user has admin privileges using role-based access
+      const isUserAdmin = user.role === "admin";
 
       if (!isUserAdmin) {
         // User is not admin, deny access
@@ -105,8 +121,10 @@ export async function middleware(request: NextRequest) {
 
     // Add user info to headers for use in API routes
     const response = NextResponse.next();
-    response.headers.set("x-user-id", user.sub);
+    response.headers.set("x-user-id", user.id);
     response.headers.set("x-user-email", user.email);
+    response.headers.set("x-user-role", user.role);
+    response.headers.set("x-user-username", user.username);
     return response;
   }
 

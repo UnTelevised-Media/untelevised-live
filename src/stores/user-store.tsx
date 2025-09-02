@@ -108,6 +108,7 @@ interface UserContextType {
   setLoading: (loading: boolean) => void;
   setError: (error: string | null) => void;
   updatePreferences: (preferences: Partial<UserPreferences>) => void;
+  login: (email: string, password: string) => Promise<boolean>;
   logout: () => void;
   hasPermission: (permission: string) => boolean;
   isModerator: () => boolean;
@@ -156,8 +157,68 @@ export function UserProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const logout = () => {
-    dispatch({ type: "LOGOUT" });
+  const logout = async () => {
+    try {
+      await fetch("/api/auth/logout", {
+        method: "POST",
+        credentials: "include",
+      });
+    } catch (error) {
+      console.warn("Logout API call failed:", error);
+    } finally {
+      dispatch({ type: "LOGOUT" });
+    }
+  };
+
+  const login = async (email: string, password: string): Promise<boolean> => {
+    setLoading(true);
+    setError(null);
+
+    try {
+      const response = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        credentials: "include",
+        body: JSON.stringify({ email, password }),
+      });
+
+      const data = await response.json();
+
+      if (data.success && data.user) {
+        // Map the response to our User type
+        const user: User = {
+          id: data.user.id,
+          username: data.user.username,
+          displayName: data.user.displayName || data.user.username,
+          email: data.user.email,
+          avatar: data.user.avatar,
+          role: data.user.role,
+          permissions: data.user.permissions || [],
+          preferences: data.user.preferences || {
+            theme: "dark",
+            chatNotifications: true,
+            streamNotifications: true,
+            autoplay: true,
+            defaultVolume: 0.7,
+            preferredQuality: "auto",
+          },
+          createdAt: new Date(),
+          lastActiveAt: new Date(),
+        };
+        setUser(user);
+        return true;
+      } else {
+        setError(data.message || "Login failed");
+        return false;
+      }
+    } catch (error) {
+      setError("Network error occurred");
+      return false;
+    } finally {
+      setLoading(false);
+    }
   };
 
   const hasPermission = (permission: string): boolean => {
@@ -211,6 +272,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
     setLoading,
     setError,
     updatePreferences,
+    login,
     logout,
     hasPermission,
     isModerator,

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { AuthService } from "@/lib/auth/auth-service";
+import { NeonAuthService } from "@/lib/auth/neon-auth";
 import { z } from "zod";
 
 const loginSchema = z.object({
@@ -27,35 +27,18 @@ export async function POST(request: NextRequest) {
     const { email, password } = validationResult.data;
 
     // Login user
-    const result = await AuthService.login({ email, password });
+    const result = await NeonAuthService.login({ email, password });
 
-    if (!result.success) {
-      return NextResponse.json(
-        {
-          success: false,
-          message: result.message,
-        },
-        { status: 401 }
-      );
-    }
-
-    // Set HTTP-only cookie with JWT token
-    const response = NextResponse.json({
-      success: true,
-      message: result.message,
-      user: {
-        id: result.user!.id,
-        email: result.user!.email,
-        username: result.user!.username,
-        displayName: result.user!.displayName,
-        role: result.user!.role,
-        avatar: result.user!.avatar,
-        preferences: result.user!.preferences,
-      },
+    // Set secure HTTP-only cookies for both JWT and session
+    response.cookies.set("auth-token", result.token, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "lax",
+      maxAge: 7 * 24 * 60 * 60, // 7 days
+      path: "/",
     });
 
-    // Set secure HTTP-only cookie
-    response.cookies.set("auth-token", result.token!, {
+    response.cookies.set("session-token", result.sessionToken, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
@@ -66,6 +49,18 @@ export async function POST(request: NextRequest) {
     return response;
   } catch (error) {
     console.error("Login API error:", error);
+
+    // Handle specific authentication errors
+    if (error instanceof Error) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: error.message,
+        },
+        { status: 401 }
+      );
+    }
+
     return NextResponse.json(
       {
         success: false,
