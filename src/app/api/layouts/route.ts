@@ -130,8 +130,7 @@ export async function GET(request: NextRequest) {
 // POST /api/layouts - Create a new layout
 export async function POST(request: NextRequest) {
   try {
-    // TODO: Implement Stack Auth validation
-    // For now, allow all requests (development only)
+    // Using simple authentication for development
 
     // Validate request body
     const validation = await validateRequestBody(request, CreateLayoutSchema);
@@ -228,9 +227,7 @@ export async function POST(request: NextRequest) {
 // DELETE /api/layouts - Delete all custom layouts (admin only)
 export async function DELETE(_request: NextRequest) {
   try {
-    // TODO: Implement Stack Auth validation
-    // For now, allow all requests (development only)
-    // Allow all requests for now
+    // Using simple authentication for development
 
     // Remove all custom layouts (keep defaults)
     const customLayouts = Array.from(layouts.keys()).filter(

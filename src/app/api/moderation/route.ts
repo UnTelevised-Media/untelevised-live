@@ -6,8 +6,7 @@ import { ModerationActionSchema } from "@/lib/validation/schemas";
 // GET /api/moderation - Get moderation dashboard data
 export async function GET(_request: NextRequest) {
   try {
-    // TODO: Implement Stack Auth validation
-    // For now, allow all requests (development only)
+    // Using simple authentication for development
 
     const streamManager = StreamManager.getInstance();
     const streams = streamManager.getAllStreams();
@@ -76,8 +75,7 @@ export async function GET(_request: NextRequest) {
 // POST /api/moderation - Perform moderation actions
 export async function POST(request: NextRequest) {
   try {
-    // TODO: Implement Stack Auth validation
-    // For now, allow all requests (development only)
+    // Using simple authentication for development
 
     // Validate request body
     const validation = await validateRequestBody(

@@ -1,6 +1,25 @@
 "use client";
 
-import { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  ReactNode,
+} from "react";
+
+/**
+ * Simple Authentication Provider
+ *
+ * This provides a basic authentication system for development and testing.
+ * It uses localStorage for session persistence and hardcoded users for login.
+ *
+ * Features:
+ * - Mock user authentication with predefined users
+ * - Local session storage
+ * - Role-based permissions
+ * - User preferences management
+ */
 
 // Simple auth types
 export interface User {
@@ -76,11 +95,14 @@ export const SimpleAuthProvider = ({ children }: SimpleAuthProviderProps) => {
     checkSession();
   }, []);
 
-  const login = async (username: string, password: string): Promise<boolean> => {
+  const login = async (
+    username: string,
+    password: string
+  ): Promise<boolean> => {
     try {
       setIsLoading(true);
-      
-      // Mock login logic - in a real app, call your authentication API
+
+      // Simple login with predefined users for development
       if (username === "admin" && password === "admin") {
         const adminUser: User = {
           id: "admin_1",
@@ -107,7 +129,7 @@ export const SimpleAuthProvider = ({ children }: SimpleAuthProviderProps) => {
           createdAt: new Date("2024-01-01"),
           lastActiveAt: new Date(),
         };
-        
+
         setUser(adminUser);
         localStorage.setItem("auth-token", "admin_token_123");
         return true;
@@ -129,12 +151,12 @@ export const SimpleAuthProvider = ({ children }: SimpleAuthProviderProps) => {
           createdAt: new Date("2024-01-01"),
           lastActiveAt: new Date(),
         };
-        
+
         setUser(viewerUser);
         localStorage.setItem("auth-token", "user_token_123");
         return true;
       }
-      
+
       return false;
     } catch (error) {
       console.error("Login failed:", error);
@@ -158,7 +180,7 @@ export const SimpleAuthProvider = ({ children }: SimpleAuthProviderProps) => {
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
-}
+};
 
 export function useAuth() {
   const context = useContext(AuthContext);

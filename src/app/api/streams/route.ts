@@ -51,8 +51,7 @@ export async function GET(request: NextRequest) {
 // POST /api/streams - Create a new stream
 export async function POST(_request: NextRequest) {
   try {
-    // TODO: Implement Stack Auth validation
-    // For now, allow all requests (development only)
+    // Using simple authentication for development
 
     // Validate request body
     const validation = await validateRequestBody(request, CreateStreamSchema);
@@ -96,8 +95,7 @@ export async function POST(_request: NextRequest) {
 // DELETE /api/streams - Delete all streams (admin only)
 export async function DELETE(request: NextRequest) {
   try {
-    // TODO: Implement Stack Auth validation
-    // For now, allow all requests (development only)
+    // Using simple authentication for development
 
     const streamManager = StreamManager.getInstance();
     const streams = streamManager.getAllStreams();

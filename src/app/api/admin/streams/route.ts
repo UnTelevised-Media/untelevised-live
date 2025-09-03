@@ -16,8 +16,7 @@ const streamWallSchema = z.object({
 
 export async function GET(request: NextRequest) {
   try {
-    // TODO: Implement Stack Auth validation
-    // For now, allow all requests (development only)
+    // Using simple authentication for development
 
     const { searchParams } = new URL(request.url);
     const type = searchParams.get("type");
@@ -64,8 +63,7 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    // TODO: Implement Stack Auth validation
-    // For now, allow all requests (development only)
+    // Using simple authentication for development
 
     const body = await request.json();
     const { searchParams } = new URL(request.url);

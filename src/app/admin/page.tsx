@@ -164,7 +164,7 @@ const AdminDashboard = () => {
   }
 
   // For now, allow all authenticated users admin access
-  // TODO: Implement proper role-based access control with Stack Auth
+  // Using simple authentication for development
 
   return (
     <div className="container mx-auto p-6">

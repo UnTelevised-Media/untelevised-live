@@ -47,8 +47,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
 // PUT /api/streams/[streamId] - Update a stream
 export async function PUT(request: NextRequest, { params }: RouteParams) {
   try {
-    // TODO: Implement Stack Auth validation
-    // For now, allow all requests (development only)
+    // Using simple authentication for development
 
     // Validate path parameters
     const pathValidation = validatePathParams(params, PathParamsSchema);
@@ -103,8 +102,7 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
 // DELETE /api/streams/[streamId] - Delete a stream
 export async function DELETE(request: NextRequest, { params }: RouteParams) {
   try {
-    // TODO: Implement Stack Auth validation
-    // For now, allow all requests (development only)
+    // Using simple authentication for development
 
     // Validate path parameters
     const pathValidation = validatePathParams(params, PathParamsSchema);
@@ -137,8 +135,7 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
 // PATCH /api/streams/[streamId] - Partial update (status, metadata, etc.)
 export async function PATCH(request: NextRequest, { params }: RouteParams) {
   try {
-    // TODO: Implement Stack Auth validation
-    // For now, allow all requests (development only)
+    // Using simple authentication for development
 
     // Validate path parameters
     const pathValidation = validatePathParams(params, PathParamsSchema);

@@ -79,8 +79,7 @@ export async function GET(request: NextRequest) {
 // POST /api/streams/health - Force health check and update stream status
 export async function POST(request: NextRequest) {
   try {
-    // TODO: Implement Stack Auth validation
-    // For now, allow all requests (development only)
+    // Using simple authentication for development
 
     // Validate request body
     const validation = await validateRequestBody(

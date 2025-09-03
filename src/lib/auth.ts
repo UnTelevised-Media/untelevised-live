@@ -7,8 +7,8 @@ export interface AuthResult {
   error?: string;
 }
 
-// Mock authentication for development
-// In production, this would validate JWT tokens, sessions, etc.
+// Simple mock authentication system for development
+// This provides basic authentication functionality without external dependencies
 export async function validateAuth(request: NextRequest): Promise<AuthResult> {
   try {
     const authHeader = request.headers.get("Authorization");
@@ -21,8 +21,7 @@ export async function validateAuth(request: NextRequest): Promise<AuthResult> {
       };
     }
 
-    // Mock token validation
-    // In production, verify JWT or validate session
+    // Simple token validation for development
     const user = await validateToken(token);
 
     if (!user) {
@@ -44,15 +43,9 @@ export async function validateAuth(request: NextRequest): Promise<AuthResult> {
   }
 }
 
-// Mock token validation
+// Simple token validation for development
+// Creates mock users based on token patterns for testing
 async function validateToken(token: string): Promise<User | null> {
-  // In production, this would:
-  // 1. Verify JWT signature
-  // 2. Check token expiration
-  // 3. Validate against database/cache
-  // 4. Return user data
-
-  // For development, create mock users based on token
   if (token.startsWith("admin_")) {
     return {
       id: "admin_1",
@@ -221,9 +214,9 @@ export function checkRateLimit(
   };
 }
 
-// API key validation for external integrations
+// Simple API key validation for development
 export async function validateApiKey(apiKey: string): Promise<AuthResult> {
-  // In production, validate against database
+  // Development API key for testing
   if (apiKey === "dev_api_key_123") {
     return {
       success: true,

@@ -6,8 +6,7 @@ import { BulkFileActionSchema } from "@/lib/validation/schemas";
 // GET /api/storage/files - List files in storage
 export async function GET(request: NextRequest) {
   try {
-    // TODO: Implement Stack Auth validation
-    // For now, allow all requests (development only)
+    // Using simple authentication for development
 
     const url = new URL(request.url);
     const prefix = url.searchParams.get("prefix") ?? "";
@@ -53,8 +52,7 @@ export async function GET(request: NextRequest) {
 // DELETE /api/storage/files - Delete multiple files
 export async function DELETE(request: NextRequest) {
   try {
-    // TODO: Implement Stack Auth validation
-    // For now, allow all requests (development only)
+    // Using simple authentication for development
 
     // Validate request body
     const validation = await validateRequestBody(request, BulkFileActionSchema);

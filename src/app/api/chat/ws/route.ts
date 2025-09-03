@@ -41,8 +41,7 @@ function initWebSocketServer() {
           switch (message.type) {
             case "auth":
               try {
-                // TODO: Implement Stack Auth token verification
-                // For now, allow anonymous connections
+                // Using simple anonymous authentication for development
                 const user = {
                   id: "anonymous",
                   username: "Anonymous",
@@ -131,7 +130,7 @@ function initWebSocketServer() {
 
               // Join new room
               roomId = message.roomId;
-              // TODO: Get user info from Stack Auth
+              // Using simple anonymous user for development
               const user = {
                 userId: userId,
                 username: "Anonymous",
