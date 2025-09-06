@@ -22,8 +22,6 @@ const nextConfig = {
   images: {
     unoptimized: true,
     domains: [
-      "live.woke.net",
-      "live2.woke.net",
       "i.ytimg.com",
       "static-cdn.jtvnw.net",
       "vod-secure.twitch.tv",

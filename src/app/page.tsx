@@ -70,7 +70,6 @@ const HomePage = () => {
       <div className="min-h-screen bg-gray-900">
         <OfflineFallback
           className="w-full h-screen"
-          backgroundVideoPath="/Static-Loop.mp4"
           overlayImagePath="/youtube.png"
           onRetry={handleRetry}
           showSubmitButton={true}
