@@ -214,3 +214,14 @@ NEXT_PUBLIC_WEBSOCKET_URL=wss://untelevised.live
 ### API Functions Deployment
 
 The API functions in `/functions/api/` will automatically be deployed as Cloudflare Functions when you push to your repository.
+
+### Worker Deployment (Separate)
+
+For real-time features (chat, stream state), deploy the Worker separately:
+
+```bash
+# Deploy the Worker script
+npx wrangler deploy --config wrangler-worker.toml
+```
+
+**Note**: The Worker must be deployed separately because Cloudflare Pages and Workers have different configuration requirements.

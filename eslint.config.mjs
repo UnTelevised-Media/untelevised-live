@@ -41,6 +41,9 @@ export default [
       "src/hooks/use-toast.ts",
       "src/components/ui/**",
       "src/models/types/react-syntax-highlighter.d.ts",
+      "src/worker.ts",
+      "*-backup/**",
+      "wrangler-worker.toml",
     ],
   }, // Main configuration
   ...compat.extends(

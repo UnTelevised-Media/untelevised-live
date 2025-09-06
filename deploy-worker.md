@@ -1,15 +1,19 @@
 # Deploy Worker Script
 
-To complete the setup, you need to deploy the Worker script for Durable Objects:
+The Pages deployment failed because we mixed Pages and Worker configurations. Here's how to fix it:
 
-## Option 1: Deploy via Wrangler CLI
+## Fix: Separate Worker Deployment
+
+The Worker script needs to be deployed separately from the Pages project.
+
+### Option 1: Deploy Worker via Wrangler CLI
 
 ```bash
-# Deploy the worker script
-npx wrangler deploy
+# Deploy the worker script using the separate config
+npx wrangler deploy --config wrangler-worker.toml
 
 # Verify deployment
-npx wrangler tail
+npx wrangler tail --config wrangler-worker.toml
 ```
 
 ## Option 2: Deploy via Cloudflare Dashboard
