@@ -2,7 +2,7 @@ import { AnalyticsEngineDataset } from "@cloudflare/workers-types";
 
 /**
  * Cloudflare Analytics Engine Integration
- * 
+ *
  * Provides real-time analytics collection for UnTelevised Live platform
  * including stream metrics, user behavior, chat activity, and performance data.
  */
@@ -19,7 +19,12 @@ export interface AnalyticsEvent {
 
 export interface StreamAnalytics {
   streamId: string;
-  event: "stream_start" | "stream_end" | "stream_error" | "quality_change" | "buffer_event";
+  event:
+    | "stream_start"
+    | "stream_end"
+    | "stream_error"
+    | "quality_change"
+    | "buffer_event";
   userId?: string;
   quality?: string;
   duration?: number;
@@ -173,11 +178,9 @@ export class CloudflareAnalytics {
     }
 
     // Set timer for batch timeout if not already set
-    if (!this.batchTimer) {
-      this.batchTimer = setTimeout(() => {
-        this.flushEvents();
-      }, this.batchTimeout);
-    }
+    this.batchTimer ??= setTimeout(() => {
+      this.flushEvents();
+    }, this.batchTimeout);
   }
 
   /**
@@ -200,7 +203,13 @@ export class CloudflareAnalytics {
     try {
       // Convert events to Analytics Engine format
       const dataPoints = eventsToSend.map((event) => ({
-        blobs: [event.event, event.userId ?? "", event.sessionId ?? "", event.streamId ?? "", event.roomId ?? ""],
+        blobs: [
+          event.event,
+          event.userId ?? "",
+          event.sessionId ?? "",
+          event.streamId ?? "",
+          event.roomId ?? "",
+        ],
         doubles: [event.timestamp],
         indexes: [event.event],
       }));
@@ -209,7 +218,7 @@ export class CloudflareAnalytics {
       await this.analytics.writeDataPoint(...dataPoints);
     } catch (error) {
       console.error("Failed to send analytics events:", error);
-      
+
       // Re-queue events on failure (with limit to prevent infinite growth)
       if (this.eventQueue.length < this.batchSize * 2) {
         this.eventQueue.unshift(...eventsToSend);
@@ -227,7 +236,9 @@ export class CloudflareAnalytics {
   /**
    * Get analytics summary for dashboard
    */
-  async getAnalyticsSummary(timeRange: "1h" | "24h" | "7d" | "30d" = "24h"): Promise<{
+  async getAnalyticsSummary(
+    _timeRange: "1h" | "24h" | "7d" | "30d" = "24h"
+  ): Promise<{
     streams: { total: number; active: number; errors: number };
     chat: { messages: number; activeUsers: number; rooms: number };
     users: { total: number; guests: number; registered: number };
@@ -258,7 +269,7 @@ export function createAnalyticsMiddleware(analytics: CloudflareAnalytics) {
 
     try {
       await next();
-      
+
       // Track successful API request
       await analytics.trackPerformance({
         event: "api_request",
@@ -279,7 +290,7 @@ export function createAnalyticsMiddleware(analytics: CloudflareAnalytics) {
         errorType: error instanceof Error ? error.name : "UnknownError",
         userAgent: request.headers.get("user-agent") ?? "",
       });
-      
+
       throw error;
     }
   };
@@ -288,6 +299,8 @@ export function createAnalyticsMiddleware(analytics: CloudflareAnalytics) {
 /**
  * Create analytics instance for Cloudflare Workers environment
  */
-export function createAnalytics(env: { ANALYTICS: AnalyticsEngineDataset }): CloudflareAnalytics {
+export function createAnalytics(env: {
+  ANALYTICS: AnalyticsEngineDataset;
+}): CloudflareAnalytics {
   return new CloudflareAnalytics(env.ANALYTICS);
 }

@@ -3,7 +3,7 @@ import { createAnalytics } from "@/lib/analytics/cloudflare-analytics";
 
 /**
  * Analytics API Endpoint
- * 
+ *
  * Provides analytics data collection and retrieval for the platform
  * GET /api/analytics - Get analytics summary
  * POST /api/analytics - Track custom events
@@ -12,7 +12,7 @@ import { createAnalytics } from "@/lib/analytics/cloudflare-analytics";
 // Mock environment for development
 const mockEnv = {
   ANALYTICS: {
-    writeDataPoint: async (...dataPoints: any[]) => {
+    writeDataPoint: async (...dataPoints: unknown[]) => {
       console.log("Analytics data points:", dataPoints);
     },
   },
@@ -20,7 +20,11 @@ const mockEnv = {
 
 export async function GET(request: NextRequest) {
   const url = new URL(request.url);
-  const timeRange = (url.searchParams.get("timeRange") ?? "24h") as "1h" | "24h" | "7d" | "30d";
+  const timeRange = (url.searchParams.get("timeRange") ?? "24h") as
+    | "1h"
+    | "24h"
+    | "7d"
+    | "30d";
   const service = url.searchParams.get("service");
 
   try {
@@ -145,7 +149,7 @@ export async function GET(request: NextRequest) {
     });
   } catch (error) {
     console.error("Analytics retrieval failed:", error);
-    
+
     return NextResponse.json(
       {
         success: false,
@@ -158,9 +162,18 @@ export async function GET(request: NextRequest) {
   }
 }
 
+interface AnalyticsRequestBody {
+  events: Array<{
+    type: string;
+    data?: Record<string, unknown>;
+  }>;
+  userId?: string;
+  sessionId?: string;
+}
+
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
+    const body = (await request.json()) as AnalyticsRequestBody;
     const { events = [], userId, sessionId } = body;
 
     if (!Array.isArray(events) || events.length === 0) {
@@ -177,67 +190,92 @@ export async function POST(request: NextRequest) {
     const analytics = createAnalytics(mockEnv);
 
     // Track each event
-    const trackingPromises = events.map(async (event: any) => {
-      const { type, data = {} } = event;
+    const trackingPromises = events.map(
+      async (event: { type: string; data?: Record<string, unknown> }) => {
+        const { type, data = {} } = event;
 
-      switch (type) {
-        case "stream":
-          await analytics.trackStream({
-            streamId: data.streamId,
-            event: data.event,
-            userId: userId ?? data.userId,
-            quality: data.quality,
-            duration: data.duration,
-            errorMessage: data.errorMessage,
-            bufferDuration: data.bufferDuration,
-          });
-          break;
+        switch (type) {
+          case "stream":
+            await analytics.trackStream({
+              streamId: data.streamId as string,
+              event: data.event as
+                | "stream_start"
+                | "stream_end"
+                | "stream_error"
+                | "quality_change"
+                | "buffer_event",
+              userId: userId ?? (data.userId as string),
+              quality: data.quality as string,
+              duration: data.duration as number,
+              errorMessage: data.errorMessage as string,
+              bufferDuration: data.bufferDuration as number,
+            });
+            break;
 
-        case "chat":
-          await analytics.trackChat({
-            roomId: data.roomId,
-            event: data.event,
-            userId: userId ?? data.userId,
-            messageLength: data.messageLength,
-            commandType: data.commandType,
-          });
-          break;
+          case "chat":
+            await analytics.trackChat({
+              roomId: data.roomId as string,
+              event: data.event as
+                | "message_sent"
+                | "user_joined"
+                | "user_left"
+                | "command_executed",
+              userId: userId ?? (data.userId as string),
+              messageLength: data.messageLength as number,
+              commandType: data.commandType as string,
+            });
+            break;
 
-        case "user":
-          await analytics.trackUser({
-            userId: userId ?? data.userId,
-            event: data.event,
-            userType: data.userType,
-            page: data.page,
-            referrer: data.referrer,
-          });
-          break;
+          case "user":
+            await analytics.trackUser({
+              userId: userId ?? (data.userId as string),
+              event: data.event as
+                | "login"
+                | "logout"
+                | "guest_created"
+                | "guest_upgraded"
+                | "page_view",
+              userType: data.userType as
+                | "guest"
+                | "registered"
+                | "moderator"
+                | "admin",
+              page: data.page as string,
+              referrer: data.referrer as string,
+            });
+            break;
 
-        case "performance":
-          await analytics.trackPerformance({
-            event: data.event,
-            endpoint: data.endpoint,
-            method: data.method,
-            statusCode: data.statusCode,
-            duration: data.duration,
-            errorType: data.errorType,
-            userAgent: data.userAgent,
-          });
-          break;
+          case "performance":
+            await analytics.trackPerformance({
+              event: data.event as
+                | "api_request"
+                | "page_load"
+                | "error"
+                | "websocket_connection",
+              endpoint: data.endpoint as string,
+              method: data.method as string,
+              statusCode: data.statusCode as number,
+              duration: data.duration as number,
+              errorType: data.errorType as string,
+              userAgent: data.userAgent as string,
+            });
+            break;
 
-        case "custom":
-          await analytics.trackCustom(
-            data.event,
-            data.metadata ?? {},
-            userId ?? data.userId,
-            sessionId ?? data.sessionId
-          );
-          break;
+          case "custom":
+            await analytics.trackCustom(
+              data.event as string,
+              (data.metadata as Record<string, string | number | boolean>) ??
+                {},
+              userId ?? (data.userId as string),
+              sessionId ?? (data.sessionId as string)
+            );
+            break;
 
-        default:
-          console.warn(`Unknown analytics event type: ${type}`);
+          default:
+            console.warn(`Unknown analytics event type: ${type}`);
+        }
       }
-    });
+    );
 
     await Promise.all(trackingPromises);
 
@@ -252,7 +290,7 @@ export async function POST(request: NextRequest) {
     });
   } catch (error) {
     console.error("Analytics tracking failed:", error);
-    
+
     return NextResponse.json(
       {
         success: false,
@@ -265,27 +303,41 @@ export async function POST(request: NextRequest) {
   }
 }
 
+interface ConfigRequestBody {
+  config?: {
+    batchSize?: number;
+    batchTimeout?: number;
+    enabledEvents?: string[];
+    retentionDays?: number;
+  };
+}
+
 export async function PUT(request: NextRequest) {
   try {
-    const body = await request.json();
+    const body = (await request.json()) as ConfigRequestBody;
     const { config } = body;
 
     // In a real implementation, this would update analytics configuration
     // For now, return the configuration that would be set
-    
+
     return NextResponse.json({
       success: true,
       data: {
         batchSize: config?.batchSize ?? 25,
         batchTimeout: config?.batchTimeout ?? 5000,
-        enabledEvents: config?.enabledEvents ?? ["stream", "chat", "user", "performance"],
+        enabledEvents: config?.enabledEvents ?? [
+          "stream",
+          "chat",
+          "user",
+          "performance",
+        ],
         retentionDays: config?.retentionDays ?? 90,
         updated: new Date(),
       },
     });
   } catch (error) {
     console.error("Analytics configuration update failed:", error);
-    
+
     return NextResponse.json(
       {
         success: false,

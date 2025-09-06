@@ -4,7 +4,7 @@ import { createAnalytics } from "@/lib/analytics/cloudflare-analytics";
 
 /**
  * Health Check API Endpoint
- * 
+ *
  * Provides comprehensive health monitoring for all Cloudflare services
  * GET /api/health - Basic health check
  * GET /api/health?full=true - Full service health check
@@ -18,7 +18,7 @@ const mockEnv = {
       const stored = globalThis.__mockKV?.get(key);
       return stored ?? null;
     },
-    put: async (key: string, value: string, options?: unknown) => {
+    put: async (key: string, value: string, _options?: unknown) => {
       globalThis.__mockKV ??= new Map();
       globalThis.__mockKV.set(key, value);
     },
@@ -31,7 +31,9 @@ const mockEnv = {
       metadata: null,
     }),
   } as unknown as KVNamespace,
-  ANALYTICS: {} as any,
+  ANALYTICS: {
+    writeDataPoint: async () => {},
+  } as unknown,
   CHAT_ROOM: undefined as DurableObjectNamespace | undefined,
 };
 
@@ -60,7 +62,9 @@ export async function GET(request: NextRequest) {
           result = await healthMonitor.checkAnalyticsHealth();
           break;
         case "durable-objects":
-          result = await healthMonitor.checkDurableObjectsHealth(mockEnv.CHAT_ROOM);
+          result = await healthMonitor.checkDurableObjectsHealth(
+            mockEnv.CHAT_ROOM
+          );
           break;
         default:
           return NextResponse.json(
@@ -84,7 +88,7 @@ export async function GET(request: NextRequest) {
     if (full) {
       // Run full health check
       const healthSummary = await healthMonitor.runFullHealthCheck(mockEnv);
-      
+
       return NextResponse.json({
         success: true,
         data: {
@@ -94,7 +98,9 @@ export async function GET(request: NextRequest) {
             kv: healthMonitor.getServiceUptime("cloudflare-kv"),
             r2: healthMonitor.getServiceUptime("cloudflare-r2"),
             analytics: healthMonitor.getServiceUptime("cloudflare-analytics"),
-            durableObjects: healthMonitor.getServiceUptime("cloudflare-durable-objects"),
+            durableObjects: healthMonitor.getServiceUptime(
+              "cloudflare-durable-objects"
+            ),
           },
         },
         timestamp: new Date(),
@@ -111,7 +117,7 @@ export async function GET(request: NextRequest) {
       environment: process.env.NODE_ENV ?? "unknown",
       services: {
         kv: "available",
-        r2: "available", 
+        r2: "available",
         analytics: "available",
         durableObjects: mockEnv.CHAT_ROOM ? "available" : "unavailable",
       },
@@ -124,7 +130,7 @@ export async function GET(request: NextRequest) {
     });
   } catch (error) {
     console.error("Health check failed:", error);
-    
+
     return NextResponse.json(
       {
         success: false,
@@ -140,9 +146,13 @@ export async function GET(request: NextRequest) {
 /**
  * POST /api/health - Trigger manual health check
  */
+interface HealthRequestBody {
+  services?: string[];
+}
+
 export async function POST(request: NextRequest) {
   try {
-    const body = await request.json();
+    const body = (await request.json()) as HealthRequestBody;
     const { services = ["all"] } = body;
 
     const analytics = createAnalytics(mockEnv);
@@ -164,14 +174,18 @@ export async function POST(request: NextRequest) {
 
     if (services.includes("all") || services.includes("durable-objects")) {
       if (mockEnv.CHAT_ROOM) {
-        results.push(await healthMonitor.checkDurableObjectsHealth(mockEnv.CHAT_ROOM));
+        results.push(
+          await healthMonitor.checkDurableObjectsHealth(mockEnv.CHAT_ROOM)
+        );
       }
     }
 
     // Determine overall status
-    const unhealthyCount = results.filter(r => r.status === "unhealthy").length;
-    const degradedCount = results.filter(r => r.status === "degraded").length;
-    
+    const unhealthyCount = results.filter(
+      (r) => r.status === "unhealthy"
+    ).length;
+    const degradedCount = results.filter((r) => r.status === "degraded").length;
+
     let overall: "healthy" | "degraded" | "unhealthy";
     if (unhealthyCount > 0) {
       overall = "unhealthy";
@@ -192,7 +206,7 @@ export async function POST(request: NextRequest) {
     });
   } catch (error) {
     console.error("Manual health check failed:", error);
-    
+
     return NextResponse.json(
       {
         success: false,
@@ -208,14 +222,20 @@ export async function POST(request: NextRequest) {
 /**
  * PUT /api/health - Update health check configuration
  */
+interface ConfigUpdateBody {
+  interval?: number;
+  enabled?: boolean;
+  services?: string[];
+}
+
 export async function PUT(request: NextRequest) {
   try {
-    const body = await request.json();
+    const body = (await request.json()) as ConfigUpdateBody;
     const { interval, enabled, services } = body;
 
     // In a real implementation, this would update health check configuration
     // For now, return the configuration that would be set
-    
+
     return NextResponse.json({
       success: true,
       data: {
@@ -227,7 +247,7 @@ export async function PUT(request: NextRequest) {
     });
   } catch (error) {
     console.error("Health check configuration update failed:", error);
-    
+
     return NextResponse.json(
       {
         success: false,
