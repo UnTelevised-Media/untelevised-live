@@ -1,49 +1,52 @@
+#:schema node_modules/wrangler/config-schema.json
 name = "untelevised-live"
-main = "src/index.js"
 compatibility_date = "2024-09-01"
 compatibility_flags = ["nodejs_compat"]
+pages_build_output_dir = "dist"
 
 [env.production]
 name = "untelevised-live"
-routes = [
-  { pattern = "untelevised.live", zone_name = "untelevised.live" },
-  { pattern = "*.untelevised.live", zone_name = "untelevised.live" }
-]
 
-[env.staging]
-name = "untelevised-live-staging"
-routes = [
-  { pattern = "staging.untelevised.live", zone_name = "untelevised.live" }
-]
+[env.preview]
+name = "untelevised-live-preview"
 
 # Durable Objects for real-time chat and state management
 [[durable_objects.bindings]]
 name = "CHAT_ROOM"
 class_name = "ChatRoom"
-script_name = "untelevised-live"
 
 [[durable_objects.bindings]]
 name = "STREAM_STATE"
 class_name = "StreamState"
-script_name = "untelevised-live"
 
 # R2 Storage for video assets and user content
 [[r2_buckets]]
 binding = "STORAGE"
-bucket_name = "untelevised-live-storage"
-preview_bucket_name = "untelevised-live-storage-preview"
+bucket_name = "untelevised-live"
+preview_bucket_name = "untelevised-live-preview"
 
 # KV for caching and session management
 [[kv_namespaces]]
 binding = "CACHE"
-id = "untelevised_live_cache"
-preview_id = "untelevised_live_cache_preview"
+id = "70c0a5d9e4304e88a689af2a2b42bb7f"
+preview_id = "your-preview-kv-namespace-id"
 
 # Environment variables
 [vars]
 ENVIRONMENT = "production"
-API_BASE_URL = "https://api.untelevised.live"
-WEBSOCKET_URL = "wss://ws.untelevised.live"
+NEXT_PUBLIC_APP_URL = "https://untelevised.live"
+NEXT_PUBLIC_WEBSOCKET_URL = "wss://untelevised.live"
+DEFAULT_HLS_URL = "https://live.untelevised.live/hls.m3u8"
+DEFAULT_DASH_URL = "https://live.untelevised.live/dash.mpd"
+MAX_CONCURRENT_STREAMS = "4"
+DEFAULT_STREAM_QUALITY = "auto"
+MAX_CHAT_MESSAGES = "1000"
+CHAT_RATE_LIMIT = "5"
+SLOW_MODE_DURATION = "30"
+ENABLE_AI_STREAM_SELECTION = "true"
+ENABLE_ANALYTICS = "true"
+ENABLE_MODERATION = "true"
+ENABLE_EMOTES = "true"
 
 # Analytics and monitoring
 [[analytics_engine_datasets]]
@@ -53,12 +56,6 @@ dataset = "untelevised_live_analytics"
 # AI Workers for stream selection
 [ai]
 binding = "AI"
-
-# Build configuration
-[build]
-command = "npm run build"
-cwd = "."
-watch_dir = "src"
 
 # Development configuration
 [dev]
