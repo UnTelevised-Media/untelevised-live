@@ -24,16 +24,7 @@ ENABLE_ANALYTICS = "true"
 ENABLE_MODERATION = "true"
 ENABLE_EMOTES = "true"
 
-# Production Durable Objects
-[[env.production.durable_objects.bindings]]
-name = "CHAT_ROOM"
-class_name = "ChatRoom"
-script_name = "untelevised-live"
-
-[[env.production.durable_objects.bindings]]
-name = "STREAM_STATE"
-class_name = "StreamState"
-script_name = "untelevised-live"
+# Durable Objects removed - deployed separately as Worker
 
 # Production R2 Storage
 [[env.production.r2_buckets]]
@@ -50,23 +41,12 @@ id = "70c0a5d9e4304e88a689af2a2b42bb7f"
 binding = "ANALYTICS"
 dataset = "untelevised_live_analytics"
 
-# Production AI Workers
-[env.production.ai]
-binding = "AI"
+# AI Workers removed - can be added later if needed
 
 [env.preview]
 name = "untelevised-live-preview"
 
-# Durable Objects for real-time chat and state management
-[[durable_objects.bindings]]
-name = "CHAT_ROOM"
-class_name = "ChatRoom"
-script_name = "untelevised-live"
-
-[[durable_objects.bindings]]
-name = "STREAM_STATE"
-class_name = "StreamState"
-script_name = "untelevised-live"
+# Durable Objects removed - deployed separately as Worker
 
 # R2 Storage for video assets and user content
 [[r2_buckets]]
@@ -102,9 +82,7 @@ ENABLE_EMOTES = "true"
 binding = "ANALYTICS"
 dataset = "untelevised_live_analytics"
 
-# AI Workers for stream selection
-[ai]
-binding = "AI"
+# AI Workers removed - can be added later if needed
 
 # Development configuration
 [dev]
