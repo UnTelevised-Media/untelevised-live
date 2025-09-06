@@ -163,7 +163,7 @@ class ElectronCompositionEngine implements CompositionEngine {
   }
 
   private buildStreamwallConfig(): string {
-    if (!this.currentLayout ?? !this.compositeSettings) {
+    if (!this.currentLayout || !this.compositeSettings) {
       throw new Error("Layout and composite settings are required");
     }
 
@@ -189,7 +189,7 @@ class ElectronCompositionEngine implements CompositionEngine {
     layout.push(`framerate = ${this.compositeSettings.outputFps}`);
     layout.push("");
 
-    this.currentLayout.cells.forEach((cell) => {
+    this.currentLayout!.cells.forEach((cell) => {
       const streamUrl = this.assignedStreams.get(cell.id);
       if (streamUrl) {
         layout.push(`[[layout.cells]]`);
@@ -415,9 +415,7 @@ let compositionEngineInstance: ElectronCompositionEngine | null = null;
 export function getCompositionEngine(
   config?: Partial<CompositionEngineConfig>
 ): ElectronCompositionEngine {
-  if (!compositionEngineInstance) {
-    compositionEngineInstance = new ElectronCompositionEngine(config);
-  }
+  compositionEngineInstance ??= new ElectronCompositionEngine(config);
   return compositionEngineInstance;
 }
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useCallback } from "react";
-import Hls from "hls.js";
+import HlsJs, { Events } from "hls.js";
 import {
   Play,
   Pause,
@@ -9,7 +9,6 @@ import {
   VolumeX,
   Maximize,
   Minimize,
-  Settings,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Stream, StreamQuality } from "@/types";
@@ -26,7 +25,7 @@ interface VideoPlayerProps {
   onQualityChange?: (quality: StreamQuality) => void;
 }
 
-export const VideoPlayer = ({
+const VideoPlayer = ({
   stream,
   className,
   autoplay = true,
@@ -38,7 +37,7 @@ export const VideoPlayer = ({
   onQualityChange,
 }: VideoPlayerProps) => {
   const videoRef = useRef<HTMLVideoElement>(null);
-  const hlsRef = useRef<Hls | null>(null);
+  const hlsRef = useRef<HlsJs | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(muted);
   const [volume, setVolume] = useState(0.7);
@@ -46,7 +45,7 @@ export const VideoPlayer = ({
   const [showControls, setShowControls] = useState(true);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [qualities, setQualities] = useState<StreamQuality[]>([]);
+  const [, setQualities] = useState<StreamQuality[]>([]);
   const [currentQuality, setCurrentQuality] = useState<StreamQuality | null>(
     null
   );
@@ -58,7 +57,7 @@ export const VideoPlayer = ({
   // Safe autoplay function that handles browser policy
   const attemptAutoplay = useCallback(async () => {
     const video = videoRef.current;
-    if (!video ?? !autoplay) {
+    if (!video || !autoplay) {
       return;
     }
 
@@ -105,8 +104,9 @@ export const VideoPlayer = ({
       hlsRef.current = null;
     }
 
-    if (stream.type === "hls" && Hls.isSupported()) {
-      const hls = new Hls({
+    // eslint-disable-next-line import/no-named-as-default-member
+    if (stream.type === "hls" && HlsJs.isSupported()) {
+      const hls = new HlsJs({
         enableWorker: true,
         lowLatencyMode: true,
         backBufferLength: 90,
@@ -123,7 +123,7 @@ export const VideoPlayer = ({
       hls.loadSource(stream.url);
       hls.attachMedia(video);
 
-      hls.on(Hls.Events.MANIFEST_PARSED, () => {
+      hls.on(Events.MANIFEST_PARSED, () => {
         setIsLoading(false);
         setError(null);
 
@@ -140,7 +140,7 @@ export const VideoPlayer = ({
         }
       });
 
-      hls.on(Hls.Events.ERROR, (event, data) => {
+      hls.on(Events.ERROR, (event, data) => {
         console.error("HLS Error:", data);
         if (data.fatal) {
           setError(`Streaming error: ${data.details}`);
@@ -149,7 +149,7 @@ export const VideoPlayer = ({
         }
       });
 
-      hls.on(Hls.Events.LEVEL_SWITCHED, (event, data) => {
+      hls.on(Events.LEVEL_SWITCHED, (event, data) => {
         const level = hls.levels[data.level];
         if (level) {
           const quality: StreamQuality = {
@@ -179,7 +179,14 @@ export const VideoPlayer = ({
         hlsRef.current = null;
       }
     };
-  }, [stream.url, stream.type, autoplay, onError, onQualityChange]);
+  }, [
+    stream.url,
+    stream.type,
+    autoplay,
+    onError,
+    onQualityChange,
+    attemptAutoplay,
+  ]);
 
   // Video event handlers
   const handlePlay = useCallback(() => {
@@ -430,3 +437,5 @@ export const VideoPlayer = ({
     </div>
   );
 };
+
+export default VideoPlayer;

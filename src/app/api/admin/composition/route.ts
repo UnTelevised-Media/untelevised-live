@@ -51,9 +51,10 @@ export async function POST(request: NextRequest) {
 
     if (streams && streams.length > 0) {
       // Clear existing streams and assign new ones
-      for (const _streamUrl of streams) {
+      for (const streamUrl of streams) {
         // This would need to be updated based on your actual engine API
         // await engine.assignStream(cellId, streamUrl);
+        console.warn("Stream assignment not implemented:", streamUrl);
       }
     }
 

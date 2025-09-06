@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import { Inter, JetBrains_Mono, Oswald } from "next/font/google";
 import "./globals.css";
-import { Providers } from "./providers";
-import { LazyHeader } from "@/components/layout/LazyHeader";
-import { Footer } from "@/components/layout/Footer";
+import Providers from "./providers";
+import LazyHeader from "@/components/layout/LazyHeader";
+import Footer from "@/components/layout/Footer";
 
 const inter = Inter({
   subsets: ["latin"],

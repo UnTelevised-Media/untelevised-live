@@ -217,25 +217,43 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
         );
         if (response.ok) {
           const data: unknown = await response.json();
-          if (isSuccessResponse(data) && data.messages) {
+          if (
+            isSuccessResponse(data) &&
+            (data as { messages?: unknown[] }).messages
+          ) {
             // Transform API response to match our ChatMessage type
-            const transformedMessages = data.messages.map((msg: any) => ({
-              id: msg.id,
-              content: msg.content,
-              userId: msg.user?.id ?? "unknown",
-              username:
-                msg.user?.username ?? msg.user?.displayName ?? "Anonymous",
-              timestamp: new Date(msg.createdAt),
-              type: "message" as const,
-              roomId: msg.roomId,
-            }));
+            const transformedMessages = (
+              data as unknown as { messages: unknown[] }
+            ).messages.map((msg: unknown) => {
+              const typedMsg = msg as {
+                id: string;
+                content: string;
+                user?: { id: string; displayName: string; username?: string };
+                timestamp: string;
+                createdAt: string;
+                roomId: string;
+                [key: string]: unknown;
+              };
+              return {
+                id: typedMsg.id,
+                content: typedMsg.content,
+                userId: typedMsg.user?.id ?? "unknown",
+                username:
+                  typedMsg.user?.username ??
+                  typedMsg.user?.displayName ??
+                  "Anonymous",
+                timestamp: new Date(typedMsg.createdAt),
+                type: "message" as const,
+                roomId: typedMsg.roomId,
+              };
+            });
 
             addMessages(transformedMessages);
 
             // Set the last message ID for polling
             if (transformedMessages.length > 0) {
               lastMessageIdRef.current =
-                transformedMessages[transformedMessages.length - 1].id;
+                transformedMessages[transformedMessages.length - 1]!.id;
             }
           }
         }
@@ -288,17 +306,35 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
           );
           if (response.ok) {
             const data: unknown = await response.json();
-            if (isSuccessResponse(data) && data.messages) {
-              const transformedMessages = data.messages.map((msg: any) => ({
-                id: msg.id,
-                content: msg.content,
-                userId: msg.user?.id ?? "unknown",
-                username:
-                  msg.user?.username ?? msg.user?.displayName ?? "Anonymous",
-                timestamp: new Date(msg.createdAt),
-                type: "message" as const,
-                roomId: msg.roomId,
-              }));
+            if (
+              isSuccessResponse(data) &&
+              (data as { messages?: unknown[] }).messages
+            ) {
+              const transformedMessages = (
+                data as unknown as { messages: unknown[] }
+              ).messages.map((msg: unknown) => {
+                const typedMsg = msg as {
+                  id: string;
+                  content: string;
+                  user?: { id: string; username?: string; displayName: string };
+                  timestamp: string;
+                  createdAt: string;
+                  roomId: string;
+                  [key: string]: unknown;
+                };
+                return {
+                  id: typedMsg.id,
+                  content: typedMsg.content,
+                  userId: typedMsg.user?.id ?? "unknown",
+                  username:
+                    typedMsg.user?.username ??
+                    typedMsg.user?.displayName ??
+                    "Anonymous",
+                  timestamp: new Date(typedMsg.createdAt),
+                  type: "message" as const,
+                  roomId: typedMsg.roomId,
+                };
+              });
 
               // Only add messages that aren't already in our state
               const existingMessageIds = new Set(
@@ -311,7 +347,7 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
               if (newMessages.length > 0) {
                 addMessages(newMessages);
                 lastMessageIdRef.current =
-                  newMessages[newMessages.length - 1].id;
+                  newMessages[newMessages.length - 1]!.id;
               }
             }
           }
@@ -345,6 +381,7 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
       }
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state.roomId]); // Re-run when room changes
 
   const addMessage = useCallback((message: ChatMessage) => {
@@ -460,19 +497,33 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
 
         if (response.ok) {
           const data: unknown = await response.json();
-          if (isSuccessResponse(data) && data.message) {
+          if (
+            isSuccessResponse(data) &&
+            (data as { message?: unknown }).message
+          ) {
             // Transform and add the new message immediately
+            const messageData = (
+              data as unknown as {
+                message: {
+                  id: string;
+                  content: string;
+                  user: { id: string; username?: string; displayName: string };
+                  createdAt: string;
+                  roomId: string;
+                };
+              }
+            ).message;
             const newMessage = {
-              id: data.message.id,
-              content: data.message.content,
-              userId: data.message.user.id,
+              id: messageData.id,
+              content: messageData.content,
+              userId: messageData.user.id,
               username:
-                data.message.user.username ??
-                data.message.user.displayName ??
+                messageData.user.username ??
+                messageData.user.displayName ??
                 "Anonymous",
-              timestamp: new Date(data.message.createdAt),
+              timestamp: new Date(messageData.createdAt),
               type: "message" as const,
-              roomId: data.message.roomId,
+              roomId: messageData.roomId,
             };
 
             addMessage(newMessage);

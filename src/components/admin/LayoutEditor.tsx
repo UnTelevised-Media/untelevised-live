@@ -27,7 +27,7 @@ interface LayoutEditorProps {
   className?: string;
 }
 
-export const LayoutEditor = ({
+const LayoutEditor = ({
   layout,
   isCreating,
   onLayoutChange,
@@ -38,7 +38,6 @@ export const LayoutEditor = ({
   className,
 }: LayoutEditorProps) => {
   const [selectedCellId, setSelectedCellId] = useState<string | null>(null);
-  const [isDragging, setIsDragging] = useState(false);
   const [showGrid, setShowGrid] = useState(true);
   const [previewMode, setPreviewMode] = useState(false);
   const gridRef = useRef<HTMLDivElement>(null);
@@ -123,7 +122,7 @@ export const LayoutEditor = ({
           break;
       }
 
-      if (newX !== cell.x ?? newY !== cell.y) {
+      if (newX !== cell.x || newY !== cell.y) {
         onCellUpdate(cellId, { x: newX, y: newY });
       }
     },
@@ -539,3 +538,5 @@ export const LayoutEditor = ({
     </div>
   );
 };
+
+export default LayoutEditor;

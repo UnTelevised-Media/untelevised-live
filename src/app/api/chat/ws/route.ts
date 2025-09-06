@@ -32,7 +32,7 @@ function initWebSocketServer() {
       let userId: string | null = null;
       let roomId = "general"; // Default room
 
-      console.log(`New WebSocket connection: ${connectionId}`);
+      console.warn(`New WebSocket connection: ${connectionId}`);
 
       ws.on("message", async (data) => {
         try {
@@ -166,7 +166,7 @@ function initWebSocketServer() {
       });
 
       ws.on("close", () => {
-        console.log(`WebSocket connection closed: ${connectionId}`);
+        console.warn(`WebSocket connection closed: ${connectionId}`);
         if (roomId) {
           chatManager.removeUserFromRoom(roomId, connectionId);
         }
@@ -183,7 +183,7 @@ function initWebSocketServer() {
       ws.send(JSON.stringify({ type: "connected", connectionId }));
     });
 
-    console.log(
+    console.warn(
       `WebSocket server started on port ${process.env.WS_PORT ?? "8080"}`
     );
   }

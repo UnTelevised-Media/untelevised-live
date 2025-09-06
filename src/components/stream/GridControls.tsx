@@ -11,7 +11,7 @@ interface GridControlsProps {
   className?: string;
 }
 
-export const GridControls = ({
+const GridControls = ({
   layout,
   onLayoutChange,
   className,
@@ -205,3 +205,5 @@ export const GridControls = ({
     </div>
   );
 };
+
+export default GridControls;

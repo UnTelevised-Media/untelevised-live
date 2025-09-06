@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useContext, useReducer, ReactNode } from "react";
-import { User, UserPreferences } from "@/types";
+import { User, UserPreferences, Permission, UserRole } from "@/types";
 import { isSuccessResponse, isErrorResponse } from "@/lib/validation/utils";
 
 interface UserState {
@@ -166,8 +166,8 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
         method: "POST",
         credentials: "include",
       });
-    } catch (error) {
-      console.warn("Logout API call failed:", error);
+    } catch {
+      console.warn("Logout API call failed");
     } finally {
       dispatch({ type: "LOGOUT" });
     }
@@ -189,17 +189,31 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
 
       const data: unknown = await response.json();
 
-      if (isSuccessResponse(data) && data.user) {
+      if (isSuccessResponse(data) && (data as { user?: unknown }).user) {
         // Map the response to our User type
+        const userData = (
+          data as unknown as {
+            user: {
+              id: string;
+              username: string;
+              displayName?: string;
+              email: string;
+              avatar?: string;
+              role: string;
+              permissions?: string[];
+              preferences?: unknown;
+            };
+          }
+        ).user;
         const user: User = {
-          id: data.user.id,
-          username: data.user.username,
-          displayName: data.user.displayName ?? data.user.username,
-          email: data.user.email,
-          avatar: data.user.avatar,
-          role: data.user.role,
-          permissions: data.user.permissions ?? [],
-          preferences: data.user.preferences ?? {
+          id: userData.id,
+          username: userData.username,
+          displayName: userData.displayName ?? userData.username,
+          email: userData.email,
+          avatar: userData.avatar,
+          role: userData.role as UserRole,
+          permissions: (userData.permissions as Permission[]) ?? [],
+          preferences: (userData.preferences as UserPreferences) ?? {
             theme: "dark",
             chatNotifications: true,
             streamNotifications: true,
@@ -220,7 +234,7 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
         }
         return false;
       }
-    } catch (error) {
+    } catch {
       setError("Network error occurred");
       return false;
     } finally {
@@ -232,15 +246,15 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     if (!state.currentUser) {
       return false;
     }
-    return state.currentUser.permissions.includes(permission as any);
+    return state.currentUser.permissions.includes(permission as Permission);
   };
 
   const isModerator = (): boolean => {
-    return state.currentUser?.role === "moderator" ?? isAdmin();
+    return state.currentUser?.role === "moderator" || isAdmin();
   };
 
   const isStreamer = (): boolean => {
-    return state.currentUser?.role === "streamer" ?? isAdmin();
+    return state.currentUser?.role === "streamer" || isAdmin();
   };
 
   const isAdmin = (): boolean => {
@@ -261,8 +275,8 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
 
       if (response.ok) {
         const data: unknown = await response.json();
-        if (isSuccessResponse(data) && data.user) {
-          setUser(data.user);
+        if (isSuccessResponse(data) && (data as { user?: unknown }).user) {
+          setUser((data as unknown as { user: User }).user);
           return true;
         }
       }

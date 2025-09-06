@@ -1,4 +1,4 @@
-import { NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { GridLayout, GridCell } from "@/types";
 import { validateRequestBody } from "@/lib/validation/utils";
 import { CreateLayoutSchema } from "@/lib/validation/schemas";
@@ -140,7 +140,7 @@ export async function POST(request: NextRequest) {
 
     const { name, rows, cols, cells } = validation.data;
 
-    if (!name ?? !rows ?? !cols) {
+    if (!name || !rows || !cols) {
       return NextResponse.json(
         {
           success: false,
@@ -152,7 +152,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Validate dimensions
-    if (rows < 1 ?? rows > 10 ?? cols < 1 ?? cols > 10) {
+    if (rows < 1 || rows > 10 || cols < 1 || cols > 10) {
       return NextResponse.json(
         {
           success: false,
@@ -203,7 +203,7 @@ export async function POST(request: NextRequest) {
     layouts.set(layoutId, layout);
 
     // Log the action
-    console.log(`Layout created by anonymous user:`, layoutId);
+    console.warn(`Layout created by anonymous user:`, layoutId);
 
     return NextResponse.json({
       success: true,
@@ -237,7 +237,7 @@ export async function DELETE(_request: NextRequest) {
     customLayouts.forEach((id) => layouts.delete(id));
 
     // Log the action
-    console.log(`All custom layouts deleted by anonymous user`);
+    console.warn(`All custom layouts deleted by anonymous user`);
 
     return NextResponse.json({
       success: true,

@@ -110,7 +110,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Log the upload
-    console.log(`File uploaded by anonymous user:`, {
+    console.warn(`File uploaded by anonymous user:`, {
       key,
       size: file.size,
       type: file.type,
@@ -153,7 +153,7 @@ export async function GET(request: NextRequest) {
     const folder = url.searchParams.get("folder") ?? "uploads";
     const filename = url.searchParams.get("filename");
 
-    if (!contentType ?? !filename) {
+    if (!contentType || !filename) {
       return NextResponse.json(
         {
           success: false,
@@ -171,7 +171,7 @@ export async function GET(request: NextRequest) {
       ...ALLOWED_AUDIO_TYPES,
     ];
 
-    if (!allowedTypes.includes(contentType)) {
+    if (!allowedTypes.includes(contentType!)) {
       return NextResponse.json(
         {
           success: false,
@@ -192,7 +192,7 @@ export async function GET(request: NextRequest) {
     const r2Storage = getR2Storage();
     const signedUrl = await r2Storage.getSignedUploadUrl(
       key,
-      contentType,
+      contentType!,
       3600
     ); // 1 hour
 

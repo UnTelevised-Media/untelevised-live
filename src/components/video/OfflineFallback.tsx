@@ -2,12 +2,11 @@
 
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { cn } from "@/lib/utils";
 import {
-  Wifi,
   WifiOff,
   RefreshCw,
-  AlertTriangle,
   Monitor,
   Play,
   Pause,
@@ -179,11 +178,12 @@ export const OfflineFallback = ({
 
       {/* Overlay Image - Full Screen with increased transparency */}
       {!imageError && (
-        <img
+        <Image
           src={overlayImagePath}
           alt="Offline Overlay"
+          fill
           className={cn(
-            "absolute inset-0 w-full h-full object-cover transition-opacity duration-300",
+            "object-cover transition-opacity duration-300",
             isImageLoaded ? "opacity-40" : "opacity-0"
           )}
           onLoad={handleImageLoad}
@@ -345,7 +345,7 @@ export function useOfflineFallback(streamUrl?: string) {
   const [retryCount, setRetryCount] = useState(0);
 
   useEffect(() => {
-    setIsOffline(!streamUrl ?? streamUrl.trim() === "");
+    setIsOffline(!streamUrl || streamUrl.trim() === "");
   }, [streamUrl]);
 
   const retry = () => {

@@ -57,7 +57,10 @@ export function useCloudflareChat({ roomId = "main" }: UseCloudflareChat = {}) {
       return;
     }
 
-    const handleJoined = (data: any) => {
+    const handleJoined = (data: {
+      messages?: ChatMessage[];
+      users?: User[];
+    }) => {
       const { messages, users } = data;
 
       // Clear existing messages and add new ones
@@ -76,7 +79,10 @@ export function useCloudflareChat({ roomId = "main" }: UseCloudflareChat = {}) {
       addMessage(message);
     };
 
-    const handleUserUpdate = (data: any) => {
+    const handleUserUpdate = (data: {
+      type: "joined" | "left";
+      user: User;
+    }) => {
       const { type, user } = data;
 
       if (type === "joined") {
@@ -86,12 +92,12 @@ export function useCloudflareChat({ roomId = "main" }: UseCloudflareChat = {}) {
       }
     };
 
-    const handleTyping = (data: any) => {
+    const handleTyping = (data: { userId: string; isTyping: boolean }) => {
       // Handle typing indicators
       console.log("User typing:", data);
     };
 
-    const handleSettingsUpdate = (settings: any) => {
+    const handleSettingsUpdate = (settings: { [key: string]: unknown }) => {
       // Handle chat settings updates
       console.log("Chat settings updated:", settings);
     };
@@ -147,12 +153,12 @@ export function useCloudflareChat({ roomId = "main" }: UseCloudflareChat = {}) {
 
 // Hook for chat moderation features
 export function useChatModeration(roomId: string = "main") {
-  const { state: userState, isModerator, isAdmin } = useUser();
+  const { isModerator, isAdmin } = useUser();
 
   const canModerate = isModerator() ?? isAdmin();
 
   const updateChatSettings = useCallback(
-    async (settings: any) => {
+    async (settings: { [key: string]: unknown }) => {
       if (!canModerate) {
         throw new Error("Insufficient permissions");
       }

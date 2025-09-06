@@ -1,4 +1,14 @@
-import { ChatMessage, User, WebSocketMessage, ChatRoomSettings } from "@/types";
+import { WebSocketMessage, ChatMessage, User } from "@/types";
+
+// Event handler types
+type EventHandlers = {
+  joined: (data: { messages?: ChatMessage[]; users?: User[] }) => void;
+  message: (message: ChatMessage) => void;
+  userUpdate: (data: { type: "joined" | "left"; user: User }) => void;
+  typing: (data: { userId: string; isTyping: boolean }) => void;
+  settingsUpdate: (settings: { [key: string]: unknown }) => void;
+  error: (err: { message?: string }) => void;
+};
 
 export class ChatClient {
   private ws: WebSocket | null = null;
@@ -7,7 +17,7 @@ export class ChatClient {
   private reconnectDelay = 1000;
   private isConnecting = false;
   private messageQueue: WebSocketMessage[] = [];
-  private listeners: Map<string, Set<(...args: any[]) => void>> = new Map();
+  private listeners: Map<string, Set<(...args: unknown[]) => void>> = new Map();
 
   constructor(
     private roomId: string,
@@ -172,22 +182,29 @@ export class ChatClient {
     }, delay);
   }
 
-  // Event system
-  on(event: string, callback: (...args: any[]) => void): void {
+  // Event system with overloads for type safety
+  on<K extends keyof EventHandlers>(event: K, callback: EventHandlers[K]): void;
+  on(event: string, callback: (...args: unknown[]) => void): void;
+  on(event: string, callback: (...args: unknown[]) => void): void {
     if (!this.listeners.has(event)) {
       this.listeners.set(event, new Set());
     }
     this.listeners.get(event)!.add(callback);
   }
 
-  off(event: string, callback: (...args: any[]) => void): void {
+  off<K extends keyof EventHandlers>(
+    event: K,
+    callback: EventHandlers[K]
+  ): void;
+  off(event: string, callback: (...args: unknown[]) => void): void;
+  off(event: string, callback: (...args: unknown[]) => void): void {
     const eventListeners = this.listeners.get(event);
     if (eventListeners) {
       eventListeners.delete(callback);
     }
   }
 
-  private emit(event: string, data?: any): void {
+  private emit(event: string, data?: unknown): void {
     const eventListeners = this.listeners.get(event);
     if (eventListeners) {
       eventListeners.forEach((callback) => {
@@ -272,7 +289,7 @@ export class ChatService {
   }
 
   disconnectAll(): void {
-    for (const [roomId, client] of this.clients) {
+    for (const [, client] of this.clients) {
       client.disconnect();
     }
     this.clients.clear();
@@ -288,7 +305,7 @@ export function useChatClient(roomId: string, userId?: string, token?: string) {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!userId ?? !token) {
+    if (!userId || !token) {
       return;
     }
 
@@ -296,12 +313,12 @@ export function useChatClient(roomId: string, userId?: string, token?: string) {
 
     const connectToChat = async () => {
       try {
-        const chatClient = await chatService.joinRoom(roomId, userId, token);
+        const chatClient = await chatService.joinRoom(roomId, userId!, token!);
         setClient(chatClient);
 
         chatClient.on("connected", () => setIsConnected(true));
         chatClient.on("disconnected", () => setIsConnected(false));
-        chatClient.on("error", (err: any) =>
+        chatClient.on("error", (err: { message?: string }) =>
           setError(err.message ?? "Chat error")
         );
       } catch (err) {

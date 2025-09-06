@@ -160,7 +160,7 @@ export function createSuccessResponse<T>(
  */
 export function createErrorResponse(
   error: string,
-  details?: any,
+  details?: unknown,
   status: number = 500
 ): NextResponse {
   return NextResponse.json(
@@ -181,7 +181,7 @@ export function isApiResponse(data: unknown): data is { success: boolean } {
 
 export function isSuccessResponse<T>(
   data: unknown
-): data is { success: true; data?: T; [key: string]: any } {
+): data is { success: true; data?: T; [key: string]: unknown } {
   return isApiResponse(data) && data.success === true;
 }
 

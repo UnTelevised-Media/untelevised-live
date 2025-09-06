@@ -153,12 +153,12 @@ export function useVideoMode(): UseVideoModeReturn {
       }
 
       const [data] = await Promise.all([response.json(), minLoadTime]);
-      if (isSuccessResponse(data) && data.mode) {
-        setCurrentMode(data.mode ?? null);
+      if (isSuccessResponse(data) && (data as { mode?: unknown }).mode) {
+        setCurrentMode(
+          (data as unknown as { mode: VideoModeConfig }).mode ?? null
+        );
       }
     } catch (err) {
-      const errorMessage =
-        err instanceof Error ? err.message : "Failed to load video mode";
       console.warn("Failed to load video mode, using fallback:", err);
 
       // Set fallback default mode for demo/development
@@ -210,8 +210,8 @@ export function useVideoMode(): UseVideoModeReturn {
         }
 
         const data: unknown = await response.json();
-        if (isSuccessResponse(data) && data.mode) {
-          setCurrentMode(data.mode);
+        if (isSuccessResponse(data) && (data as { mode?: unknown }).mode) {
+          setCurrentMode((data as unknown as { mode: VideoModeConfig }).mode);
         }
       } catch (err) {
         const errorMessage =
@@ -326,8 +326,11 @@ export function useVideoMode(): UseVideoModeReturn {
       }
 
       const data: unknown = await response.json();
-      if (isSuccessResponse(data) && data.layouts) {
-        return data.layouts ?? DEFAULT_LAYOUTS;
+      if (isSuccessResponse(data) && (data as { layouts?: unknown }).layouts) {
+        return (
+          (data as unknown as { layouts: LayoutTemplate[] }).layouts ??
+          DEFAULT_LAYOUTS
+        );
       }
       return DEFAULT_LAYOUTS;
     } catch (err) {

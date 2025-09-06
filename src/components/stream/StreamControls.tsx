@@ -7,9 +7,6 @@ import { StreamManager } from "@/lib/stream-utils";
 import { cn } from "@/lib/utils";
 import {
   Plus,
-  Play,
-  Pause,
-  Square,
   Volume2,
   VolumeX,
   Settings,
@@ -22,12 +19,12 @@ interface StreamControlsProps {
   className?: string;
 }
 
-export const StreamControls = ({ className }: StreamControlsProps) => {
+const StreamControls = ({ className }: StreamControlsProps) => {
   const { user } = useAuth();
-  const { state: streamState, getAllStreams, setActiveStream } = useStream();
+  const { state: streamState, getAllStreams } = useStream();
 
   // Basic permission check - allow all for authenticated users
-  const hasPermission = (permission: string) => {
+  const hasPermission = (_permission: string) => {
     if (!user) {
       return false;
     } // No permissions for unauthenticated users
@@ -51,7 +48,7 @@ export const StreamControls = ({ className }: StreamControlsProps) => {
     async (url: string, title?: string) => {
       try {
         const streamManager = StreamManager.getInstance();
-        const stream = await streamManager.createStream({
+        await streamManager.createStream({
           url,
           title,
           type: "hls", // Will be auto-detected
@@ -310,3 +307,5 @@ const AddStreamModal = ({
     </div>
   );
 };
+
+export default StreamControls;

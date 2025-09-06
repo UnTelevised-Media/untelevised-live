@@ -78,8 +78,14 @@ const AdminDashboard = () => {
       const pendingResponse = await fetch("/api/admin/streams?type=pending");
       if (pendingResponse.ok) {
         const pendingData: unknown = await pendingResponse.json();
-        if (isSuccessResponse(pendingData) && pendingData.submissions) {
-          setPendingSubmissions(pendingData.submissions ?? []);
+        if (
+          isSuccessResponse(pendingData) &&
+          (pendingData as { submissions?: unknown }).submissions
+        ) {
+          setPendingSubmissions(
+            (pendingData as unknown as { submissions: StreamSubmission[] })
+              .submissions ?? []
+          );
         }
       }
 
@@ -87,8 +93,14 @@ const AdminDashboard = () => {
       const approvedResponse = await fetch("/api/admin/streams?type=approved");
       if (approvedResponse.ok) {
         const approvedData: unknown = await approvedResponse.json();
-        if (isSuccessResponse(approvedData) && approvedData.streams) {
-          setApprovedStreams(approvedData.streams ?? []);
+        if (
+          isSuccessResponse(approvedData) &&
+          (approvedData as { streams?: unknown }).streams
+        ) {
+          setApprovedStreams(
+            (approvedData as unknown as { streams: AdminStream[] }).streams ??
+              []
+          );
         }
       }
 
@@ -96,8 +108,13 @@ const AdminDashboard = () => {
       const wallResponse = await fetch("/api/admin/streams?type=stream-wall");
       if (wallResponse.ok) {
         const wallData: unknown = await wallResponse.json();
-        if (isSuccessResponse(wallData) && wallData.streams) {
-          setStreamWallStreams(wallData.streams ?? []);
+        if (
+          isSuccessResponse(wallData) &&
+          (wallData as { streams?: unknown }).streams
+        ) {
+          setStreamWallStreams(
+            (wallData as unknown as { streams: AdminStream[] }).streams ?? []
+          );
         }
       }
     } catch (error) {

@@ -7,7 +7,6 @@ import { cn } from "@/lib/utils";
 import {
   Activity,
   Users,
-  Eye,
   AlertTriangle,
   CheckCircle,
   XCircle,
@@ -33,8 +32,8 @@ interface RecentActivity {
   user: string;
 }
 
-export const ModerationDashboard = () => {
-  const { state: userState, isModerator, isAdmin } = useUser();
+const ModerationDashboard = () => {
+  const { isModerator, isAdmin } = useUser();
   const [stats, setStats] = useState<ModerationStats | null>(null);
   const [recentActivity, setRecentActivity] = useState<RecentActivity[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -62,7 +61,7 @@ export const ModerationDashboard = () => {
       setError(null);
       const response = await apiClient.getModerationData();
 
-      if (response.success) {
+      if (response.success && response.data) {
         setStats(response.data.stats);
         setRecentActivity(response.data.recentActivity ?? []);
       } else {
@@ -269,3 +268,5 @@ const StatCard = ({ title, value, icon: Icon, color }: StatCardProps) => {
     </div>
   );
 };
+
+export default ModerationDashboard;

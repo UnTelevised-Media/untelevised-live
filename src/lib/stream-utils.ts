@@ -221,20 +221,20 @@ export class StreamAnalytics {
     type: string;
     streamId: string;
     timestamp: Date;
-    data: any;
+    data: unknown;
   }> = [];
 
   // Generic event recording method
-  recordEvent(type: string, data: any) {
+  recordEvent(type: string, data: unknown) {
     this.events.push({
       type,
-      streamId: data.streamId ?? "unknown",
+      streamId: (data as { streamId?: string }).streamId ?? "unknown",
       timestamp: new Date(),
       data,
     });
   }
 
-  trackStreamStart(streamId: string, metadata: any) {
+  trackStreamStart(streamId: string, metadata: unknown) {
     this.events.push({
       type: "stream_start",
       streamId,

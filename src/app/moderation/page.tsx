@@ -1,8 +1,8 @@
 import { Suspense } from "react";
-import { ModerationDashboard } from "@/components/moderation/ModerationDashboard";
-import { StreamMonitor } from "@/components/moderation/StreamMonitor";
-import { ChatModeration } from "@/components/moderation/ChatModeration";
-import { AnalyticsDashboard } from "@/components/moderation/AnalyticsDashboard";
+import ModerationDashboard from "@/components/moderation/ModerationDashboard";
+import StreamMonitor from "@/components/moderation/StreamMonitor";
+import ChatModeration from "@/components/moderation/ChatModeration";
+import AnalyticsDashboard from "@/components/moderation/AnalyticsDashboard";
 const ModerationPage = () => {
   return (
     <div className="container mx-auto px-4 py-6">

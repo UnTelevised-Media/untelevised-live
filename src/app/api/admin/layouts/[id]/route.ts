@@ -1,4 +1,4 @@
-import { NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { videoModeManager } from "@/lib/video-mode-manager";
 import {
   validateRequestBody,
@@ -6,6 +6,15 @@ import {
 } from "@/lib/validation/utils";
 import { UpdateLayoutTemplateSchema } from "@/lib/validation/schemas";
 import { z } from "zod";
+
+// Helper functions for consistent API responses
+function createSuccessResponse<T>(data: T, status = 200) {
+  return NextResponse.json({ success: true, data }, { status });
+}
+
+function createErrorResponse(error: string, details?: unknown, status = 400) {
+  return NextResponse.json({ success: false, error, details }, { status });
+}
 
 const PathParamsSchema = z.object({
   id: z.string().min(1),
@@ -79,10 +88,7 @@ export async function PATCH(
     const updatedLayouts = videoModeManager.getAvailableLayouts();
     const updatedLayout = updatedLayouts.find((l) => l.id === id);
 
-    return createSuccessResponse(
-      { layout: updatedLayout },
-      "Layout template updated successfully"
-    );
+    return createSuccessResponse({ layout: updatedLayout });
   } catch (error) {
     console.error("Error updating layout:", error);
     return createErrorResponse(
@@ -114,10 +120,7 @@ export async function DELETE(
 
     await videoModeManager.deleteLayout(id);
 
-    return createSuccessResponse(
-      { deletedLayout: layout },
-      "Layout template deleted successfully"
-    );
+    return createSuccessResponse({ deletedLayout: layout });
   } catch (error) {
     console.error("Error deleting layout:", error);
     return createErrorResponse(

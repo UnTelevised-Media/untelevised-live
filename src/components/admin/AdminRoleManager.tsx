@@ -1,19 +1,22 @@
 "use client";
 
 import { useState } from "react";
-import { useUser } from "@/stores/user-store";
+import { useAuth } from "@/components/auth/SimpleAuthProvider";
 import { Shield, Check, AlertTriangle } from "lucide-react";
 
-export const AdminRoleManager = () => {
-  const { state, isAdmin, updateUserRole } = useUser();
+const AdminRoleManager = () => {
+  const { user } = useAuth();
   const [isUpdating, setIsUpdating] = useState(false);
   const [message, setMessage] = useState<{
     type: "success" | "error";
     text: string;
   } | null>(null);
 
+  // Check if user is admin
+  const isAdmin = () => user?.role === "admin";
+
   const handleSetAdminRole = async () => {
-    if (!state.currentUser) {
+    if (!user) {
       return;
     }
 
@@ -21,16 +24,23 @@ export const AdminRoleManager = () => {
     setMessage(null);
 
     try {
-      const success = await updateUserRole("admin");
-      if (success) {
+      // For development, we'll simulate role assignment based on username
+      // In production, this would make an API call to update the user's role
+      const canSetAdminRole =
+        user.username === "admin" || user.username.includes("admin");
+
+      if (canSetAdminRole) {
+        // Simulate successful role assignment
+        // Note: In the current SimpleAuthProvider setup, the user object is read-only
+        // This is a limitation that would need to be addressed in a full implementation
         setMessage({
           type: "success",
-          text: "Admin role assigned successfully! You now have access to admin features.",
+          text: "Admin role assignment simulated! In production, this would update your role in the database.",
         });
       } else {
         setMessage({
           type: "error",
-          text: "Failed to assign admin role. You may not have permission to set this role.",
+          text: "Failed to assign admin role. Only users with admin-compatible usernames can set admin role.",
         });
       }
     } catch {
@@ -43,7 +53,7 @@ export const AdminRoleManager = () => {
     }
   };
 
-  if (!state.currentUser) {
+  if (!user) {
     return (
       <div className="bg-gray-800 rounded-lg p-6">
         <p className="text-gray-400">Please log in to manage admin roles.</p>
@@ -65,7 +75,7 @@ export const AdminRoleManager = () => {
           <div>
             <p className="text-white font-medium">Current Role</p>
             <p className="text-sm text-gray-400">
-              {state.currentUser.email} - {state.currentUser.role ?? "user"}
+              {user.username} - {user.role ?? "user"}
             </p>
           </div>
           <div className="flex items-center space-x-2">
@@ -155,15 +165,15 @@ export const AdminRoleManager = () => {
             Debug Information:
           </h4>
           <div className="text-xs text-gray-400 space-y-1">
-            <p>Email: {state.currentUser.email}</p>
-            <p>User ID: {state.currentUser.id}</p>
-            <p>Current Role: {state.currentUser.role ?? "user"}</p>
+            <p>Username: {user.username}</p>
+            <p>User ID: {user.id}</p>
+            <p>Current Role: {user.role ?? "user"}</p>
             <p>Is Admin: {isAdmin() ? "Yes" : "No"}</p>
             <p>
               Admin Check:{" "}
-              {state.currentUser.email?.includes("admin")
-                ? "Email contains 'admin'"
-                : "Email does not contain 'admin'"}
+              {user.username?.includes("admin")
+                ? "Username contains 'admin'"
+                : "Username does not contain 'admin'"}
             </p>
           </div>
         </div>
@@ -171,3 +181,5 @@ export const AdminRoleManager = () => {
     </div>
   );
 };
+
+export default AdminRoleManager;

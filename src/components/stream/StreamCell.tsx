@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback } from "react";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { GridCell, Stream } from "@/types";
@@ -18,7 +18,6 @@ import {
   Eye,
   EyeOff,
   Settings,
-  Maximize,
 } from "lucide-react";
 
 interface StreamCellProps {
@@ -30,7 +29,7 @@ interface StreamCellProps {
   onStreamAssign?: (streamId: string | null) => void;
 }
 
-export const StreamCell = ({
+const StreamCell = ({
   cell,
   stream,
   isActive = false,
@@ -46,7 +45,6 @@ export const StreamCell = ({
   const [isHidden, setIsHidden] = useState(false);
   const [showControls, setShowControls] = useState(false);
   const [showStreamSelector, setShowStreamSelector] = useState(false);
-  const playerRef = useRef<HTMLDivElement>(null);
 
   const {
     attributes,
@@ -334,7 +332,7 @@ export const StreamCell = ({
       )}
     </div>
   );
-}
+};
 
 // Simple stream selector component
 const StreamSelector = ({
@@ -382,4 +380,6 @@ const StreamSelector = ({
       </div>
     </div>
   );
-}
+};
+
+export default StreamCell;

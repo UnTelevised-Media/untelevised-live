@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { Stream, OverlayConfig, OverlayPosition, OverlayStyle } from "@/types";
+import { Stream, OverlayConfig, OverlayPosition } from "@/types";
 import { cn } from "@/lib/utils";
 import {
   Eye,
@@ -33,9 +33,9 @@ export const StreamOverlay = ({
   position = config.position,
   className,
   isVisible = true,
-  onVisibilityChange,
+  onVisibilityChange: _onVisibilityChange,
 }: StreamOverlayProps) => {
-  const [currentTime, setCurrentTime] = useState(new Date());
+  const [, setCurrentTime] = useState(new Date());
   const [streamStats, setStreamStats] = useState({
     uptime: 0,
     bitrate: stream.metadata?.quality?.bitrate ?? 0,
@@ -247,7 +247,7 @@ export const EnhancedStreamOverlay = ({
   showHealthIndicator = true,
   showAudioIndicator = true,
   isAudioMuted = false,
-  onVisibilityChange,
+  onVisibilityChange: _onVisibilityChange,
   onToggleDetails,
 }: EnhancedStreamOverlayProps) => {
   const [isExpanded, setIsExpanded] = useState(false);

@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { StreamType, OverlayPosition } from "@/types";
 
 // Base schemas
 export const StreamTypeSchema = z.enum([

@@ -10,7 +10,7 @@ interface ProvidersProps {
   children: ReactNode;
 }
 
-export const Providers = ({ children }: ProvidersProps) => {
+const Providers = ({ children }: ProvidersProps) => {
   return (
     <ThemeProvider
       attribute="class"
@@ -25,4 +25,6 @@ export const Providers = ({ children }: ProvidersProps) => {
       </SimpleAuthProvider>
     </ThemeProvider>
   );
-}
+};
+
+export default Providers;

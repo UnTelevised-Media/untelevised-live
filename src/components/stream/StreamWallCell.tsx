@@ -6,18 +6,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { Stream, LayoutCell, OverlayConfig } from "@/types";
 import { StreamPlayer } from "../video/StreamPlayer";
 import { cn } from "@/lib/utils";
-import {
-  Eye,
-  Users,
-  Clock,
-  Signal,
-  AlertTriangle,
-  Play,
-  Pause,
-  Volume2,
-  VolumeX,
-  Settings,
-} from "lucide-react";
+import { Eye, Play, Pause, Volume2, VolumeX, Settings } from "lucide-react";
 
 interface StreamWallCellProps {
   cell: LayoutCell;
@@ -33,7 +22,7 @@ interface StreamWallCellProps {
   onMuteToggle?: () => void;
 }
 
-export const StreamWallCell = ({
+const StreamWallCell = ({
   cell,
   stream,
   isActive = false,
@@ -41,8 +30,8 @@ export const StreamWallCell = ({
   showOverlay = true,
   overlayConfig,
   onClick,
-  onStreamAssign,
-  onStreamRemove,
+  onStreamAssign: _onStreamAssign,
+  onStreamRemove: _onStreamRemove,
   onVolumeChange,
   onMuteToggle,
 }: StreamWallCellProps) => {
@@ -98,7 +87,7 @@ export const StreamWallCell = ({
   );
 
   const renderOverlay = () => {
-    if (!showOverlay ?? !overlayConfig ?? !stream) {
+    if (!showOverlay || !overlayConfig || !stream) {
       return null;
     }
 
@@ -299,3 +288,5 @@ export const StreamWallCell = ({
     </div>
   );
 };
+
+export default StreamWallCell;

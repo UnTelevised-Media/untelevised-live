@@ -15,7 +15,7 @@ interface ChatComponentProps {
   className?: string;
 }
 
-export const ChatComponent = ({
+const ChatComponent = ({
   roomId = "general",
   className = "",
 }: ChatComponentProps) => {
@@ -37,7 +37,7 @@ export const ChatComponent = ({
   }, [messages]);
 
   const connectWebSocket = useCallback(async () => {
-    if (!isAuthenticated ?? !user ?? isConnecting) {
+    if (!isAuthenticated || !user || isConnecting) {
       return;
     }
 
@@ -53,7 +53,7 @@ export const ChatComponent = ({
       const socket = new WebSocket(`${wsUrl}/api/chat/ws`);
 
       socket.onopen = () => {
-        console.log("WebSocket connected");
+        console.warn("WebSocket connected");
         setIsConnected(true);
         setIsConnecting(false);
 
@@ -73,7 +73,7 @@ export const ChatComponent = ({
 
           switch (data.type) {
             case "auth_success":
-              console.log("Authentication successful");
+              console.warn("Authentication successful");
               break;
 
             case "room_state":
@@ -104,7 +104,7 @@ export const ChatComponent = ({
               break;
 
             case "connected":
-              console.log("WebSocket connection established");
+              console.warn("WebSocket connection established");
               break;
 
             case "pong":
@@ -112,7 +112,7 @@ export const ChatComponent = ({
               break;
 
             default:
-              console.log("Unknown message type:", data.type);
+              console.warn("Unknown message type:", data.type);
           }
         } catch (error) {
           console.error("Error parsing WebSocket message:", error);
@@ -120,7 +120,7 @@ export const ChatComponent = ({
       };
 
       socket.onclose = () => {
-        console.log("WebSocket disconnected");
+        console.warn("WebSocket disconnected");
         setIsConnected(false);
         setIsConnecting(false);
         setWs(null);
@@ -155,14 +155,14 @@ export const ChatComponent = ({
         ws.close();
       }
     };
-  }, [isAuthenticated, user, connectWebSocket]);
+  }, [isAuthenticated, user, connectWebSocket, ws, isConnecting]);
 
   const sendMessage = () => {
-    if (!ws ?? !isConnected ?? !inputMessage.trim()) {
+    if (!ws || !isConnected || !inputMessage.trim()) {
       return;
     }
 
-    ws.send(
+    ws!.send(
       JSON.stringify({
         type: "send_message",
         content: inputMessage.trim(),
@@ -256,7 +256,7 @@ export const ChatComponent = ({
                   </div>
                 </>
               )}
-              {(message.type === "join" ?? message.type === "leave") && (
+              {(message.type === "join" || message.type === "leave") && (
                 <div className="flex-1">
                   <p className="text-xs text-muted-foreground italic">
                     {message.content}
@@ -282,7 +282,7 @@ export const ChatComponent = ({
           />
           <Button
             onClick={sendMessage}
-            disabled={!isConnected ?? !inputMessage.trim()}
+            disabled={!isConnected || !inputMessage.trim()}
             size="sm"
           >
             <Send className="w-4 h-4" />
@@ -292,3 +292,5 @@ export const ChatComponent = ({
     </div>
   );
 };
+
+export default ChatComponent;

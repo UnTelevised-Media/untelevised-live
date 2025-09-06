@@ -207,10 +207,12 @@ class VideoModeManager implements IVideoModeManager {
       // Load admin actions
       const storedActions = localStorage.getItem(ADMIN_ACTIONS_STORAGE_KEY);
       if (storedActions) {
-        this.adminActions = JSON.parse(storedActions).map((action: any) => ({
-          ...action,
-          timestamp: new Date(action.timestamp),
-        }));
+        this.adminActions = JSON.parse(storedActions).map(
+          (action: { timestamp: string; [key: string]: unknown }) => ({
+            ...action,
+            timestamp: new Date(action.timestamp),
+          })
+        );
       }
     } catch (error) {
       console.error(
@@ -324,7 +326,7 @@ class VideoModeManager implements IVideoModeManager {
   private logAdminAction(
     type: AdminActionType,
     description: string,
-    metadata?: Record<string, any>
+    metadata?: Record<string, unknown>
   ): void {
     const action: AdminAction = {
       id: `action_${Date.now()}_${Math.random().toString(36).substring(2, 11)}`,

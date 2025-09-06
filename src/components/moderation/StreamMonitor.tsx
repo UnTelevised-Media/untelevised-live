@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { useUser } from "@/stores/user-store";
 import { apiClient } from "@/lib/api-client";
-import { Stream } from "@/types";
+import { Stream, StreamHealthStatus } from "@/types";
 import { cn } from "@/lib/utils";
 import {
   Play,
@@ -30,7 +30,7 @@ interface StreamWithHealth extends Stream {
   };
 }
 
-export const StreamMonitor = () => {
+const StreamMonitor = () => {
   const { isModerator, isAdmin } = useUser();
   const [streams, setStreams] = useState<StreamWithHealth[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -69,11 +69,21 @@ export const StreamMonitor = () => {
         // Merge stream data with health information
         const streamsWithHealth = streamsData.map((stream) => {
           const healthInfo = healthData.find(
-            (h: any) => h.streamId === stream.id
+            (h: { streamId: string; health: StreamHealthStatus }) =>
+              h.streamId === stream.id
           );
           return {
             ...stream,
-            health: healthInfo?.health,
+            health: healthInfo?.health
+              ? {
+                  isHealthy: healthInfo.health.status === "healthy",
+                  latency: healthInfo.health.latency,
+                  error:
+                    healthInfo.health.status === "error"
+                      ? "Stream error"
+                      : undefined,
+                }
+              : undefined,
           };
         });
 
@@ -381,3 +391,5 @@ export const StreamMonitor = () => {
     </div>
   );
 };
+
+export default StreamMonitor;

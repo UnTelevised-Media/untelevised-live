@@ -7,12 +7,10 @@ import {
   BarChart3,
   TrendingUp,
   TrendingDown,
-  Users,
   Eye,
   MessageCircle,
   Clock,
   Activity,
-  Calendar,
 } from "lucide-react";
 
 interface AnalyticsData {
@@ -42,7 +40,7 @@ interface AnalyticsData {
   };
 }
 
-export const AnalyticsDashboard = () => {
+const AnalyticsDashboard = () => {
   const { isModerator, isAdmin } = useUser();
   const [analytics, setAnalytics] = useState<AnalyticsData | null>(null);
   const [timeRange, setTimeRange] = useState<"1h" | "24h" | "7d" | "30d">(
@@ -109,11 +107,6 @@ export const AnalyticsDashboard = () => {
     return hours > 0 ? `${hours}h ${mins}m` : `${mins}m`;
   };
 
-  const formatPercentage = (value: number) => {
-    const sign = value >= 0 ? "+" : "";
-    return `${sign}${(value * 100).toFixed(1)}%`;
-  };
-
   const getTrendColor = (value: number) => {
     if (value > 0.05) {
       return "text-green-400";
@@ -122,16 +115,6 @@ export const AnalyticsDashboard = () => {
       return "text-red-400";
     }
     return "text-gray-400";
-  };
-
-  const getTrendIcon = (value: number) => {
-    if (value > 0.05) {
-      return TrendingUp;
-    }
-    if (value < -0.05) {
-      return TrendingDown;
-    }
-    return Activity;
   };
 
   if (!canViewAnalytics) {
@@ -352,3 +335,5 @@ const MetricCard = ({ title, value, trend, icon: Icon }: MetricCardProps) => {
     </div>
   );
 };
+
+export default AnalyticsDashboard;

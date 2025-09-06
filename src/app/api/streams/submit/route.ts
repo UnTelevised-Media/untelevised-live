@@ -46,7 +46,7 @@ export async function GET(_request: NextRequest) {
   try {
     // Using simple authentication for development
     // For now, return empty submissions (development only)
-    const submissions: any[] = [];
+    const submissions: unknown[] = [];
 
     return NextResponse.json({
       success: true,

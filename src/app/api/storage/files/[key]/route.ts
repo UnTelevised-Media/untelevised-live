@@ -1,4 +1,4 @@
-import { NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { getR2Storage } from "@/lib/r2-storage";
 import { validateRequestBody } from "@/lib/validation/utils";
 import { FileActionSchema } from "@/lib/validation/schemas";
@@ -134,7 +134,7 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
     await r2Storage.delete(key);
 
     // Log the deletion
-    console.log(`File deleted by anonymous user:`, key);
+    console.warn(`File deleted by anonymous user:`, key);
 
     return NextResponse.json({
       success: true,
@@ -171,7 +171,7 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
 
     const { action, destinationKey } = validation.data;
 
-    if (!action ?? !destinationKey) {
+    if (!action || !destinationKey) {
       return NextResponse.json(
         {
           success: false,
@@ -200,7 +200,7 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
       );
     }
 
-    let result: any = {};
+    let result: Record<string, unknown> = {};
 
     switch (action) {
       case "copy":
@@ -237,7 +237,7 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
     }
 
     // Log the operation
-    console.log(`File ${action} by anonymous user:`, {
+    console.warn(`File ${action} by anonymous user:`, {
       sourceKey,
       destinationKey,
     });

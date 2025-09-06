@@ -49,7 +49,7 @@ export async function GET(request: NextRequest) {
 }
 
 // POST /api/streams - Create a new stream
-export async function POST(_request: NextRequest) {
+export async function POST(request: NextRequest) {
   try {
     // Using simple authentication for development
 
@@ -81,7 +81,7 @@ export async function POST(_request: NextRequest) {
     const stream = await streamManager.createStream(streamConfig);
 
     // Log the action
-    console.log(`Stream created by anonymous user:`, stream.id);
+    console.warn(`Stream created by anonymous user:`, stream.id);
 
     return createSuccessResponse({ data: stream });
   } catch (error) {
@@ -93,7 +93,7 @@ export async function POST(_request: NextRequest) {
 }
 
 // DELETE /api/streams - Delete all streams (admin only)
-export async function DELETE(request: NextRequest) {
+export async function DELETE(_request: NextRequest) {
   try {
     // Using simple authentication for development
 
@@ -106,7 +106,7 @@ export async function DELETE(request: NextRequest) {
     });
 
     // Log the action
-    console.log(`All streams deleted by anonymous user`);
+    console.warn(`All streams deleted by anonymous user`);
 
     return createSuccessResponse({ data: { deletedCount: streams.length } });
   } catch (error) {

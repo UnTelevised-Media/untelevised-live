@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { Stream, StreamQuality } from "@/types";
-import { VideoPlayer } from "./VideoPlayer";
+import VideoPlayer from "./VideoPlayer";
 import { EmbedPlayer } from "./EmbedPlayer";
 import { StreamAnalytics, checkStreamHealth } from "@/lib/stream-utils";
 import { cn } from "@/lib/utils";
@@ -54,7 +54,7 @@ export const StreamPlayer = ({
         if (!health.isHealthy && health.error) {
           analytics.trackError(stream.id, health.error);
         }
-      } catch (error) {
+      } catch {
         setIsHealthy(false);
         setHealthError("Health check failed");
       }
@@ -74,7 +74,7 @@ export const StreamPlayer = ({
         clearInterval(interval);
       }
     };
-  }, [stream.id, stream.status, stream.url, showHealthIndicator, analytics]);
+  }, [stream, showHealthIndicator, analytics]);
 
   const handlePlay = useCallback(() => {
     analytics.trackStreamStart(stream.id, {

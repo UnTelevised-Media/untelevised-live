@@ -1,4 +1,4 @@
-import { NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { GridLayout } from "@/types";
 import {
   validateRequestBody,
@@ -129,9 +129,9 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
 
     // Validate the updated layout
     if (
-      updatedLayout.rows < 1 ??
-      updatedLayout.rows > 10 ??
-      updatedLayout.cols < 1 ??
+      updatedLayout.rows < 1 ||
+      updatedLayout.rows > 10 ||
+      updatedLayout.cols < 1 ||
       updatedLayout.cols > 10
     ) {
       return NextResponse.json(
@@ -147,7 +147,7 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
     layouts.set(layoutId, updatedLayout);
 
     // Log the action
-    console.log(`Layout ${layoutId} updated by anonymous user`);
+    console.warn(`Layout ${layoutId} updated by anonymous user`);
 
     return NextResponse.json({
       success: true,
@@ -202,7 +202,7 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
     layouts.delete(layoutId);
 
     // Log the action
-    console.log(`Layout ${layoutId} deleted by anonymous user`);
+    console.warn(`Layout ${layoutId} deleted by anonymous user`);
 
     return NextResponse.json({
       success: true,
@@ -264,10 +264,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
         return {
           ...cell,
           streamId: assignment?.streamId ?? cell.streamId,
-          isActive:
-            assignment?.isActive !== undefined
-              ? assignment.isActive
-              : cell.isActive,
+          isActive: assignment?.isActive ?? cell.isActive,
         };
       });
 
@@ -279,7 +276,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
       layouts.set(layoutId, updatedLayout);
 
       // Log the action
-      console.log(
+      console.warn(
         `Layout ${layoutId} stream assignments updated by anonymous user`
       );
 

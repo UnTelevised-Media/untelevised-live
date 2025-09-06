@@ -7,7 +7,7 @@ import { useChat } from "@/stores/chat-store";
 import { cn } from "@/lib/utils";
 import { Menu, X, MessageCircle, Bell, Search } from "lucide-react";
 
-export const Header = () => {
+const Header = () => {
   const { user, logout } = useAuth();
   const { state: chatState } = useChat();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -141,4 +141,6 @@ export const Header = () => {
       </div>
     </header>
   );
-}
+};
+
+export default Header;

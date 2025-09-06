@@ -247,7 +247,7 @@ export class ChatManager {
   /**
    * Broadcast message to all users in room
    */
-  private broadcastToRoom(roomId: string, data: any): void {
+  private broadcastToRoom(roomId: string, data: Record<string, unknown>): void {
     const room = this.rooms.get(roomId);
     if (!room) {
       return;
@@ -276,13 +276,13 @@ export class ChatManager {
     }
 
     const user = room.users.get(connectionId);
-    if (!user ?? user.ws.readyState !== WebSocket.OPEN) {
+    if (!user || user.ws.readyState !== WebSocket.OPEN) {
       return;
     }
 
     // Only send messages that were sent after the user joined
     const messagesAfterJoin = room.messages.filter(
-      (msg) => msg.timestamp >= user.joinedAt
+      (msg) => msg.timestamp >= user!.joinedAt
     );
 
     const roomState = {
@@ -306,7 +306,7 @@ export class ChatManager {
     };
 
     try {
-      user.ws.send(JSON.stringify(roomState));
+      user!.ws.send(JSON.stringify(roomState));
     } catch (error) {
       console.error("Error sending room state:", error);
     }

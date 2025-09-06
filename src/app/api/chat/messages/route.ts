@@ -1,4 +1,4 @@
-import { NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { validateRequestBody } from "@/lib/validation/utils";
 import { ChatMessageSchema } from "@/lib/validation/schemas";
 
@@ -9,7 +9,14 @@ export async function GET(request: NextRequest) {
 
   try {
     // Get the Durable Object namespace for chat
-    const durableObjectNamespace = (globalThis as any).CHAT_ROOM;
+    const durableObjectNamespace = (
+      globalThis as unknown as {
+        CHAT_ROOM?: {
+          idFromName: (name: string) => unknown;
+          get: (id: unknown) => unknown;
+        };
+      }
+    ).CHAT_ROOM;
     if (!durableObjectNamespace) {
       return NextResponse.json(
         {
@@ -22,8 +29,8 @@ export async function GET(request: NextRequest) {
     }
 
     // Get the Durable Object ID for this room
-    const id = durableObjectNamespace.idFromName(roomId);
-    const chatRoom = durableObjectNamespace.get(id);
+    const id = durableObjectNamespace!.idFromName(roomId);
+    const chatRoom = durableObjectNamespace!.get(id);
 
     // Forward the request to the Durable Object
     const apiUrl = new URL("/api/messages", "https://chat.untelevised.live");
@@ -31,7 +38,9 @@ export async function GET(request: NextRequest) {
     apiUrl.searchParams.set("limit", url.searchParams.get("limit") ?? "50");
     apiUrl.searchParams.set("offset", url.searchParams.get("offset") ?? "0");
 
-    const response = await chatRoom.fetch(apiUrl.toString());
+    const response = await (
+      chatRoom as { fetch: (url: string) => Promise<Response> }
+    ).fetch(apiUrl.toString());
     const data = await response.json();
 
     return NextResponse.json(data);
@@ -60,7 +69,14 @@ export async function POST(request: NextRequest) {
     const { roomId = "general", content } = validation.data;
 
     // Get the Durable Object namespace for chat
-    const durableObjectNamespace = (globalThis as any).CHAT_ROOM;
+    const durableObjectNamespace = (
+      globalThis as unknown as {
+        CHAT_ROOM?: {
+          idFromName: (name: string) => unknown;
+          get: (id: unknown) => unknown;
+        };
+      }
+    ).CHAT_ROOM;
     if (!durableObjectNamespace) {
       return NextResponse.json(
         {
@@ -72,12 +88,16 @@ export async function POST(request: NextRequest) {
     }
 
     // Get the Durable Object ID for this room
-    const id = durableObjectNamespace.idFromName(roomId);
-    const chatRoom = durableObjectNamespace.get(id);
+    const id = durableObjectNamespace!.idFromName(roomId);
+    const chatRoom = durableObjectNamespace!.get(id);
 
     // Forward the request to the Durable Object
     const apiUrl = new URL("/api/messages", "https://chat.untelevised.live");
-    const response = await chatRoom.fetch(apiUrl.toString(), {
+    const response = await (
+      chatRoom as {
+        fetch: (url: string, options?: RequestInit) => Promise<Response>;
+      }
+    ).fetch(apiUrl.toString(), {
       method: "POST",
       headers: {
         "Content-Type": "application/json",

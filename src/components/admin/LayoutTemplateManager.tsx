@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useCallback, useRef } from "react";
-import { LayoutTemplate, LayoutCell, OverlayPosition } from "@/types";
+import { LayoutTemplate, LayoutCell } from "@/types";
 import { cn } from "@/lib/utils";
 import {
   Layout,
@@ -9,15 +9,7 @@ import {
   Trash2,
   Edit,
   Copy,
-  Save,
-  X,
-  Check,
-  Grid3X3,
   Monitor,
-  Maximize,
-  Move,
-  RotateCcw,
-  Eye,
   Download,
   Upload,
 } from "lucide-react";
@@ -38,7 +30,7 @@ interface LayoutTemplateManagerProps {
   className?: string;
 }
 
-export const LayoutTemplateManager = ({
+const LayoutTemplateManager = ({
   layouts,
   selectedLayoutId,
   onLayoutSelect,
@@ -53,7 +45,6 @@ export const LayoutTemplateManager = ({
   const [previewLayout, setPreviewLayout] = useState<LayoutTemplate | null>(
     null
   );
-  const [draggedCell, setDraggedCell] = useState<LayoutCell | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleCreateNew = useCallback(() => {
@@ -114,6 +105,7 @@ export const LayoutTemplateManager = ({
 
     try {
       if (isCreating) {
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
         const { id, ...layoutData } = previewLayout;
         const newLayout = await onLayoutCreate?.(layoutData);
         if (newLayout) {
@@ -466,4 +458,6 @@ const LayoutPreview = ({ layout, className }: LayoutPreviewProps) => {
 };
 
 // Import the detailed LayoutEditor component
-import { LayoutEditor } from "./LayoutEditor";
+import LayoutEditor from "./LayoutEditor";
+
+export default LayoutTemplateManager;

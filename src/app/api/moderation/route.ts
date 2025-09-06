@@ -1,4 +1,4 @@
-import { NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { StreamManager } from "@/lib/stream-utils";
 import { validateRequestBody } from "@/lib/validation/utils";
 import { ModerationActionSchema } from "@/lib/validation/schemas";
@@ -88,7 +88,7 @@ export async function POST(request: NextRequest) {
 
     const { action, target, reason, duration } = validation.data;
 
-    if (!action ?? !target) {
+    if (!action || !target) {
       return NextResponse.json(
         {
           success: false,
@@ -100,7 +100,7 @@ export async function POST(request: NextRequest) {
     }
 
     const streamManager = StreamManager.getInstance();
-    let result: any = {};
+    let result: Record<string, unknown> = {};
 
     switch (action) {
       case "disable_stream":
@@ -176,7 +176,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Log the moderation action
-    console.log(`Moderation action by anonymous user:`, {
+    console.warn(`Moderation action by anonymous user:`, {
       action,
       target,
       reason,

@@ -88,7 +88,7 @@ export async function PUT(request: NextRequest, { params }: RouteParams) {
     }
 
     // Log the action
-    console.log(`Stream ${streamId} updated by anonymous user`);
+    console.warn(`Stream ${streamId} updated by anonymous user`);
 
     return createSuccessResponse({ data: updatedStream });
   } catch (error) {
@@ -123,7 +123,7 @@ export async function DELETE(request: NextRequest, { params }: RouteParams) {
     streamManager.removeStream(streamId);
 
     // Log the action
-    console.log(`Stream ${streamId} deleted by anonymous user`);
+    console.warn(`Stream ${streamId} deleted by anonymous user`);
 
     return createSuccessResponse({ data: { deletedStreamId: streamId } });
   } catch (error) {
@@ -180,7 +180,7 @@ export async function PATCH(request: NextRequest, { params }: RouteParams) {
     }
 
     // Log the action
-    console.log(
+    console.warn(
       `Stream ${streamId} patched by anonymous user:`,
       Object.keys(updates)
     );

@@ -55,6 +55,39 @@ export interface VideoModeConfig {
   updatedBy?: string;
 }
 
+// ViewData System - Inspired by Anchor's elegant approach
+export type ViewData =
+  | {
+      kind: "primary";
+      title?: string;
+      url: string;
+      fill: boolean;
+      autoplay?: boolean;
+      controls?: boolean;
+      muted?: boolean;
+    }
+  | {
+      kind: "stream-wall";
+      title?: string;
+      streams: Stream[];
+      layoutTemplate: LayoutTemplate;
+      showOverlays?: boolean;
+      overlayConfig?: OverlayConfig;
+      fill: boolean;
+    }
+  | {
+      kind: "offline";
+      title?: string;
+      message?: string;
+      fill: boolean;
+    }
+  | {
+      kind: "embed";
+      title?: string;
+      url: string;
+      fill: boolean;
+    };
+
 export interface PrimaryVideoConfig {
   streamUrl: string;
   title?: string;
@@ -161,6 +194,13 @@ export interface ChatMessage {
   timestamp: Date;
   type: MessageType;
   metadata?: MessageMetadata;
+  // Enhanced features
+  mentions?: string[]; // User IDs mentioned in the message
+  reactions?: MessageReaction[];
+  replyTo?: string; // Message ID this is replying to
+  edited?: boolean;
+  editedAt?: Date;
+  user?: User; // Full user object for display
 }
 
 export type MessageType = "message" | "system" | "announcement" | "moderation";
@@ -170,6 +210,12 @@ export interface MessageMetadata {
   isModerator?: boolean;
   isStreamer?: boolean;
   emotes?: Emote[];
+}
+
+export interface MessageReaction {
+  emoji: string;
+  users: string[]; // User IDs who reacted
+  count: number;
 }
 
 export interface Emote {
@@ -191,22 +237,40 @@ export interface User {
   preferences: UserPreferences;
   createdAt: Date;
   lastActiveAt: Date;
+  status?: "online" | "offline" | "away";
+  isGuest?: boolean;
 }
 
-export type UserRole = "viewer" | "moderator" | "streamer" | "admin";
+export type UserRole =
+  | "viewer"
+  | "trusted"
+  | "curator"
+  | "moderator"
+  | "streamer"
+  | "admin"
+  | "owner";
 
 export type Permission =
   | "chat.send"
   | "chat.moderate"
   | "stream.manage"
   | "stream.create"
+  | "stream.suggest"
+  | "stream.vote"
   | "user.ban"
+  | "user.kick"
   | "user.timeout"
+  | "user.role.assign"
   | "admin.access"
   | "video.mode.switch"
   | "video.layout.manage"
   | "video.streams.assign"
-  | "video.composite.control";
+  | "video.composite.control"
+  | "layout.suggest"
+  | "announcement.manage"
+  | "announcement.suggest"
+  | "settings.manage"
+  | "reaction.add";
 
 export interface UserPreferences {
   theme: "light" | "dark" | "auto";
@@ -217,16 +281,55 @@ export interface UserPreferences {
   preferredQuality: "auto" | "high" | "medium" | "low";
 }
 
+// UnTelevised Actions - Similar to Anchor's AnchorActions
+export interface UnTelevisedActions {
+  register: (username: string, password: string) => Promise<void>;
+  login: (username: string, password: string) => Promise<void>;
+  logout: () => Promise<void>;
+  sendMessage: (body: string) => Promise<void>;
+  updateView: (view: ViewData) => Promise<void>;
+  updateAnnouncement: (message: string) => Promise<void>;
+  // Guest mode actions
+  createGuestSession: (displayName: string) => Promise<GuestUser>;
+  upgradeGuestToUser: (
+    username: string,
+    password: string,
+    email?: string
+  ) => Promise<User>;
+}
+
+// Guest User type
+export interface GuestUser {
+  id: string;
+  displayName: string;
+  isGuest: true;
+  token: string;
+  createdAt: Date;
+  expiresAt: Date;
+}
+
+// Enhanced User Info
+export interface UnTelevisedUserInfo {
+  userId: string;
+  username?: string;
+  displayName: string;
+  isGuest: boolean;
+  role: UserRole;
+  permissions: Permission[];
+  avatar?: string;
+}
+
 // WebSocket types
 export interface WebSocketMessage {
   type: WebSocketMessageType;
-  payload: any;
+  payload: unknown;
   timestamp: Date;
   userId?: string;
 }
 
 export type WebSocketMessageType =
   | "chat.message"
+  | "chat.send"
   | "chat.join"
   | "chat.leave"
   | "chat.typing"
@@ -237,10 +340,14 @@ export type WebSocketMessageType =
   | "user.update"
   | "system.announcement"
   | "error"
-  | "settings.update";
+  | "settings.update"
+  | "request.initial_state"
+  | "announcement.update"
+  | "announcement.clear"
+  | "view.update";
 
 // API types
-export interface ApiResponse<T = any> {
+export interface ApiResponse<T = unknown> {
   success: boolean;
   data?: T;
   error?: string;
@@ -293,7 +400,7 @@ export interface StreamSettings {
 // Analytics types
 export interface AnalyticsEvent {
   type: string;
-  properties: Record<string, any>;
+  properties: Record<string, unknown>;
   userId?: string;
   sessionId: string;
   timestamp: Date;
@@ -367,7 +474,7 @@ export interface AdminAction {
   description: string;
   userId: string;
   timestamp: Date;
-  metadata?: Record<string, any>;
+  metadata?: Record<string, unknown>;
 }
 
 export type AdminActionType =

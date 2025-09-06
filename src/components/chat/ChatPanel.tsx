@@ -7,7 +7,7 @@ import { useChat } from "@/stores/chat-store";
 import { cn } from "@/lib/utils";
 import { Send, Users, Settings, Smile, Eye } from "lucide-react";
 
-export const ChatPanel = () => {
+const ChatPanel = () => {
   const { user, isAuthenticated } = useAuth();
   const { state: chatState, sendMessage, resetUnreadCount } = useChat();
   const [message, setMessage] = useState("");
@@ -66,12 +66,12 @@ export const ChatPanel = () => {
   // Reset unread count when component mounts
   useEffect(() => {
     resetUnreadCount();
-  }, []); // Only run on mount, not when resetUnreadCount changes
+  }, [resetUnreadCount]);
 
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!message.trim() ?? !user ?? !isAuthenticated) {
+    if (!message.trim() || !user || !isAuthenticated) {
       return;
     }
 
@@ -180,7 +180,7 @@ export const ChatPanel = () => {
         ) : (
           chatState.messages.map((msg) => (
             <div key={msg.id} className="group">
-              {(msg.type === "system" ?? msg.type === "announcement") ? (
+              {msg.type === "system" || msg.type === "announcement" ? (
                 <div
                   className={cn(
                     "text-center text-sm py-2 px-3 rounded-lg",
@@ -275,7 +275,7 @@ export const ChatPanel = () => {
 
             <button
               type="submit"
-              disabled={!message.trim() ?? !chatState.isConnected}
+              disabled={!message.trim() || !chatState.isConnected}
               className="px-4 py-2 bg-primary-600 hover:bg-primary-700 disabled:bg-gray-600 disabled:cursor-not-allowed text-white rounded-lg transition-colors flex items-center space-x-1"
             >
               <Send className="w-4 h-4" />
@@ -298,3 +298,5 @@ export const ChatPanel = () => {
     </div>
   );
 };
+
+export default ChatPanel;

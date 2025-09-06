@@ -1,4 +1,4 @@
-import { ChatRoom } from "../durable-objects/ChatRoom";
+import ChatRoom from "../durable-objects/ChatRoom";
 
 // Export the Durable Object class
 export { ChatRoom };
@@ -14,7 +14,7 @@ export interface Env {
 }
 
 // Main Worker fetch handler
-export default {
+const worker = {
   async fetch(
     request: Request,
     env: Env,
@@ -36,6 +36,8 @@ export default {
     return handleNextJSRequest(request, env, ctx);
   },
 };
+
+export default worker;
 
 async function handleChatRequest(
   request: Request,
@@ -116,10 +118,7 @@ export function upgradeWebSocket(request: Request): Response | null {
   }
 
   const webSocketPair = new WebSocketPair();
-  const [client, _server] = Object.values(webSocketPair) as [
-    WebSocket,
-    WebSocket,
-  ];
+  const [client] = Object.values(webSocketPair) as [WebSocket, WebSocket];
 
   return new Response(null, {
     status: 101,

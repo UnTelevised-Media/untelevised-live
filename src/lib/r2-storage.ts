@@ -202,7 +202,7 @@ export class R2Storage {
 
       await this.client.send(command);
       return true;
-    } catch (error) {
+    } catch {
       return false;
     }
   }
@@ -251,7 +251,7 @@ export class R2Storage {
         contentType: response.ContentType,
         metadata: response.Metadata,
       };
-    } catch (error) {
+    } catch {
       return null;
     }
   }

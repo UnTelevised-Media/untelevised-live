@@ -1,5 +1,40 @@
-import { Stream, GridLayout, ApiResponse, PaginatedResponse } from "@/types";
+import {
+  Stream,
+  GridLayout,
+  ApiResponse,
+  PaginatedResponse,
+  StreamHealthStatus,
+  ChatMessage,
+  User,
+  ChatRoomSettings,
+  LayoutCell,
+} from "@/types";
 import { isApiResponse, isErrorResponse } from "@/lib/validation/utils";
+
+// Additional types for API client
+interface ModerationData {
+  stats: {
+    totalStreams: number;
+    liveStreams: number;
+    offlineStreams: number;
+    errorStreams: number;
+    totalViewers: number;
+    streamsByType: Record<string, number>;
+  };
+  recentActivity: Array<{
+    id: string;
+    type: string;
+    message: string;
+    timestamp: Date;
+    user: string;
+  }>;
+  streams: Array<
+    Stream & {
+      moderationFlags: string[];
+      lastModerated: Date | null;
+    }
+  >;
+}
 
 export class ApiClient {
   private baseUrl: string;
@@ -161,7 +196,24 @@ export class ApiClient {
   }
 
   // Stream health methods
-  async checkStreamHealth(streamId?: string): Promise<ApiResponse<any>> {
+  async checkStreamHealth(streamId?: string): Promise<
+    ApiResponse<{
+      streamId?: string;
+      health?: StreamHealthStatus;
+      stream?: Stream;
+      streams?: Array<{
+        streamId: string;
+        health: StreamHealthStatus;
+        stream?: Stream;
+      }>;
+      summary?: {
+        totalStreams: number;
+        healthyStreams: number;
+        unhealthyStreams: number;
+        averageLatency: number;
+      };
+    }>
+  > {
     const query = streamId
       ? `?streamId=${streamId}&details=true`
       : "?details=true";
@@ -171,7 +223,13 @@ export class ApiClient {
   async forceHealthCheck(
     streamId?: string,
     updateStatus = true
-  ): Promise<ApiResponse<any>> {
+  ): Promise<
+    ApiResponse<{
+      streamId: string;
+      health: StreamHealthStatus;
+      statusUpdated: boolean;
+    }>
+  > {
     return this.request("/streams/health", {
       method: "POST",
       body: JSON.stringify({ streamId, updateStatus }),
@@ -192,7 +250,7 @@ export class ApiClient {
     name: string;
     rows: number;
     cols: number;
-    cells?: any[];
+    cells?: LayoutCell[];
   }): Promise<ApiResponse<GridLayout>> {
     return this.request("/layouts", {
       method: "POST",
@@ -220,7 +278,7 @@ export class ApiClient {
 
   async applyLayout(
     layoutId: string,
-    streamAssignments: Record<string, any>
+    streamAssignments: Record<string, string>
   ): Promise<ApiResponse<GridLayout>> {
     return this.request(`/layouts/${layoutId}`, {
       method: "PATCH",
@@ -229,7 +287,7 @@ export class ApiClient {
   }
 
   // Moderation methods
-  async getModerationData(): Promise<ApiResponse<any>> {
+  async getModerationData(): Promise<ApiResponse<ModerationData>> {
     return this.request("/moderation");
   }
 
@@ -238,7 +296,7 @@ export class ApiClient {
     target: string;
     reason?: string;
     duration?: number;
-  }): Promise<ApiResponse<any>> {
+  }): Promise<ApiResponse<{ success: boolean; message: string }>> {
     return this.request("/moderation", {
       method: "POST",
       body: JSON.stringify(action),
@@ -250,25 +308,27 @@ export class ApiClient {
     roomId = "main",
     limit = 50,
     offset = 0
-  ): Promise<ApiResponse<any>> {
+  ): Promise<ApiResponse<ChatMessage[]>> {
     const query = `?roomId=${roomId}&limit=${limit}&offset=${offset}`;
     return this.request(`/chat/messages${query}`);
   }
 
-  async getChatUsers(roomId = "main"): Promise<ApiResponse<any>> {
+  async getChatUsers(roomId = "main"): Promise<ApiResponse<User[]>> {
     const query = `?roomId=${roomId}`;
     return this.request(`/chat/users${query}`);
   }
 
-  async getChatSettings(roomId = "main"): Promise<ApiResponse<any>> {
+  async getChatSettings(
+    roomId = "main"
+  ): Promise<ApiResponse<ChatRoomSettings>> {
     const query = `?roomId=${roomId}`;
     return this.request(`/chat/settings${query}`);
   }
 
   async updateChatSettings(
     roomId = "main",
-    settings: any
-  ): Promise<ApiResponse<any>> {
+    settings: Partial<ChatRoomSettings>
+  ): Promise<ApiResponse<ChatRoomSettings>> {
     const query = `?roomId=${roomId}`;
     return this.request(`/chat/settings${query}`, {
       method: "PUT",

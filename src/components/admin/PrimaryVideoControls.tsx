@@ -22,7 +22,7 @@ interface PrimaryVideoControlsProps {
   className?: string;
 }
 
-export const PrimaryVideoControls = ({
+const PrimaryVideoControls = ({
   config,
   isEditing,
   onChange,
@@ -96,7 +96,7 @@ export const PrimaryVideoControls = ({
     const isValid = await validateStreamUrl();
     if (isValid) {
       // In a real implementation, this would test the stream connectivity
-      console.log("Testing stream:", streamUrlInput);
+      console.warn("Testing stream:", streamUrlInput);
     }
   }, [validateStreamUrl, streamUrlInput]);
 
@@ -310,3 +310,5 @@ export const PrimaryVideoControls = ({
     </div>
   );
 };
+
+export default PrimaryVideoControls;

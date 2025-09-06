@@ -1,9 +1,9 @@
-'use client'
+"use client";
 
-import Link from 'next/link'
-import { Github, Twitter, BotIcon, Heart } from 'lucide-react'
+import Link from "next/link";
+import { Github, Twitter, BotIcon, Heart } from "lucide-react";
 
-export const Footer = () => {
+const Footer = () => {
   return (
     <footer className="bg-dark-900 border-t border-dark-700 mt-auto">
       <div className="container mx-auto px-4 py-8">
@@ -181,4 +181,6 @@ export const Footer = () => {
       </div>
     </footer>
   );
-}
+};
+
+export default Footer;

@@ -2,7 +2,7 @@
 
 import { useState, useCallback } from "react";
 import { useDropzone } from "react-dropzone";
-import { apiClient } from "@/lib/api-client";
+
 import { isSuccessResponse, isErrorResponse } from "@/lib/validation/utils";
 import { cn } from "@/lib/utils";
 import {
@@ -14,7 +14,6 @@ import {
   X,
   CheckCircle,
   AlertCircle,
-  Loader2,
 } from "lucide-react";
 
 interface UploadedFile {
@@ -36,7 +35,7 @@ interface FileUploadProps {
   className?: string;
 }
 
-export const FileUpload = ({
+const FileUpload = ({
   onUploadComplete,
   onUploadError,
   acceptedTypes = ["image/*", "video/*", "audio/*"],
@@ -330,3 +329,5 @@ export const FileUpload = ({
     </div>
   );
 };
+
+export default FileUpload;

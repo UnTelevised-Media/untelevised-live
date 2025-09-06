@@ -35,7 +35,7 @@ export async function validateAuth(request: NextRequest): Promise<AuthResult> {
       success: true,
       user,
     };
-  } catch (error) {
+  } catch {
     return {
       success: false,
       error: "Authentication failed",
@@ -156,11 +156,11 @@ export function isAdmin(user: User): boolean {
 }
 
 export function isModerator(user: User): boolean {
-  return user.role === "moderator" ?? user.role === "admin";
+  return user.role === "moderator" || user.role === "admin";
 }
 
 export function isStreamer(user: User): boolean {
-  return user.role === "streamer" ?? user.role === "admin";
+  return user.role === "streamer" || user.role === "admin";
 }
 
 // Rate limiting utilities
@@ -172,7 +172,6 @@ export function checkRateLimit(
   windowMs: number = 60000
 ): { allowed: boolean; remaining: number; resetTime: number } {
   const now = Date.now();
-  const windowStart = now - windowMs;
 
   // Clean up old entries
   for (const [key, value] of rateLimitMap.entries()) {
@@ -183,7 +182,7 @@ export function checkRateLimit(
 
   const current = rateLimitMap.get(identifier);
 
-  if (!current ?? current.resetTime < now) {
+  if (!current || current.resetTime < now) {
     // New window
     rateLimitMap.set(identifier, {
       count: 1,

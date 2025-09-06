@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { PrimaryVideoConfig, Stream, StreamQuality } from "@/types";
-import { VideoPlayer } from "./VideoPlayer";
+import VideoPlayer from "./VideoPlayer";
 import { EmbedPlayer } from "./EmbedPlayer";
 import { OfflineFallback, useOfflineFallback } from "./OfflineFallback";
 import { StreamAnalytics, checkStreamHealth } from "@/lib/stream-utils";
@@ -31,7 +31,7 @@ interface PrimaryVideoPlayerProps {
   showHealthIndicator?: boolean;
 }
 
-export const PrimaryVideoPlayer = ({
+const PrimaryVideoPlayer = ({
   config,
   className,
   onConfigChange,
@@ -60,17 +60,20 @@ export const PrimaryVideoPlayer = ({
   const { isOffline, retry } = useOfflineFallback(config.streamUrl);
 
   // Create a stream object from the config for compatibility with existing components
-  const stream: Stream = {
-    id: "primary-video",
-    title: config.title ?? "Live Stream",
-    url: config.streamUrl,
-    type: detectStreamType(config.streamUrl),
-    status: isHealthy ? "live" : "error",
-    metadata: {
-      streamerName: "UnTelevised Live",
-      quality: currentQuality ?? undefined,
-    },
-  };
+  const stream: Stream = useMemo(
+    () => ({
+      id: "primary-video",
+      title: config.title ?? "Live Stream",
+      url: config.streamUrl,
+      type: detectStreamType(config.streamUrl),
+      status: isHealthy ? "live" : "error",
+      metadata: {
+        streamerName: "UnTelevised Live",
+        quality: currentQuality ?? undefined,
+      },
+    }),
+    [config.title, config.streamUrl, isHealthy, currentQuality]
+  );
 
   // Detect stream type from URL
   function detectStreamType(url: string): Stream["type"] {
@@ -123,7 +126,7 @@ export const PrimaryVideoPlayer = ({
           setError(health.error);
           onError?.(health.error);
         }
-      } catch (err) {
+      } catch {
         setIsHealthy(false);
         setError("Failed to check stream health");
       }
@@ -133,7 +136,7 @@ export const PrimaryVideoPlayer = ({
     const interval = setInterval(checkHealth, 30000); // Check every 30 seconds
 
     return () => clearInterval(interval);
-  }, [config.streamUrl, onError]);
+  }, [config.streamUrl, onError, stream]);
 
   // Event handlers
   const handlePlay = useCallback(() => {
@@ -303,7 +306,7 @@ export const PrimaryVideoPlayer = ({
   };
 
   // Show offline fallback when no stream URL is provided or stream is offline
-  if (isOffline ?? !config.streamUrl ?? config.streamUrl.trim() === "") {
+  if (isOffline || !config.streamUrl || config.streamUrl.trim() === "") {
     return (
       <div className={cn("relative w-full h-full", className)}>
         <OfflineFallback
@@ -449,3 +452,5 @@ export const PrimaryVideoPlayer = ({
     </div>
   );
 };
+
+export default PrimaryVideoPlayer;

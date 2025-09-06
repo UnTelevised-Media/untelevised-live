@@ -4,7 +4,15 @@ import {
   ChatRoomState,
   ChatRoomSettings,
   WebSocketMessage,
+  ViewData,
+  UnTelevisedUserInfo,
 } from "@/types";
+import { AnnouncementManager } from "@/lib/announcements";
+import { validateViewData } from "@/lib/view-data";
+import {
+  adminCommandProcessor,
+  isAdminCommand,
+} from "@/lib/admin/command-interface";
 
 // Import Env interface from worker
 interface Env {
@@ -16,7 +24,7 @@ interface Env {
   AI: Ai;
 }
 
-export class ChatRoom {
+class ChatRoom {
   private ctx: DurableObjectState;
   private env: Env;
   private state: ChatRoomState;
@@ -30,10 +38,13 @@ export class ChatRoom {
     allowEmotes: true,
     allowLinks: true,
   };
+  private announcementManager: AnnouncementManager;
+  private currentView: ViewData | null = null;
 
   constructor(ctx: DurableObjectState, env: Env) {
     this.ctx = ctx;
     this.env = env;
+    this.announcementManager = new AnnouncementManager(env);
 
     this.state = {
       id: ctx.id.toString(),
@@ -50,6 +61,12 @@ export class ChatRoom {
         this.state = stored;
         this.messageHistory = stored.messages;
         this.settings = stored.settings;
+      }
+
+      // Load current view state
+      const storedView = await this.ctx.storage.get<ViewData>("currentView");
+      if (storedView) {
+        this.currentView = storedView;
       }
     });
   }
@@ -71,6 +88,10 @@ export class ChatRoom {
 
     if (url.pathname === "/api/settings") {
       return this.handleSettingsAPI(request);
+    }
+
+    if (url.pathname === "/broadcast") {
+      return this.handleBroadcast(request);
     }
 
     return new Response("Not found", { status: 404 });
@@ -167,17 +188,42 @@ export class ChatRoom {
 
     switch (message.type) {
       case "chat.message":
-        await this.handleChatMessage(user, message.payload);
+      case "chat.send":
+        await this.handleChatMessage(
+          user,
+          message.payload as { content: string }
+        );
         break;
 
       case "chat.typing":
         this.broadcast(
           {
             type: "chat.typing",
-            payload: { userId: user.id, isTyping: message.payload.isTyping },
+            payload: {
+              userId: user.id,
+              isTyping: (message.payload as { isTyping: boolean }).isTyping,
+            },
             timestamp: new Date(),
           },
           websocket
+        );
+        break;
+
+      case "request.initial_state":
+        await this.sendInitialState(websocket);
+        break;
+
+      case "announcement.update":
+        await this.handleAnnouncementUpdate(
+          user,
+          message.payload as { message: string; type?: string }
+        );
+        break;
+
+      case "view.update":
+        await this.handleViewUpdate(
+          user,
+          message.payload as { viewData: unknown }
         );
         break;
 
@@ -186,10 +232,16 @@ export class ChatRoom {
     }
   }
 
-  private async handleChatMessage(user: User, payload: any) {
+  private async handleChatMessage(user: User, payload: { content: string }) {
     const { content } = payload;
 
     if (!content || typeof content !== "string") {
+      return;
+    }
+
+    // Check if this is an admin command
+    if (isAdminCommand(content)) {
+      await this.handleAdminCommand(user, content);
       return;
     }
 
@@ -390,4 +442,259 @@ export class ChatRoom {
 
     return new Response("Method not allowed", { status: 405 });
   }
+
+  // Enhanced methods for new features
+  private async sendInitialState(websocket: WebSocket) {
+    const session = this.sessions.get(websocket);
+    if (!session) {
+      return;
+    }
+
+    // Send current announcement
+    const currentAnnouncement =
+      await this.announcementManager.getCurrentAnnouncement();
+    if (currentAnnouncement) {
+      this.sendToClient(websocket, {
+        type: "announcement.update",
+        payload: {
+          announcement: currentAnnouncement,
+          message: currentAnnouncement.message,
+        },
+        timestamp: new Date(),
+      });
+    }
+
+    // Send current view
+    if (this.currentView) {
+      this.sendToClient(websocket, {
+        type: "view.update",
+        payload: { view: this.currentView },
+        timestamp: new Date(),
+      });
+    }
+
+    // Send user info
+    this.sendToClient(websocket, {
+      type: "user.update",
+      payload: {
+        type: "info",
+        user: {
+          userId: session.user.id,
+          displayName: session.user.displayName,
+          isGuest: session.user.role === "viewer", // Simplified guest detection
+          role: session.user.role,
+          permissions: session.user.permissions,
+        } as UnTelevisedUserInfo,
+      },
+      timestamp: new Date(),
+    });
+  }
+
+  private async handleAnnouncementUpdate(
+    user: User,
+    payload: { message: string; type?: string }
+  ) {
+    // Check if user has permission to update announcements
+    if (!user.permissions.includes("admin.access")) {
+      return;
+    }
+
+    try {
+      const { message } = payload;
+      if (!message || typeof message !== "string") {
+        return;
+      }
+
+      await this.announcementManager.setAnnouncement(message, user.id, {
+        priority: "normal",
+      });
+    } catch (error) {
+      console.error("Failed to update announcement:", error);
+    }
+  }
+
+  private async handleViewUpdate(user: User, payload: { viewData: unknown }) {
+    // Check if user has permission to update view
+    if (!user.permissions.includes("video.mode.switch")) {
+      return;
+    }
+
+    try {
+      const { viewData: view } = payload;
+      if (!view) {
+        return;
+      }
+
+      const validation = validateViewData(view as ViewData);
+      if (!validation.valid) {
+        console.error("Invalid view data:", validation.errors);
+        return;
+      }
+
+      this.currentView = view as ViewData;
+      await this.ctx.storage.put("currentView", view);
+
+      // Broadcast view update to all clients
+      this.broadcast({
+        type: "view.update",
+        payload: { view },
+        timestamp: new Date(),
+      });
+    } catch (error) {
+      console.error("Failed to update view:", error);
+    }
+  }
+
+  // Handle broadcast requests from AnnouncementManager
+  async handleBroadcast(request: Request): Promise<Response> {
+    if (request.method !== "POST") {
+      return new Response("Method not allowed", { status: 405 });
+    }
+
+    try {
+      const message: WebSocketMessage = await request.json();
+      this.broadcast(message);
+      return new Response("OK");
+    } catch (error) {
+      console.error("Failed to handle broadcast:", error);
+      return new Response("Internal Server Error", { status: 500 });
+    }
+  }
+
+  // Handle admin commands
+  private async handleAdminCommand(user: User, command: string) {
+    try {
+      // Convert User to UnTelevisedUserInfo
+      const userInfo: UnTelevisedUserInfo = {
+        userId: user.id,
+        username: user.username,
+        displayName: user.displayName ?? user.username,
+        isGuest: user.role === "viewer", // Simplified guest detection
+        role: user.role,
+        permissions: user.permissions,
+      };
+
+      // Process the command
+      const result = await adminCommandProcessor.processCommand(command, {
+        user: userInfo,
+        roomId: this.state.id,
+        timestamp: new Date(),
+      });
+
+      // Send result back to the user who executed the command
+      const commandSession = Array.from(this.sessions.entries()).find(
+        ([_, session]) => session.userId === user.id
+      );
+
+      if (commandSession) {
+        this.sendToClient(commandSession[0], {
+          type: "system.announcement",
+          payload: {
+            message: result.message,
+            success: result.success,
+            data: result.data,
+          },
+          timestamp: new Date(),
+        });
+      }
+
+      // Handle command results that affect the room state
+      if (result.success && result.data) {
+        if (
+          result.data.announcement &&
+          typeof result.data.announcement === "string"
+        ) {
+          // Update announcement
+          await this.announcementManager.setAnnouncement(
+            result.data.announcement,
+            user.id,
+            { priority: "normal" }
+          );
+        }
+
+        if (result.data.view) {
+          // Update view
+          const validation = validateViewData(result.data.view as ViewData);
+          if (validation.valid) {
+            this.currentView = result.data.view as ViewData;
+            await this.ctx.storage.put("currentView", result.data.view);
+
+            // Broadcast view update if specified
+            if (result.broadcast) {
+              this.broadcast({
+                type: "view.update",
+                payload: { view: result.data.view },
+                timestamp: new Date(),
+              });
+            }
+          }
+        }
+
+        // Handle user moderation actions
+        if (
+          result.data.action &&
+          (result.data.action === "kick" || result.data.action === "ban") &&
+          result.data.username &&
+          typeof result.data.username === "string"
+        ) {
+          // Find and disconnect the target user
+          const targetUsername = result.data.username;
+          const targetSession = Array.from(this.sessions.entries()).find(
+            ([_, session]) => session.user.username === targetUsername
+          );
+
+          if (targetSession) {
+            const [targetWs] = targetSession;
+
+            // Send notification to target user
+            this.sendToClient(targetWs, {
+              type: "system.announcement",
+              payload: {
+                message: `You have been ${result.data.action}ed. Reason: ${result.data.reason}`,
+                success: false,
+              },
+              timestamp: new Date(),
+            });
+
+            // Disconnect the user
+            setTimeout(() => {
+              targetWs.close();
+            }, 1000);
+          }
+
+          // Broadcast moderation action if specified
+          if (result.broadcast) {
+            this.broadcast({
+              type: "system.announcement",
+              payload: {
+                message: `${result.data.username} has been ${result.data.action}ed by ${user.username}`,
+                success: true,
+              },
+              timestamp: new Date(),
+            });
+          }
+        }
+      }
+    } catch (error) {
+      console.error("Failed to handle admin command:", error);
+
+      // Send error back to the user
+      const commandSession = Array.from(this.sessions.entries()).find(
+        ([_, session]) => session.userId === user.id
+      );
+
+      if (commandSession) {
+        this.sendToClient(commandSession[0], {
+          type: "system.announcement",
+          payload: {
+            message: "Command execution failed",
+            success: false,
+          },
+          timestamp: new Date(),
+        });
+      }
+    }
+  }
 }
+
+export default ChatRoom;

@@ -59,7 +59,7 @@ export async function GET(request: NextRequest) {
       healthChecks
         .filter((check) => check.health.latency)
         .reduce((sum, check) => sum + (check.health.latency ?? 0), 0) /
-        healthChecks.filter((check) => check.health.latency).length ?? 0;
+        healthChecks.filter((check) => check.health.latency).length || 0;
 
     return createSuccessResponse({
       summary: {
@@ -112,7 +112,7 @@ export async function POST(request: NextRequest) {
       }
 
       // Log the action
-      console.log(
+      console.warn(
         `Health check forced by anonymous user for stream ${streamId}`
       );
 
@@ -146,7 +146,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Log the action
-    console.log(`Health check forced by anonymous user for all streams`);
+    console.warn(`Health check forced by anonymous user for all streams`);
 
     return createSuccessResponse({
       totalStreams: streams.length,

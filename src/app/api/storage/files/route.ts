@@ -1,4 +1,4 @@
-import { NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { getR2Storage } from "@/lib/r2-storage";
 import { validateRequestBody } from "@/lib/validation/utils";
 import { BulkFileActionSchema } from "@/lib/validation/schemas";
@@ -62,7 +62,7 @@ export async function DELETE(request: NextRequest) {
 
     const { keys } = validation.data;
 
-    if (!keys ?? !Array.isArray(keys) ?? keys.length === 0) {
+    if (!keys || !Array.isArray(keys) || keys.length === 0) {
       return NextResponse.json(
         {
           success: false,
@@ -106,7 +106,7 @@ export async function DELETE(request: NextRequest) {
       }));
 
     // Log the deletion
-    console.log(`Files deleted by anonymous user:`, {
+    console.warn(`Files deleted by anonymous user:`, {
       successful: successful.length,
       failed: failed.length,
       keys: successful,

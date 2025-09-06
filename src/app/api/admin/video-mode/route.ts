@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { videoModeManager } from "@/lib/video-mode-manager";
 import { VideoDisplayMode, VideoModeConfig } from "@/types";
 import { validateRequestBody } from "@/lib/validation/utils";

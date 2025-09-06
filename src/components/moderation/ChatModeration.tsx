@@ -1,7 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { useUser } from "@/stores/user-store";
+import { useState, useEffect, useCallback } from "react";
 import { useChat } from "@/stores/chat-store";
 import { useChatModeration } from "@/hooks/useCloudflareChat";
 import { cn } from "@/lib/utils";
@@ -13,23 +12,67 @@ import {
   Ban,
   Clock,
   Settings,
-  AlertTriangle,
-  CheckCircle,
   Eye,
-  EyeOff,
 } from "lucide-react";
 
-export const ChatModeration = () => {
-  const { isModerator, isAdmin } = useUser();
+interface ChatSettings {
+  slowMode?: number;
+  linksAllowed?: boolean;
+  emojisAllowed?: boolean;
+  [key: string]: unknown;
+}
+
+interface ChatUser {
+  id: string;
+  username: string;
+  role?: string;
+  [key: string]: unknown;
+}
+
+const ChatModeration = () => {
   const { state: chatState } = useChat();
   const { canModerate, getChatSettings, updateChatSettings, getChatUsers } =
     useChatModeration();
 
-  const [chatSettings, setChatSettings] = useState<any>(null);
-  const [chatUsers, setChatUsers] = useState<any[]>([]);
+  const [chatSettings, setChatSettings] = useState<ChatSettings | null>(null);
+  const [chatUsers, setChatUsers] = useState<ChatUser[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showSettings, setShowSettings] = useState(false);
+
+  const fetchChatData = useCallback(async () => {
+    try {
+      setError(null);
+
+      const [settingsResponse, usersResponse] = await Promise.all([
+        getChatSettings(),
+        getChatUsers(),
+      ]);
+
+      if (
+        isSuccessResponse(settingsResponse) &&
+        (settingsResponse as { settings?: unknown }).settings
+      ) {
+        setChatSettings(
+          (settingsResponse as unknown as { settings: ChatSettings }).settings
+        );
+      }
+      if (
+        isSuccessResponse(usersResponse) &&
+        (usersResponse as { users?: unknown }).users
+      ) {
+        setChatUsers(
+          (usersResponse as unknown as { users: ChatUser[] }).users ?? []
+        );
+      }
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Failed to fetch chat data"
+      );
+    } finally {
+      setIsLoading(false);
+    }
+  }, [getChatSettings, getChatUsers]);
 
   useEffect(() => {
     if (!canModerate) {
@@ -42,33 +85,9 @@ export const ChatModeration = () => {
     // Refresh data every 30 seconds
     const interval = setInterval(fetchChatData, 30000);
     return () => clearInterval(interval);
-  }, [canModerate]);
+  }, [canModerate, fetchChatData]);
 
-  const fetchChatData = async () => {
-    try {
-      setError(null);
-
-      const [settingsResponse, usersResponse] = await Promise.all([
-        getChatSettings(),
-        getChatUsers(),
-      ]);
-
-      if (isSuccessResponse(settingsResponse) && settingsResponse.settings) {
-        setChatSettings(settingsResponse.settings);
-      }
-      if (isSuccessResponse(usersResponse) && usersResponse.users) {
-        setChatUsers(usersResponse.users ?? []);
-      }
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Failed to fetch chat data"
-      );
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleSettingsUpdate = async (newSettings: any) => {
+  const handleSettingsUpdate = async (newSettings: Record<string, unknown>) => {
     try {
       await updateChatSettings(newSettings);
       setChatSettings({ ...chatSettings, ...newSettings });
@@ -375,3 +394,5 @@ export const ChatModeration = () => {
     </div>
   );
 };
+
+export default ChatModeration;

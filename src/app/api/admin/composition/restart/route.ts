@@ -30,4 +30,4 @@ const POST = async () => {
   }
 };
 
-export { POST };
+export default POST;

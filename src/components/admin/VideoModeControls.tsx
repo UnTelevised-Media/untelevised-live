@@ -7,13 +7,11 @@ import {
   PrimaryVideoConfig,
   StreamWallConfig,
   LayoutTemplate,
-  Stream,
-  OverlayConfig,
 } from "@/types";
 import { useVideoMode } from "@/hooks/useVideoMode";
 import { useStream } from "@/stores/stream-store";
-import { PrimaryVideoControls } from "./PrimaryVideoControls";
-import { StreamWallControls } from "./StreamWallControls";
+import PrimaryVideoControls from "./PrimaryVideoControls";
+import StreamWallControls from "./StreamWallControls";
 import { cn } from "@/lib/utils";
 import {
   Monitor,
@@ -32,7 +30,7 @@ interface VideoModeControlsProps {
   onConfigUpdate?: (config: VideoModeConfig) => void;
 }
 
-export const VideoModeControls = ({
+const VideoModeControls = ({
   className,
   onModeChange,
   onConfigUpdate,
@@ -135,14 +133,15 @@ export const VideoModeControls = ({
   const handlePrimaryVideoChange = useCallback(
     (updates: Partial<PrimaryVideoConfig>) => {
       const current = localConfigRef.current;
-      if (!current ?? current.mode !== "primary") {
+      if (!current || current.mode !== "primary") {
         return;
       }
 
       setLocalConfig({
-        ...current,
+        ...current!,
+        mode: "primary",
         primaryVideo: {
-          ...current.primaryVideo!,
+          ...current!.primaryVideo!,
           ...updates,
         },
       });
@@ -153,14 +152,15 @@ export const VideoModeControls = ({
   const handleStreamWallChange = useCallback(
     (updates: Partial<StreamWallConfig>) => {
       const current = localConfigRef.current;
-      if (!current ?? current.mode !== "stream-wall") {
+      if (!current || current.mode !== "stream-wall") {
         return;
       }
 
       setLocalConfig({
-        ...current,
+        ...current!,
+        mode: "stream-wall",
         streamWall: {
-          ...current.streamWall!,
+          ...current!.streamWall!,
           ...updates,
         },
       });
@@ -361,3 +361,5 @@ export const VideoModeControls = ({
     </div>
   );
 };
+
+export default VideoModeControls;

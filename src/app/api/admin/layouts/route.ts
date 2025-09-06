@@ -1,8 +1,17 @@
-import { NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { videoModeManager } from "@/lib/video-mode-manager";
 import { LayoutTemplate } from "@/types";
 import { validateRequestBody } from "@/lib/validation/utils";
 import { CreateLayoutTemplateSchema } from "@/lib/validation/schemas";
+
+// Helper functions for consistent API responses
+function createSuccessResponse<T>(data: T, status = 200) {
+  return NextResponse.json({ success: true, data }, { status });
+}
+
+function createErrorResponse(error: string, details?: unknown, status = 400) {
+  return NextResponse.json({ success: false, error, details }, { status });
+}
 
 // GET /api/admin/layouts - Get all available layout templates
 export async function GET() {
@@ -41,10 +50,7 @@ export async function POST(request: NextRequest) {
 
     const newLayout = await videoModeManager.createLayout(templateData);
 
-    return createSuccessResponse(
-      { layout: newLayout },
-      "Layout template created successfully"
-    );
+    return createSuccessResponse({ layout: newLayout });
   } catch (error) {
     console.error("Error creating layout:", error);
     return createErrorResponse(

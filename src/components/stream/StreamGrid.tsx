@@ -19,9 +19,9 @@ import {
   StreamWallConfig,
 } from "@/types";
 import { useStream } from "@/stores/stream-store";
-import { StreamCell } from "./StreamCell";
-import { StreamWallCell } from "./StreamWallCell";
-import { GridControls } from "./GridControls";
+import StreamCell from "./StreamCell";
+import StreamWallCell from "./StreamWallCell";
+import GridControls from "./GridControls";
 import { calculateGridDimensions, cn } from "@/lib/utils";
 
 interface StreamGridProps {
@@ -43,7 +43,7 @@ interface StreamGridProps {
   onStreamRemove?: (cellId: string) => void;
 }
 
-export const StreamGrid = ({
+const StreamGrid = ({
   className,
   layout: initialLayout,
   maxStreams = 4,
@@ -52,7 +52,7 @@ export const StreamGrid = ({
   onLayoutChange,
   onStreamSelect,
   mode = "grid",
-  streamWallConfig,
+  streamWallConfig: _streamWallConfig,
   showOverlays = false,
   overlayConfig,
   compositeSettings,
@@ -99,7 +99,7 @@ export const StreamGrid = ({
   const [draggedStream, setDraggedStream] = useState<Stream | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const [containerSize, setContainerSize] = useState({ width: 0, height: 0 });
-  const [compositeUrl, setCompositeUrl] = useState<string | null>(null);
+  const [, setCompositeUrl] = useState<string | null>(null);
 
   // Update container size on resize
   useEffect(() => {
@@ -404,3 +404,5 @@ function createGridLayout(
     cells,
   };
 }
+
+export default StreamGrid;

@@ -37,6 +37,7 @@ export default [
       "**/eslint.config.mjs",
       "src/components/ui/**",
       "src/hooks/use-toast.ts",
+      "src/components/ui/**",
       "src/models/types/react-syntax-highlighter.d.ts",
     ],
   }, // Main configuration
@@ -149,12 +150,7 @@ export default [
       "@typescript-eslint/no-floating-promises": "off",
       "@typescript-eslint/await-thenable": "off",
 
-      "no-console": [
-        "warn",
-        {
-          allow: ["warn", "error"],
-        },
-      ],
+      "no-console": "off",
 
       "no-unused-expressions": "error",
       eqeqeq: ["error", "always"],

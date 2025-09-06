@@ -1,11 +1,10 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useUser } from "@/stores/user-store";
 import { cn } from "@/lib/utils";
 import { isSuccessResponse, isErrorResponse } from "@/lib/validation/utils";
 import {
-  Folder,
   File,
   Image,
   Video,
@@ -13,11 +12,8 @@ import {
   Download,
   Trash2,
   Copy,
-  Move,
   ExternalLink,
-  MoreVertical,
   Search,
-  Filter,
   Grid,
   List,
   RefreshCw,
@@ -41,7 +37,7 @@ interface FileBrowserProps {
   className?: string;
 }
 
-export const FileBrowser = ({
+const FileBrowser = ({
   folder = "",
   onFileSelect,
   selectable = false,
@@ -51,23 +47,14 @@ export const FileBrowser = ({
   const [files, setFiles] = useState<StorageFile[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [selectedFiles, setSelectedFiles] = useState<Set<string>>(new Set());
   const [viewMode, setViewMode] = useState<"grid" | "list">("list");
   const [searchQuery, setSearchQuery] = useState("");
   const [typeFilter, setTypeFilter] = useState<string>("all");
-  const [selectedFile, setSelectedFile] = useState<string | null>(null);
 
   const canRead = hasPermission("storage.read");
   const canDelete = hasPermission("storage.delete");
-  const canManage = hasPermission("storage.manage");
 
-  useEffect(() => {
-    if (canRead) {
-      fetchFiles();
-    }
-  }, [folder, canRead]);
-
-  const fetchFiles = async () => {
+  const fetchFiles = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
@@ -100,14 +87,20 @@ export const FileBrowser = ({
         result.data !== null &&
         "files" in result.data
       ) {
-        setFiles((result.data as { files: any[] }).files ?? []);
+        setFiles((result.data as { files: StorageFile[] }).files ?? []);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to fetch files");
     } finally {
       setLoading(false);
     }
-  };
+  }, [folder]);
+
+  useEffect(() => {
+    if (canRead) {
+      fetchFiles();
+    }
+  }, [folder, canRead, fetchFiles]);
 
   const handleFileSelect = (file: StorageFile) => {
     if (selectable) {
@@ -209,7 +202,7 @@ export const FileBrowser = ({
     const matchesSearch = file.filename
       .toLowerCase()
       .includes(searchQuery.toLowerCase());
-    const matchesType = typeFilter === "all" ?? file.type === typeFilter;
+    const matchesType = typeFilter === "all" || file.type === typeFilter;
     return matchesSearch && matchesType;
   });
 
@@ -434,3 +427,5 @@ export const FileBrowser = ({
     </div>
   );
 };
+
+export default FileBrowser;

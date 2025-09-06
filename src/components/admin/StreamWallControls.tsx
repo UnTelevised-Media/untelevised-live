@@ -6,6 +6,8 @@ import {
   LayoutTemplate,
   Stream,
   OverlayConfig,
+  OverlayPosition,
+  AudioMixingMode,
 } from "@/types";
 import { cn } from "@/lib/utils";
 import {
@@ -35,7 +37,7 @@ interface StreamWallControlsProps {
   className?: string;
 }
 
-export const StreamWallControls = ({
+const StreamWallControls = ({
   config,
   availableLayouts,
   availableStreams,
@@ -400,7 +402,7 @@ export const StreamWallControls = ({
                         key={position.value}
                         onClick={() =>
                           handleOverlayConfigChange({
-                            position: position.value as any,
+                            position: position.value as OverlayPosition,
                           })
                         }
                         disabled={!isEditing}
@@ -556,7 +558,7 @@ export const StreamWallControls = ({
                     key={option.value}
                     onClick={() =>
                       handleCompositeSettingsChange({
-                        audioMixing: option.value as any,
+                        audioMixing: option.value as AudioMixingMode,
                       })
                     }
                     disabled={!isEditing}
@@ -606,3 +608,5 @@ export const StreamWallControls = ({
     </div>
   );
 };
+
+export default StreamWallControls;

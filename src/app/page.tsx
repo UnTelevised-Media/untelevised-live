@@ -2,8 +2,8 @@
 
 import { Suspense, useState, useEffect } from "react";
 import { VideoDisplayManager } from "@/components/video/VideoDisplayManager";
-import { ChatPanel } from "@/components/chat/ChatPanel";
-import { StreamControls } from "@/components/stream/StreamControls";
+import ChatPanel from "@/components/chat/ChatPanel";
+import StreamControls from "@/components/stream/StreamControls";
 
 import { OfflineFallback } from "@/components/video/OfflineFallback";
 import { useVideoMode } from "@/hooks/useVideoMode";
@@ -151,7 +151,7 @@ const HomePage = () => {
   );
 };
 
-const PrimaryVideoSkeleton = ({ mode: _mode }: { mode: any }) => {
+const PrimaryVideoSkeleton = ({ mode: _mode }: { mode: unknown }) => {
   return (
     <div className="absolute inset-0 w-full h-full bg-gray-800 rounded-lg overflow-hidden">
       {/* Video placeholder with aspect ratio */}
@@ -187,8 +187,10 @@ const PrimaryVideoSkeleton = ({ mode: _mode }: { mode: any }) => {
   );
 };
 
-const StreamGridSkeleton = ({ mode }: { mode: any }) => {
-  const gridSize = mode?.streamWall?.layoutTemplate?.cells?.length ?? 4;
+const StreamGridSkeleton = ({ mode }: { mode: unknown }) => {
+  const gridSize =
+    (mode as { streamWall?: { layoutTemplate?: { cells?: unknown[] } } })
+      ?.streamWall?.layoutTemplate?.cells?.length ?? 4;
   return (
     <div className="absolute inset-0 w-full h-full p-4">
       <div className="stream-grid-2x2 w-full h-full">

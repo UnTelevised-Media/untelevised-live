@@ -1,14 +1,15 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useCallback } from "react";
 import {
   VideoDisplayMode,
-  VideoModeConfig,
   PrimaryVideoConfig,
   StreamWallConfig,
+  GridLayout,
+  LayoutTemplate,
 } from "@/types";
-import { PrimaryVideoPlayer } from "./PrimaryVideoPlayer";
-import { StreamGrid } from "../stream/StreamGrid";
+import PrimaryVideoPlayer from "./PrimaryVideoPlayer";
+import StreamGrid from "../stream/StreamGrid";
 import { useVideoMode } from "@/hooks/useVideoMode";
 import { cn } from "@/lib/utils";
 import { AlertTriangle, Settings, Monitor, Grid3X3 } from "lucide-react";
@@ -237,7 +238,7 @@ export const VideoDisplayManager = ({
             allowResize={false}
             allowDragDrop={false}
             className="w-full h-full"
-            onLayoutChange={(layout) => {
+            onLayoutChange={(layout: GridLayout | LayoutTemplate) => {
               handleStreamWallConfigChange({
                 layoutTemplate: layout,
               });

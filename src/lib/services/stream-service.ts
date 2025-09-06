@@ -1,4 +1,4 @@
-import { Stream, StreamType, StreamStatus } from "@/types";
+import { Stream, StreamType } from "@/types";
 
 // Extended types for service layer
 export interface StreamSubmission {
@@ -144,7 +144,7 @@ export class StreamService {
 
   static async rejectSubmission(
     submissionId: string,
-    reason?: string
+    _reason?: string
   ): Promise<{ success: boolean }> {
     await new Promise((resolve) => setTimeout(resolve, 300));
 

@@ -1,9 +1,9 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { VideoModeControls } from "@/components/admin/VideoModeControls";
+import VideoModeControls from "@/components/admin/VideoModeControls";
 import { VideoDisplayManager } from "@/components/video/VideoDisplayManager";
-import { AdminRoleManager } from "@/components/admin/AdminRoleManager";
+import AdminRoleManager from "@/components/admin/AdminRoleManager";
 import { useAuth } from "@/components/auth/SimpleAuthProvider";
 import { useVideoMode } from "@/hooks/useVideoMode";
 import { VideoDisplayMode, VideoModeConfig } from "@/types";
