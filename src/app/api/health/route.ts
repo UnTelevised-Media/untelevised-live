@@ -4,7 +4,7 @@ import { createAnalytics } from "@/lib/analytics/cloudflare-analytics";
 
 // Type for Analytics Engine Dataset
 interface AnalyticsEngineDataset {
-  writeDataPoint: (...args: any[]) => Promise<void>;
+  writeDataPoint: (...args: unknown[]) => Promise<void>;
 }
 
 /**
@@ -38,7 +38,7 @@ const mockEnv = {
   } as unknown as KVNamespace,
   ANALYTICS: {
     writeDataPoint: async () => {},
-  } as any as AnalyticsEngineDataset,
+  } as unknown as AnalyticsEngineDataset,
   CHAT_ROOM: undefined as DurableObjectNamespace | undefined,
 };
 
