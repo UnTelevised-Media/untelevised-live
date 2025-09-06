@@ -31,7 +31,9 @@ interface OfflineFallbackProps {
 
 export const OfflineFallback = ({
   className,
-  backgroundVideoPath = "/Static-Loop.mp4",
+  backgroundVideoPath = process.env.NEXT_PUBLIC_R2_PUBLIC_URL
+    ? `${process.env.NEXT_PUBLIC_R2_PUBLIC_URL}/Static-Loop.mp4`
+    : "/Static-Loop.mp4", // Fallback to local file if R2 URL not configured
   overlayImagePath = "/youtube.png",
   showControls = true,
   autoplay = true,

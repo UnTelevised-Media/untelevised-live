@@ -1,0 +1,269 @@
+/**
+ * Cloudflare Pages Function for Chat Messages API
+ * Handles GET /api/chat/messages, POST /api/chat/messages
+ */
+
+interface Env {
+  CACHE: KVNamespace;
+  ANALYTICS: AnalyticsEngineDataset;
+  CHAT_ROOM: DurableObjectNamespace;
+}
+
+interface ChatMessage {
+  id: string;
+  userId: string;
+  username: string;
+  content: string;
+  timestamp: string;
+  type: "message" | "system" | "emote";
+  metadata?: {
+    emotes?: string[];
+    mentions?: string[];
+    isModerated?: boolean;
+  };
+}
+
+interface SendMessageRequest {
+  content: string;
+  type?: "message" | "emote";
+  roomId?: string;
+}
+
+// Helper function to create JSON responses
+function createResponse(data: any, status = 200) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      "Content-Type": "application/json",
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type, Authorization",
+    },
+  });
+}
+
+function createSuccessResponse(data: any) {
+  return createResponse({
+    success: true,
+    ...data,
+    timestamp: new Date(),
+  });
+}
+
+function createErrorResponse(error: string, details?: any, status = 500) {
+  return createResponse(
+    {
+      success: false,
+      error,
+      details,
+      timestamp: new Date(),
+    },
+    status
+  );
+}
+
+// Generate a unique message ID
+function generateMessageId(): string {
+  return `msg_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+}
+
+// Validate message content
+function isValidMessage(content: string): boolean {
+  if (!content || content.trim().length === 0) {
+    return false;
+  }
+
+  if (content.length > 500) {
+    return false;
+  }
+
+  // Basic content filtering (can be expanded)
+  const bannedWords = ["spam", "scam"]; // Minimal list for demo
+  const lowerContent = content.toLowerCase();
+
+  return !bannedWords.some((word) => lowerContent.includes(word));
+}
+
+// Get user info from session token
+async function getUserFromToken(
+  kv: KVNamespace,
+  authHeader?: string
+): Promise<{ id: string; username: string; role: string } | null> {
+  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    return null;
+  }
+
+  const token = authHeader.substring(7);
+
+  try {
+    // Try to get user ID from session token
+    const userId = await kv.get(`session:${token}`);
+    if (!userId) return null;
+
+    // Get user data
+    const userData = await kv.get(`guest:${userId}`);
+    if (!userData) return null;
+
+    const user = JSON.parse(userData);
+    return {
+      id: user.id,
+      username: user.displayName,
+      role: user.role,
+    };
+  } catch {
+    return null;
+  }
+}
+
+// Get recent messages from KV storage
+async function getRecentMessages(
+  kv: KVNamespace,
+  roomId: string,
+  limit: number
+): Promise<ChatMessage[]> {
+  try {
+    const messagesKey = `chat:${roomId}:messages`;
+    const messagesData = await kv.get(messagesKey);
+
+    if (!messagesData) {
+      return [];
+    }
+
+    const messages: ChatMessage[] = JSON.parse(messagesData);
+    return messages.slice(-limit).reverse(); // Get last N messages, newest first
+  } catch (error) {
+    console.error("Error fetching messages:", error);
+    return [];
+  }
+}
+
+// Save message to KV storage
+async function saveMessage(
+  kv: KVNamespace,
+  roomId: string,
+  message: ChatMessage
+): Promise<void> {
+  try {
+    const messagesKey = `chat:${roomId}:messages`;
+    const messagesData = await kv.get(messagesKey);
+
+    let messages: ChatMessage[] = [];
+    if (messagesData) {
+      messages = JSON.parse(messagesData);
+    }
+
+    messages.push(message);
+
+    // Keep only last 1000 messages
+    if (messages.length > 1000) {
+      messages = messages.slice(-1000);
+    }
+
+    await kv.put(messagesKey, JSON.stringify(messages));
+  } catch (error) {
+    console.error("Error saving message:", error);
+    throw error;
+  }
+}
+
+export async function onRequestGet(context: { request: Request; env: Env }) {
+  const { request, env } = context;
+  const url = new URL(request.url);
+  const roomId = url.searchParams.get("roomId") ?? "main";
+  const limit = parseInt(url.searchParams.get("limit") ?? "50");
+
+  try {
+    const messages = await getRecentMessages(
+      env.CACHE,
+      roomId,
+      Math.min(limit, 100)
+    );
+
+    return createSuccessResponse({
+      data: {
+        messages,
+        roomId,
+        count: messages.length,
+      },
+    });
+  } catch (error) {
+    console.error("Error fetching chat messages:", error);
+    return createErrorResponse("Failed to fetch chat messages");
+  }
+}
+
+export async function onRequestPost(context: { request: Request; env: Env }) {
+  const { request, env } = context;
+
+  try {
+    const body = (await request.json()) as SendMessageRequest;
+    const { content, type = "message", roomId = "main" } = body;
+
+    // Get user from authorization header
+    const authHeader = request.headers.get("Authorization");
+    const user = await getUserFromToken(env.CACHE, authHeader ?? undefined);
+
+    if (!user) {
+      return createErrorResponse("Authentication required", null, 401);
+    }
+
+    // Validate message content
+    if (!isValidMessage(content)) {
+      return createErrorResponse("Invalid message content", null, 400);
+    }
+
+    // Create message
+    const message: ChatMessage = {
+      id: generateMessageId(),
+      userId: user.id,
+      username: user.username,
+      content: content.trim(),
+      timestamp: new Date().toISOString(),
+      type,
+      metadata: {
+        emotes: [], // TODO: Parse emotes
+        mentions: [], // TODO: Parse mentions
+        isModerated: false,
+      },
+    };
+
+    // Save message
+    await saveMessage(env.CACHE, roomId, message);
+
+    // Log analytics event
+    try {
+      await env.ANALYTICS.writeDataPoint({
+        blobs: ["chat_message_sent", roomId, user.id],
+        doubles: [Date.now(), content.length],
+        indexes: ["chat"],
+      });
+    } catch (analyticsError) {
+      console.error("Failed to log analytics:", analyticsError);
+      // Don't fail the request if analytics fails
+    }
+
+    return createSuccessResponse({
+      data: message,
+      message: "Message sent successfully",
+    });
+  } catch (error) {
+    console.error("Error sending chat message:", error);
+
+    if (error instanceof SyntaxError) {
+      return createErrorResponse("Invalid JSON in request body", null, 400);
+    }
+
+    return createErrorResponse("Failed to send message");
+  }
+}
+
+export async function onRequestOptions() {
+  return new Response(null, {
+    status: 200,
+    headers: {
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type, Authorization",
+    },
+  });
+}

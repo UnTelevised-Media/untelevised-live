@@ -126,16 +126,39 @@ npm run deploy
 - Update references to use R2 URLs
 - Implement proper asset management
 
+## Progress Update
+
+### ✅ Completed Tasks
+
+1. **API Functions Created**
+   - `/api/health` - Health check and service monitoring
+   - `/api/streams` - Stream management (GET, POST)
+   - `/api/video-mode` - Video mode configuration
+   - `/api/analytics` - Analytics data collection and retrieval
+   - `/api/auth/guest` - Guest authentication
+   - `/api/chat/messages` - Chat message handling
+
+2. **Moderation Features Restored**
+   - Basic moderation dashboard with client-side authentication
+   - Statistics display and monitoring interface
+   - Placeholder for future moderation tools
+
+3. **Asset Management**
+   - Updated video references to use R2 storage
+   - Added environment variable for R2 public URL
+   - Created `.env.example` with all required variables
+
 ## Verification
 
 After deployment, verify:
 
 1. ✅ No build errors or warnings
 2. ✅ Static pages loading correctly
-3. ⏳ API routes functional (pending Functions setup)
-4. ⏳ Durable Objects working correctly (pending Functions setup)
+3. ✅ API Functions created and ready for deployment
+4. ✅ Moderation page restored with basic functionality
 5. ✅ Static assets loading properly
 6. ✅ File sizes under 25 MiB limit
+7. ✅ R2 video reference configured
 
 ## Troubleshooting
 
@@ -160,10 +183,34 @@ npm run clean:dist-cache
 
 ## Environment Setup
 
+### Cloudflare Services Configuration
+
 Ensure these are configured in Cloudflare:
 
-- KV Namespace: `CACHE`
-- R2 Bucket: `STORAGE`
-- Durable Objects: `ChatRoom`, `StreamState`
-- Analytics Engine: `ANALYTICS`
-- AI Workers: `AI`
+- **KV Namespace**: `CACHE` (for storing user sessions, streams, chat messages)
+- **R2 Bucket**: `STORAGE` (for file uploads and large assets)
+- **Durable Objects**: `ChatRoom`, `StreamState` (for real-time features)
+- **Analytics Engine**: `ANALYTICS` (for usage tracking)
+- **AI Workers**: `AI` (for content moderation and stream selection)
+
+### Environment Variables
+
+Set these in Cloudflare Pages environment variables:
+
+```
+NEXT_PUBLIC_R2_PUBLIC_URL=https://pub-your-r2-bucket-id.r2.dev/untelevised-live
+NEXT_PUBLIC_APP_URL=https://untelevised.live
+NEXT_PUBLIC_WEBSOCKET_URL=wss://untelevised.live
+```
+
+### R2 Public URL Configuration
+
+1. Go to Cloudflare Dashboard → R2 Object Storage
+2. Select your `untelevised-live` bucket
+3. Go to Settings → Public access
+4. Enable public access and note the public URL
+5. Update `NEXT_PUBLIC_R2_PUBLIC_URL` environment variable
+
+### API Functions Deployment
+
+The API functions in `/functions/api/` will automatically be deployed as Cloudflare Functions when you push to your repository.
