@@ -4,8 +4,8 @@ import StreamMonitor from "@/components/moderation/StreamMonitor";
 import ChatModeration from "@/components/moderation/ChatModeration";
 import AnalyticsDashboard from "@/components/moderation/AnalyticsDashboard";
 
-// Force dynamic rendering since this page requires authentication context
-export const dynamic = "force-dynamic";
+// Static export compatible - authentication handled client-side
+// export const dynamic = "force-dynamic";
 const ModerationPage = () => {
   return (
     <div className="container mx-auto px-4 py-6">

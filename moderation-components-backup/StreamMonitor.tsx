@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useUser } from "@/stores/user-store";
+import { useUserSafe } from "@/hooks/use-user-safe";
 import { apiClient } from "@/lib/api-client";
 import { Stream, StreamHealthStatus } from "@/types";
 import { cn } from "@/lib/utils";
@@ -31,7 +31,7 @@ interface StreamWithHealth extends Stream {
 }
 
 const StreamMonitor = () => {
-  const { isModerator, isAdmin } = useUser();
+  const { isModerator, isAdmin } = useUserSafe();
   const [streams, setStreams] = useState<StreamWithHealth[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

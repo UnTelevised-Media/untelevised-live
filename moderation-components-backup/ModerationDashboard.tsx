@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useUser } from "@/stores/user-store";
+import { useUserSafe } from "@/hooks/use-user-safe";
 import { apiClient } from "@/lib/api-client";
 import { cn } from "@/lib/utils";
 import {
@@ -33,7 +33,7 @@ interface RecentActivity {
 }
 
 const ModerationDashboard = () => {
-  const { isModerator, isAdmin } = useUser();
+  const { isModerator, isAdmin } = useUserSafe();
   const [stats, setStats] = useState<ModerationStats | null>(null);
   const [recentActivity, setRecentActivity] = useState<RecentActivity[]>([]);
   const [isLoading, setIsLoading] = useState(true);
