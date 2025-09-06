@@ -2,6 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { createHealthMonitor } from "@/lib/monitoring/health-checks";
 import { createAnalytics } from "@/lib/analytics/cloudflare-analytics";
 
+// Type for Analytics Engine Dataset
+interface AnalyticsEngineDataset {
+  writeDataPoint: (...args: any[]) => Promise<void>;
+}
+
 /**
  * Health Check API Endpoint
  *
@@ -33,7 +38,7 @@ const mockEnv = {
   } as unknown as KVNamespace,
   ANALYTICS: {
     writeDataPoint: async () => {},
-  } as unknown,
+  } as any as AnalyticsEngineDataset,
   CHAT_ROOM: undefined as DurableObjectNamespace | undefined,
 };
 
