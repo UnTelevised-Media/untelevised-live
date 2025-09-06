@@ -4,8 +4,60 @@ compatibility_date = "2024-09-01"
 compatibility_flags = ["nodejs_compat"]
 pages_build_output_dir = "dist"
 
+# Migrations for Durable Objects (Workers only, not Pages)
+# [[migrations]]
+# tag = "v1"
+# new_classes = [ "ChatRoom", "StreamState" ]
+
 [env.production]
 name = "untelevised-live"
+
+# Production environment variables
+[env.production.vars]
+ENVIRONMENT = "production"
+NEXT_PUBLIC_APP_URL = "https://untelevised.live"
+NEXT_PUBLIC_WEBSOCKET_URL = "wss://untelevised.live"
+DEFAULT_HLS_URL = "https://live.untelevised.live/hls.m3u8"
+DEFAULT_DASH_URL = "https://live.untelevised.live/dash.mpd"
+MAX_CONCURRENT_STREAMS = "4"
+DEFAULT_STREAM_QUALITY = "auto"
+MAX_CHAT_MESSAGES = "1000"
+CHAT_RATE_LIMIT = "5"
+SLOW_MODE_DURATION = "30"
+ENABLE_AI_STREAM_SELECTION = "true"
+ENABLE_ANALYTICS = "true"
+ENABLE_MODERATION = "true"
+ENABLE_EMOTES = "true"
+
+# Production Durable Objects
+[[env.production.durable_objects.bindings]]
+name = "CHAT_ROOM"
+class_name = "ChatRoom"
+script_name = "untelevised-live"
+
+[[env.production.durable_objects.bindings]]
+name = "STREAM_STATE"
+class_name = "StreamState"
+script_name = "untelevised-live"
+
+# Production R2 Storage
+[[env.production.r2_buckets]]
+binding = "STORAGE"
+bucket_name = "untelevised-live"
+
+# Production KV
+[[env.production.kv_namespaces]]
+binding = "CACHE"
+id = "70c0a5d9e4304e88a689af2a2b42bb7f"
+
+# Production Analytics
+[[env.production.analytics_engine_datasets]]
+binding = "ANALYTICS"
+dataset = "untelevised_live_analytics"
+
+# Production AI Workers
+[env.production.ai]
+binding = "AI"
 
 [env.preview]
 name = "untelevised-live-preview"
@@ -14,10 +66,12 @@ name = "untelevised-live-preview"
 [[durable_objects.bindings]]
 name = "CHAT_ROOM"
 class_name = "ChatRoom"
+script_name = "untelevised-live"
 
 [[durable_objects.bindings]]
 name = "STREAM_STATE"
 class_name = "StreamState"
+script_name = "untelevised-live"
 
 # R2 Storage for video assets and user content
 [[r2_buckets]]

@@ -5,7 +5,11 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "npm run build:cf",
+    "build:cf": "npm run clean:cache && cross-env CF_PAGES=1 next build && npm run clean:dist-cache",
+    "build:local": "next build",
+    "clean:cache": "rimraf .next/cache dist/cache cache",
+    "clean:dist-cache": "rimraf dist/cache dist/.next/cache",
     "start": "next start",
     "lint": "eslint .",
     "lint-fix": "eslint  --fix",
@@ -85,6 +89,7 @@
     "@testing-library/react": "^16.3.0",
     "@typescript-eslint/eslint-plugin": "^8.41.0",
     "@typescript-eslint/parser": "^8.41.0",
+    "cross-env": "^10.0.0",
     "eslint": "^9.34.0",
     "eslint-config-next": "^15.5.2",
     "eslint-config-prettier": "^10.1.8",
@@ -92,6 +97,7 @@
     "jest-environment-jsdom": "^30.1.2",
     "prettier": "^3.6.2",
     "prettier-plugin-tailwindcss": "^0.6.14",
+    "rimraf": "^6.0.1",
     "vercel": "^47.0.5",
     "wrangler": "^4.33.1"
   },
