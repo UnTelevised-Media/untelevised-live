@@ -36,8 +36,8 @@ preview_bucket_name = "untelevised-live-storage-preview"
 # KV for caching and session management
 [[kv_namespaces]]
 binding = "CACHE"
-id = "your-kv-namespace-id"
-preview_id = "your-preview-kv-namespace-id"
+id = "untelevised_live_cache"
+preview_id = "untelevised_live_cache_preview"
 
 # Environment variables
 [vars]
@@ -46,8 +46,9 @@ API_BASE_URL = "https://api.untelevised.live"
 WEBSOCKET_URL = "wss://ws.untelevised.live"
 
 # Analytics and monitoring
-[analytics_engine_datasets]
+[[analytics_engine_datasets]]
 binding = "ANALYTICS"
+dataset = "untelevised_live_analytics"
 
 # AI Workers for stream selection
 [ai]

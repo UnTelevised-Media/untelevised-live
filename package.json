@@ -12,6 +12,8 @@
     "type-check": "tsc --noEmit",
     "test": "jest",
     "test:watch": "jest --watch",
+    "test:coverage": "jest --coverage",
+    "test:cloudflare": "jest src/__tests__/cloudflare",
     "test:e2e": "playwright test",
     "deploy": "wrangler deploy",
     "deploy:staging": "wrangler deploy --env staging"
