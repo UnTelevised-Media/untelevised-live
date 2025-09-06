@@ -151,9 +151,11 @@ export function useCloudflareChat({ roomId = "main" }: UseCloudflareChat = {}) {
   };
 }
 
-// Hook for chat moderation features
+// Hook for chat moderation features (temporarily disabled for static export)
 export function useChatModeration(roomId: string = "main") {
-  const { isModerator, isAdmin } = useUser();
+  // const { isModerator, isAdmin } = useUser();
+  const isModerator = () => false;
+  const isAdmin = () => false;
 
   const canModerate = isModerator() ?? isAdmin();
 

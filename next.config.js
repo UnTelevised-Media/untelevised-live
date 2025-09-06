@@ -3,11 +3,14 @@ const nextConfig = {
   // External packages for server components
   serverExternalPackages: ["ws"],
 
-  // Cloudflare Workers compatibility
-  // output: "export", // Temporarily disabled for development
+  // Cloudflare Pages static export (API routes handled by Functions)
+  output: "export",
   trailingSlash: true,
   skipTrailingSlashRedirect: true,
   distDir: "dist",
+
+  // Exclude large files from static export
+  assetPrefix: process.env.CF_PAGES ? undefined : "",
 
   // Configure cache directory outside of dist for Cloudflare Pages
   cacheHandler: process.env.CF_PAGES

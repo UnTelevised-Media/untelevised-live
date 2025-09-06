@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useUser } from "@/stores/user-store";
+import { useUserSafe } from "@/hooks/use-user-safe";
 import { cn } from "@/lib/utils";
 import {
   BarChart3,
@@ -41,7 +41,7 @@ interface AnalyticsData {
 }
 
 const AnalyticsDashboard = () => {
-  const { isModerator, isAdmin } = useUser();
+  const { isModerator, isAdmin } = useUserSafe();
   const [analytics, setAnalytics] = useState<AnalyticsData | null>(null);
   const [timeRange, setTimeRange] = useState<"1h" | "24h" | "7d" | "30d">(
     "24h"
