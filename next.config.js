@@ -9,6 +9,12 @@ const nextConfig = {
   skipTrailingSlashRedirect: true,
   distDir: "dist",
 
+  // Configure cache directory outside of dist for Cloudflare Pages
+  cacheHandler: process.env.CF_PAGES
+    ? undefined
+    : require.resolve("./cache-handler.js"),
+  cacheMaxMemorySize: process.env.CF_PAGES ? 0 : 50 * 1024 * 1024, // 50MB
+
   // Image optimization for Cloudflare
   images: {
     unoptimized: true,
@@ -29,6 +35,17 @@ const nextConfig = {
         fs: false,
         net: false,
         tls: false,
+      };
+    }
+
+    // Configure cache for Cloudflare Pages compatibility
+    // Disable filesystem cache to prevent large cache files
+    if (process.env.CF_PAGES) {
+      config.cache = false;
+    } else {
+      // Use memory cache for local development
+      config.cache = {
+        type: "memory",
       };
     }
 
