@@ -35,6 +35,8 @@ export default [
       "**/postcss.config.js",
       "**/prettier.config.js",
       "**/eslint.config.mjs",
+      "**/jest.config.js",
+      "**/jest.setup.js",
       "src/components/ui/**",
       "src/hooks/use-toast.ts",
       "src/components/ui/**",

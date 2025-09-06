@@ -3,7 +3,7 @@ import { CloudflareAnalytics } from "@/lib/analytics/cloudflare-analytics";
 
 /**
  * Cloudflare Services Health Monitoring
- * 
+ *
  * Provides comprehensive health checks for all Cloudflare services
  * including KV, R2, Analytics Engine, and Durable Objects.
  */
@@ -44,10 +44,10 @@ export class CloudflareHealthMonitor {
     try {
       // Test write operation
       await kv.put(testKey, testValue, { expirationTtl: 60 });
-      
+
       // Test read operation
       const retrievedValue = await kv.get(testKey);
-      
+
       if (retrievedValue !== testValue) {
         throw new Error("KV read/write mismatch");
       }
@@ -56,7 +56,7 @@ export class CloudflareHealthMonitor {
       await kv.delete(testKey);
 
       const responseTime = Date.now() - startTime;
-      
+
       const result: HealthCheckResult = {
         service: "cloudflare-kv",
         status: responseTime < 1000 ? "healthy" : "degraded",
@@ -183,7 +183,8 @@ export class CloudflareHealthMonitor {
         service: "cloudflare-analytics",
         status: "unhealthy",
         responseTime: Date.now() - startTime,
-        error: error instanceof Error ? error.message : "Unknown Analytics error",
+        error:
+          error instanceof Error ? error.message : "Unknown Analytics error",
         timestamp: Date.now(),
       };
 
@@ -195,7 +196,9 @@ export class CloudflareHealthMonitor {
   /**
    * Check Durable Objects health
    */
-  async checkDurableObjectsHealth(chatRoomNamespace?: DurableObjectNamespace): Promise<HealthCheckResult> {
+  async checkDurableObjectsHealth(
+    chatRoomNamespace?: DurableObjectNamespace
+  ): Promise<HealthCheckResult> {
     const startTime = Date.now();
 
     try {
@@ -209,9 +212,9 @@ export class CloudflareHealthMonitor {
       const chatRoom = chatRoomNamespace.get(id);
 
       // Test basic fetch to Durable Object
-      const response = await (chatRoom as { fetch: (url: string) => Promise<Response> }).fetch(
-        "https://test.example.com/health"
-      );
+      const response = await (
+        chatRoom as { fetch: (url: string) => Promise<Response> }
+      ).fetch("https://test.example.com/health");
 
       const responseTime = Date.now() - startTime;
 
@@ -233,7 +236,10 @@ export class CloudflareHealthMonitor {
         service: "cloudflare-durable-objects",
         status: "unhealthy",
         responseTime: Date.now() - startTime,
-        error: error instanceof Error ? error.message : "Unknown Durable Objects error",
+        error:
+          error instanceof Error
+            ? error.message
+            : "Unknown Durable Objects error",
         timestamp: Date.now(),
       };
 
@@ -248,7 +254,7 @@ export class CloudflareHealthMonitor {
   async runFullHealthCheck(env?: {
     CACHE?: KVNamespace;
     CHAT_ROOM?: DurableObjectNamespace;
-    ANALYTICS?: any;
+    ANALYTICS?: unknown;
   }): Promise<HealthSummary> {
     const startTime = Date.now();
     const checks: Promise<HealthCheckResult>[] = [];
@@ -287,9 +293,13 @@ export class CloudflareHealthMonitor {
     });
 
     // Determine overall health
-    const unhealthyCount = services.filter(s => s.status === "unhealthy").length;
-    const degradedCount = services.filter(s => s.status === "degraded").length;
-    
+    const unhealthyCount = services.filter(
+      (s) => s.status === "unhealthy"
+    ).length;
+    const degradedCount = services.filter(
+      (s) => s.status === "degraded"
+    ).length;
+
     let overall: "healthy" | "degraded" | "unhealthy";
     if (unhealthyCount > 0) {
       overall = "unhealthy";
@@ -331,16 +341,18 @@ export class CloudflareHealthMonitor {
    * Get service uptime percentage
    */
   getServiceUptime(service: string, hours: number = 24): number {
-    const cutoff = Date.now() - (hours * 60 * 60 * 1000);
+    const cutoff = Date.now() - hours * 60 * 60 * 1000;
     const serviceChecks = this.healthHistory.filter(
-      check => check.service === service && check.timestamp > cutoff
+      (check) => check.service === service && check.timestamp > cutoff
     );
 
     if (serviceChecks.length === 0) {
       return 0;
     }
 
-    const healthyChecks = serviceChecks.filter(check => check.status === "healthy");
+    const healthyChecks = serviceChecks.filter(
+      (check) => check.status === "healthy"
+    );
     return (healthyChecks.length / serviceChecks.length) * 100;
   }
 
@@ -349,7 +361,7 @@ export class CloudflareHealthMonitor {
    */
   private async recordHealthCheck(result: HealthCheckResult): Promise<void> {
     this.healthHistory.push(result);
-    
+
     // Trim history to max size
     if (this.healthHistory.length > this.maxHistorySize) {
       this.healthHistory = this.healthHistory.slice(-this.maxHistorySize);
@@ -369,6 +381,8 @@ export class CloudflareHealthMonitor {
 /**
  * Create health monitor instance
  */
-export function createHealthMonitor(analytics?: CloudflareAnalytics): CloudflareHealthMonitor {
+export function createHealthMonitor(
+  analytics?: CloudflareAnalytics
+): CloudflareHealthMonitor {
   return new CloudflareHealthMonitor(analytics);
 }
