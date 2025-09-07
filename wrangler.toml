@@ -36,10 +36,10 @@ bucket_name = "untelevised-live"
 binding = "CACHE"
 id = "70c0a5d9e4304e88a689af2a2b42bb7f"
 
-# Production Analytics
+# Production Analytics Engine
 [[env.production.analytics_engine_datasets]]
-binding = "ANALYTICS"
-dataset = "untelevised_live_analytics"
+binding = "UNTELEVISED-LIVE"
+dataset = "untelevised-live"
 
 # AI Workers removed - can be added later if needed
 
@@ -79,8 +79,8 @@ ENABLE_EMOTES = "true"
 
 # Analytics and monitoring
 [[analytics_engine_datasets]]
-binding = "ANALYTICS"
-dataset = "untelevised_live_analytics"
+binding = "UNTELEVISED-LIVE"
+dataset = "untelevised-live"
 
 # AI Workers removed - can be added later if needed
 

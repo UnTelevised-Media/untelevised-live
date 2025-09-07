@@ -26,7 +26,8 @@ preview_id = "your-kv-namespace-id"
 
 # Analytics Engine binding
 [[analytics_engine_datasets]]
-binding = "ANALYTICS"
+binding = "UNTELEVISED-LIVE"
+dataset = "untelevised-live"
 
 # Environment variables
 [vars]
