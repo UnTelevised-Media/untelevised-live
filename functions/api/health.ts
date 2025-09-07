@@ -5,7 +5,7 @@
 
 interface Env {
   CACHE: KVNamespace;
-  ANALYTICS: AnalyticsEngineDataset;
+  "UNTELEVISED-LIVE": AnalyticsEngineDataset;
   CHAT_ROOM: DurableObjectNamespace;
   STREAM_STATE: DurableObjectNamespace;
   STORAGE: R2Bucket;
@@ -26,10 +26,10 @@ function createResponse(data: any, status = 200) {
   return new Response(JSON.stringify(data), {
     status,
     headers: {
-      'Content-Type': 'application/json',
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'GET, POST, PUT, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type',
+      "Content-Type": "application/json",
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type",
     },
   });
 }
@@ -38,24 +38,24 @@ function createResponse(data: any, status = 200) {
 async function checkKVHealth(kv: KVNamespace): Promise<any> {
   try {
     const testKey = `health-check-${Date.now()}`;
-    const testValue = 'test';
-    
+    const testValue = "test";
+
     await kv.put(testKey, testValue);
     const retrieved = await kv.get(testKey);
     await kv.delete(testKey);
-    
+
     return {
-      service: 'kv',
-      status: retrieved === testValue ? 'healthy' : 'degraded',
+      service: "kv",
+      status: retrieved === testValue ? "healthy" : "degraded",
       responseTime: Date.now(),
-      details: 'KV operations successful',
+      details: "KV operations successful",
     };
   } catch (error) {
     return {
-      service: 'kv',
-      status: 'unhealthy',
+      service: "kv",
+      status: "unhealthy",
       responseTime: Date.now(),
-      error: error instanceof Error ? error.message : 'Unknown error',
+      error: error instanceof Error ? error.message : "Unknown error",
     };
   }
 }
@@ -64,69 +64,73 @@ async function checkR2Health(r2: R2Bucket): Promise<any> {
   try {
     // Simple list operation to check R2 connectivity
     const objects = await r2.list({ limit: 1 });
-    
+
     return {
-      service: 'r2',
-      status: 'healthy',
+      service: "r2",
+      status: "healthy",
       responseTime: Date.now(),
       details: `R2 accessible, ${objects.objects.length} objects found`,
     };
   } catch (error) {
     return {
-      service: 'r2',
-      status: 'unhealthy',
+      service: "r2",
+      status: "unhealthy",
       responseTime: Date.now(),
-      error: error instanceof Error ? error.message : 'Unknown error',
+      error: error instanceof Error ? error.message : "Unknown error",
     };
   }
 }
 
-async function checkAnalyticsHealth(analytics: AnalyticsEngineDataset): Promise<any> {
+async function checkAnalyticsHealth(
+  analytics: AnalyticsEngineDataset
+): Promise<any> {
   try {
     // Test analytics write
     await analytics.writeDataPoint({
-      blobs: ['health-check'],
+      blobs: ["health-check"],
       doubles: [Date.now()],
-      indexes: ['health'],
+      indexes: ["health"],
     });
-    
+
     return {
-      service: 'analytics',
-      status: 'healthy',
+      service: "analytics",
+      status: "healthy",
       responseTime: Date.now(),
-      details: 'Analytics write successful',
+      details: "Analytics write successful",
     };
   } catch (error) {
     return {
-      service: 'analytics',
-      status: 'unhealthy',
+      service: "analytics",
+      status: "unhealthy",
       responseTime: Date.now(),
-      error: error instanceof Error ? error.message : 'Unknown error',
+      error: error instanceof Error ? error.message : "Unknown error",
     };
   }
 }
 
-async function checkDurableObjectsHealth(chatRoom: DurableObjectNamespace): Promise<any> {
+async function checkDurableObjectsHealth(
+  chatRoom: DurableObjectNamespace
+): Promise<any> {
   try {
     // Create a test durable object instance
-    const id = chatRoom.idFromName('health-check');
+    const id = chatRoom.idFromName("health-check");
     const obj = chatRoom.get(id);
-    
+
     // Simple fetch to check if DO is responsive
-    const response = await obj.fetch('https://fake-host/health');
-    
+    const response = await obj.fetch("https://fake-host/health");
+
     return {
-      service: 'durable-objects',
-      status: response.ok ? 'healthy' : 'degraded',
+      service: "durable-objects",
+      status: response.ok ? "healthy" : "degraded",
       responseTime: Date.now(),
-      details: 'Durable Objects accessible',
+      details: "Durable Objects accessible",
     };
   } catch (error) {
     return {
-      service: 'durable-objects',
-      status: 'unhealthy',
+      service: "durable-objects",
+      status: "unhealthy",
       responseTime: Date.now(),
-      error: error instanceof Error ? error.message : 'Unknown error',
+      error: error instanceof Error ? error.message : "Unknown error",
     };
   }
 }
@@ -134,8 +138,8 @@ async function checkDurableObjectsHealth(chatRoom: DurableObjectNamespace): Prom
 export async function onRequestGet(context: { request: Request; env: Env }) {
   const { request, env } = context;
   const url = new URL(request.url);
-  const full = url.searchParams.get('full') === 'true';
-  const service = url.searchParams.get('service');
+  const full = url.searchParams.get("full") === "true";
+  const service = url.searchParams.get("service");
   const startTime = Date.now();
 
   try {
@@ -143,25 +147,28 @@ export async function onRequestGet(context: { request: Request; env: Env }) {
       // Check specific service
       let result;
       switch (service) {
-        case 'kv':
+        case "kv":
           result = await checkKVHealth(env.CACHE);
           break;
-        case 'r2':
+        case "r2":
           result = await checkR2Health(env.STORAGE);
           break;
-        case 'analytics':
-          result = await checkAnalyticsHealth(env.ANALYTICS);
+        case "analytics":
+          result = await checkAnalyticsHealth(env["UNTELEVISED-LIVE"]);
           break;
-        case 'durable-objects':
+        case "durable-objects":
           result = await checkDurableObjectsHealth(env.CHAT_ROOM);
           break;
         default:
-          return createResponse({
-            success: false,
-            error: 'Invalid service specified',
-            availableServices: ['kv', 'r2', 'analytics', 'durable-objects'],
-            timestamp: new Date(),
-          }, 400);
+          return createResponse(
+            {
+              success: false,
+              error: "Invalid service specified",
+              availableServices: ["kv", "r2", "analytics", "durable-objects"],
+              timestamp: new Date(),
+            },
+            400
+          );
       }
 
       return createResponse({
@@ -173,24 +180,30 @@ export async function onRequestGet(context: { request: Request; env: Env }) {
 
     if (full) {
       // Run full health check
-      const [kvHealth, r2Health, analyticsHealth, doHealth] = await Promise.all([
-        checkKVHealth(env.CACHE),
-        checkR2Health(env.STORAGE),
-        checkAnalyticsHealth(env.ANALYTICS),
-        checkDurableObjectsHealth(env.CHAT_ROOM),
-      ]);
+      const [kvHealth, r2Health, analyticsHealth, doHealth] = await Promise.all(
+        [
+          checkKVHealth(env.CACHE),
+          checkR2Health(env.STORAGE),
+          checkAnalyticsHealth(env["UNTELEVISED-LIVE"]),
+          checkDurableObjectsHealth(env.CHAT_ROOM),
+        ]
+      );
 
       const services = [kvHealth, r2Health, analyticsHealth, doHealth];
-      const unhealthyCount = services.filter(s => s.status === 'unhealthy').length;
-      const degradedCount = services.filter(s => s.status === 'degraded').length;
+      const unhealthyCount = services.filter(
+        (s) => s.status === "unhealthy"
+      ).length;
+      const degradedCount = services.filter(
+        (s) => s.status === "degraded"
+      ).length;
 
-      let overall: 'healthy' | 'degraded' | 'unhealthy';
+      let overall: "healthy" | "degraded" | "unhealthy";
       if (unhealthyCount > 0) {
-        overall = 'unhealthy';
+        overall = "unhealthy";
       } else if (degradedCount > 0) {
-        overall = 'degraded';
+        overall = "degraded";
       } else {
-        overall = 'healthy';
+        overall = "healthy";
       }
 
       return createResponse({
@@ -206,15 +219,15 @@ export async function onRequestGet(context: { request: Request; env: Env }) {
 
     // Basic health check
     const basicHealth = {
-      status: 'healthy',
+      status: "healthy",
       timestamp: Date.now(),
       responseTime: Date.now() - startTime,
-      environment: 'production',
+      environment: "production",
       services: {
-        kv: 'available',
-        r2: 'available',
-        analytics: 'available',
-        durableObjects: 'available',
+        kv: "available",
+        r2: "available",
+        analytics: "available",
+        durableObjects: "available",
       },
     };
 
@@ -224,14 +237,17 @@ export async function onRequestGet(context: { request: Request; env: Env }) {
       timestamp: new Date(),
     });
   } catch (error) {
-    console.error('Health check failed:', error);
+    console.error("Health check failed:", error);
 
-    return createResponse({
-      success: false,
-      error: 'Health check failed',
-      details: error instanceof Error ? error.message : 'Unknown error',
-      timestamp: new Date(),
-    }, 500);
+    return createResponse(
+      {
+        success: false,
+        error: "Health check failed",
+        details: error instanceof Error ? error.message : "Unknown error",
+        timestamp: new Date(),
+      },
+      500
+    );
   }
 }
 
@@ -239,38 +255,40 @@ export async function onRequestPost(context: { request: Request; env: Env }) {
   const { request, env } = context;
 
   try {
-    const body = await request.json() as HealthRequestBody;
-    const { services = ['all'] } = body;
+    const body = (await request.json()) as HealthRequestBody;
+    const { services = ["all"] } = body;
 
     const results = [];
 
-    if (services.includes('all') || services.includes('kv')) {
+    if (services.includes("all") || services.includes("kv")) {
       results.push(await checkKVHealth(env.CACHE));
     }
 
-    if (services.includes('all') || services.includes('r2')) {
+    if (services.includes("all") || services.includes("r2")) {
       results.push(await checkR2Health(env.STORAGE));
     }
 
-    if (services.includes('all') || services.includes('analytics')) {
-      results.push(await checkAnalyticsHealth(env.ANALYTICS));
+    if (services.includes("all") || services.includes("analytics")) {
+      results.push(await checkAnalyticsHealth(env["UNTELEVISED-LIVE"]));
     }
 
-    if (services.includes('all') || services.includes('durable-objects')) {
+    if (services.includes("all") || services.includes("durable-objects")) {
       results.push(await checkDurableObjectsHealth(env.CHAT_ROOM));
     }
 
     // Determine overall status
-    const unhealthyCount = results.filter(r => r.status === 'unhealthy').length;
-    const degradedCount = results.filter(r => r.status === 'degraded').length;
+    const unhealthyCount = results.filter(
+      (r) => r.status === "unhealthy"
+    ).length;
+    const degradedCount = results.filter((r) => r.status === "degraded").length;
 
-    let overall: 'healthy' | 'degraded' | 'unhealthy';
+    let overall: "healthy" | "degraded" | "unhealthy";
     if (unhealthyCount > 0) {
-      overall = 'unhealthy';
+      overall = "unhealthy";
     } else if (degradedCount > 0) {
-      overall = 'degraded';
+      overall = "degraded";
     } else {
-      overall = 'healthy';
+      overall = "healthy";
     }
 
     return createResponse({
@@ -283,14 +301,17 @@ export async function onRequestPost(context: { request: Request; env: Env }) {
       },
     });
   } catch (error) {
-    console.error('Manual health check failed:', error);
+    console.error("Manual health check failed:", error);
 
-    return createResponse({
-      success: false,
-      error: 'Manual health check failed',
-      details: error instanceof Error ? error.message : 'Unknown error',
-      timestamp: new Date(),
-    }, 500);
+    return createResponse(
+      {
+        success: false,
+        error: "Manual health check failed",
+        details: error instanceof Error ? error.message : "Unknown error",
+        timestamp: new Date(),
+      },
+      500
+    );
   }
 }
 
@@ -298,7 +319,7 @@ export async function onRequestPut(context: { request: Request; env: Env }) {
   const { request } = context;
 
   try {
-    const body = await request.json() as ConfigUpdateBody;
+    const body = (await request.json()) as ConfigUpdateBody;
     const { interval, enabled, services } = body;
 
     return createResponse({
@@ -306,19 +327,22 @@ export async function onRequestPut(context: { request: Request; env: Env }) {
       data: {
         interval: interval ?? 60000, // 1 minute default
         enabled: enabled ?? true,
-        services: services ?? ['kv', 'r2', 'analytics', 'durable-objects'],
+        services: services ?? ["kv", "r2", "analytics", "durable-objects"],
         updated: new Date(),
       },
     });
   } catch (error) {
-    console.error('Health check configuration update failed:', error);
+    console.error("Health check configuration update failed:", error);
 
-    return createResponse({
-      success: false,
-      error: 'Configuration update failed',
-      details: error instanceof Error ? error.message : 'Unknown error',
-      timestamp: new Date(),
-    }, 500);
+    return createResponse(
+      {
+        success: false,
+        error: "Configuration update failed",
+        details: error instanceof Error ? error.message : "Unknown error",
+        timestamp: new Date(),
+      },
+      500
+    );
   }
 }
 
@@ -326,9 +350,9 @@ export async function onRequestOptions() {
   return new Response(null, {
     status: 200,
     headers: {
-      'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'GET, POST, PUT, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type',
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Allow-Methods": "GET, POST, PUT, OPTIONS",
+      "Access-Control-Allow-Headers": "Content-Type",
     },
   });
 }

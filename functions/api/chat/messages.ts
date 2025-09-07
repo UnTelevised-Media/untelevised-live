@@ -5,7 +5,7 @@
 
 interface Env {
   CACHE: KVNamespace;
-  ANALYTICS: AnalyticsEngineDataset;
+  "UNTELEVISED-LIVE": AnalyticsEngineDataset;
   CHAT_ROOM: DurableObjectNamespace;
 }
 
@@ -232,7 +232,7 @@ export async function onRequestPost(context: { request: Request; env: Env }) {
 
     // Log analytics event
     try {
-      await env.ANALYTICS.writeDataPoint({
+      await env["UNTELEVISED-LIVE"].writeDataPoint({
         blobs: ["chat_message_sent", roomId, user.id],
         doubles: [Date.now(), content.length],
         indexes: ["chat"],
