@@ -110,14 +110,41 @@ async function getUserFromToken(
   const token = authHeader.substring(7);
 
   try {
-    // Try to get user ID from session token
+    // Check if it's a guest token
+    if (token.startsWith("gst_")) {
+      // Handle guest tokens
+      const guestId = await kv.get(`session:${token}`);
+      if (!guestId) {
+        return null;
+      }
+
+      const guestData = await kv.get(`guest:${guestId}`);
+      if (!guestData) {
+        return null;
+      }
+
+      const guest = JSON.parse(guestData);
+      return {
+        id: guest.id,
+        username: guest.displayName,
+        role: "viewer", // Guests are always viewers
+      };
+    }
+
+    // Handle regular user tokens
     const userId = await kv.get(`session:${token}`);
     if (!userId) {
       return null;
     }
 
-    // Get user data
-    const userData = await kv.get(`guest:${userId}`);
+    // Try to get user data from user:${userId} first (for regular users)
+    let userData = await kv.get(`user:${userId}`);
+
+    // If not found, try guest:${userId} for backward compatibility
+    if (!userData) {
+      userData = await kv.get(`guest:${userId}`);
+    }
+
     if (!userData) {
       return null;
     }
@@ -125,10 +152,11 @@ async function getUserFromToken(
     const user = JSON.parse(userData);
     return {
       id: user.id,
-      username: user.displayName,
-      role: user.role,
+      username: user.displayName ?? user.username,
+      role: user.role ?? "viewer",
     };
-  } catch {
+  } catch (error) {
+    console.error("Error getting user from token:", error);
     return null;
   }
 }
