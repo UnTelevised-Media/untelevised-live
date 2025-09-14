@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useAuth } from "@/components/auth/SimpleAuthProvider";
+import { useUser } from "@/stores/user-store";
 import { isSuccessResponse } from "@/lib/validation/utils";
 import { Button } from "@/components/ui/button";
 import {
@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 // Import types from the global types file
 import { Stream, StreamType } from "@/types";
+import UserManagement from "@/components/admin/UserManagement";
 
 // Extended types for admin functionality
 type StreamSubmission = {
@@ -51,7 +52,8 @@ type AdminStream = Stream & {
 import { useRouter } from "next/navigation";
 
 const AdminDashboard = () => {
-  const { user } = useAuth();
+  const { state } = useUser();
+  const user = state.currentUser;
   const router = useRouter();
   const [pendingSubmissions, setPendingSubmissions] = useState<
     StreamSubmission[]
@@ -406,19 +408,7 @@ const AdminDashboard = () => {
         </TabsContent>
 
         <TabsContent value="users" className="space-y-4">
-          <Card>
-            <CardHeader>
-              <CardTitle>User Management</CardTitle>
-              <CardDescription>
-                Manage user roles and permissions
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="text-center py-8 text-muted-foreground">
-                User management features coming soon
-              </div>
-            </CardContent>
-          </Card>
+          <UserManagement />
         </TabsContent>
       </Tabs>
     </div>

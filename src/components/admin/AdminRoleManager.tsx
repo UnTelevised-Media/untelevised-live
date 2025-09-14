@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { useAuth } from "@/components/auth/SimpleAuthProvider";
+import { useUser } from "@/stores/user-store";
 import { Shield, Check, AlertTriangle } from "lucide-react";
 
 const AdminRoleManager = () => {
-  const { user } = useAuth();
+  const { state } = useUser();
+  const user = state.currentUser;
   const [isUpdating, setIsUpdating] = useState(false);
   const [message, setMessage] = useState<{
     type: "success" | "error";

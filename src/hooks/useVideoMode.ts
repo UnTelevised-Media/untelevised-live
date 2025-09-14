@@ -10,6 +10,20 @@ import {
 } from "@/types";
 import { isSuccessResponse } from "@/lib/validation/utils";
 
+// Helper function to get auth headers
+function getAuthHeaders(): Record<string, string> {
+  const token = localStorage.getItem("authToken");
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+  };
+
+  if (token) {
+    headers["Authorization"] = `Bearer ${token}`;
+  }
+
+  return headers;
+}
+
 interface UseVideoModeReturn {
   currentMode: VideoModeConfig | null;
   isLoading: boolean;
@@ -161,14 +175,12 @@ export function useVideoMode(): UseVideoModeReturn {
     } catch (err) {
       console.warn("Failed to load video mode, using fallback:", err);
 
-      // Set fallback default mode for demo/development
+      // Set fallback default mode - no stream URL, will show offline placeholder
       const fallbackMode: VideoModeConfig = {
         mode: "primary",
         primaryVideo: {
-          streamUrl:
-            process.env.NEXT_PUBLIC_DEFAULT_HLS_URL ??
-            "https://demo.unified-streaming.com/k8s/features/stable/video/tears-of-steel/tears-of-steel.ism/.m3u8",
-          title: "UnTelevised Live (Demo Mode)",
+          streamUrl: process.env.NEXT_PUBLIC_DEFAULT_HLS_URL ?? "",
+          title: "UnTelevised Live",
           autoplay: true,
           controls: true,
           muted: true, // Start muted for autoplay compliance
@@ -197,9 +209,7 @@ export function useVideoMode(): UseVideoModeReturn {
 
         const response = await fetch("/api/admin/video-mode", {
           method: "PUT",
-          headers: {
-            "Content-Type": "application/json",
-          },
+          headers: getAuthHeaders(),
           body: JSON.stringify(payload),
         });
 
@@ -243,11 +253,9 @@ export function useVideoMode(): UseVideoModeReturn {
           lastUpdated: new Date(),
         };
 
-        const response = await fetch("/api/admin/video-mode/primary", {
+        const response = await fetch("/api/admin/primary-video", {
           method: "PATCH",
-          headers: {
-            "Content-Type": "application/json",
-          },
+          headers: getAuthHeaders(),
           body: JSON.stringify(config),
         });
 
@@ -288,11 +296,9 @@ export function useVideoMode(): UseVideoModeReturn {
           lastUpdated: new Date(),
         };
 
-        const response = await fetch("/api/admin/video-mode/stream-wall", {
+        const response = await fetch("/api/admin/stream-wall", {
           method: "PATCH",
-          headers: {
-            "Content-Type": "application/json",
-          },
+          headers: getAuthHeaders(),
           body: JSON.stringify(config),
         });
 
@@ -318,7 +324,9 @@ export function useVideoMode(): UseVideoModeReturn {
     LayoutTemplate[]
   > => {
     try {
-      const response = await fetch("/api/admin/layouts");
+      const response = await fetch("/api/admin/layouts", {
+        headers: getAuthHeaders(),
+      });
       if (!response.ok) {
         // Fallback to default layouts if API fails
         console.warn("Failed to load layouts from API, using defaults");

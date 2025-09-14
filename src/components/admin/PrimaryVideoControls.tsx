@@ -136,7 +136,7 @@ const PrimaryVideoControls = ({
                 value={streamUrlInput}
                 onChange={(e) => handleStreamUrlChange(e.target.value)}
                 disabled={!isEditing}
-                placeholder="https://example.com/stream.m3u8"
+                placeholder="https://live.untelevised.live/hls.m3u8"
                 className={cn(
                   "w-full px-3 py-2 bg-dark-700 border rounded-lg text-white placeholder-gray-400",
                   "focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent",

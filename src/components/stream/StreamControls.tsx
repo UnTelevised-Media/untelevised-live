@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useCallback } from "react";
-import { useAuth } from "@/components/auth/SimpleAuthProvider";
+import { useUser } from "@/stores/user-store";
 import { useStream } from "@/stores/stream-store";
 import { StreamManager } from "@/lib/stream-utils";
 import { cn } from "@/lib/utils";
@@ -20,7 +20,8 @@ interface StreamControlsProps {
 }
 
 const StreamControls = ({ className }: StreamControlsProps) => {
-  const { user } = useAuth();
+  const { state } = useUser();
+  const user = state.currentUser;
   const { state: streamState, getAllStreams } = useStream();
 
   // Basic permission check - allow all for authenticated users

@@ -1,14 +1,16 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { useAuth } from "@/components/auth/SimpleAuthProvider";
+import { useUser } from "@/stores/user-store";
 import Link from "next/link";
 import { useChat } from "@/stores/chat-store";
 import { cn } from "@/lib/utils";
 import { Send, Users, Settings, Smile, Eye } from "lucide-react";
 
 const ChatPanel = () => {
-  const { user, isAuthenticated } = useAuth();
+  const { state } = useUser();
+  const user = state.currentUser;
+  const isAuthenticated = state.isAuthenticated;
   const { state: chatState, sendMessage, resetUnreadCount } = useChat();
   const [message, setMessage] = useState("");
   const [isTyping, setIsTyping] = useState(false);

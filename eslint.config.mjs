@@ -37,6 +37,8 @@ export default [
       "**/eslint.config.mjs",
       "**/jest.config.js",
       "**/jest.setup.js",
+      "**/cache-handler.js",
+      "**/functions/_worker.js",
       "src/components/ui/**",
       "src/hooks/use-toast.ts",
       "src/components/ui/**",

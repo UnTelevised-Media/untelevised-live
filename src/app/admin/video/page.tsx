@@ -4,7 +4,8 @@ import { useState, useEffect } from "react";
 import VideoModeControls from "@/components/admin/VideoModeControls";
 import { VideoDisplayManager } from "@/components/video/VideoDisplayManager";
 import AdminRoleManager from "@/components/admin/AdminRoleManager";
-import { useAuth } from "@/components/auth/SimpleAuthProvider";
+
+import { useUser } from "@/stores/user-store";
 import { useVideoMode } from "@/hooks/useVideoMode";
 import { VideoDisplayMode, VideoModeConfig } from "@/types";
 import { cn } from "@/lib/utils";
@@ -22,9 +23,12 @@ import {
 
 const AdminVideoPage = () => {
   const { currentMode, isLoading, error, refreshConfig } = useVideoMode();
-  const { user } = useAuth();
-  // For now, allow all authenticated users admin access
-  const isAdmin = !!user;
+  const { state, hasPermission, isAdmin: userIsAdmin } = useUser();
+  const user = state.currentUser;
+
+  // Check if user has admin access
+  const isAdmin = userIsAdmin() || hasPermission("admin.access");
+  const canManageVideo = hasPermission("video.mode.switch");
   const [previewMode, setPreviewMode] = useState<"live" | "preview">("preview");
   const [lastUpdate, setLastUpdate] = useState<Date | null>(null);
 
@@ -48,6 +52,46 @@ const AdminVideoPage = () => {
     // Video configuration updated: config
     setLastUpdate(new Date());
   };
+
+  // Check access permissions first
+  if (!user) {
+    return (
+      <div className="container mx-auto px-4 py-8">
+        <div className="flex items-center justify-center min-h-[400px]">
+          <div className="text-center">
+            <AlertTriangle className="w-16 h-16 text-yellow-500 mx-auto mb-4" />
+            <h2 className="text-xl font-semibold text-white mb-2">
+              Authentication Required
+            </h2>
+            <p className="text-gray-400">
+              Please log in to access the admin panel.
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!isAdmin && !canManageVideo) {
+    return (
+      <div className="container mx-auto px-4 py-8">
+        <div className="flex items-center justify-center min-h-[400px]">
+          <div className="text-center">
+            <AlertTriangle className="w-16 h-16 text-red-500 mx-auto mb-4" />
+            <h2 className="text-xl font-semibold text-white mb-2">
+              Access Denied
+            </h2>
+            <p className="text-gray-400">
+              You don&apos;t have permission to access video management.
+            </p>
+            <p className="text-gray-500 text-sm mt-2">
+              Required permission: admin.access or video.mode.switch
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (isLoading) {
     return (

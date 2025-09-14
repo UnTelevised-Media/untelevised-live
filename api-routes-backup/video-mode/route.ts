@@ -9,13 +9,11 @@ export async function GET() {
     // Use server-safe method to avoid localStorage issues on server
     let currentMode = videoModeManager.getCurrentModeServerSafe();
 
-    // If no mode is configured, return a default primary video mode
+    // If no mode is configured, return a default primary video mode - no stream URL, will show offline placeholder
     currentMode ??= {
       mode: "primary",
       primaryVideo: {
-        streamUrl:
-          process.env.NEXT_PUBLIC_DEFAULT_HLS_URL ??
-          "https://demo.unified-streaming.com/k8s/features/stable/video/tears-of-steel/tears-of-steel.ism/.m3u8",
+        streamUrl: process.env.NEXT_PUBLIC_DEFAULT_HLS_URL ?? "",
         title: "UnTelevised Live",
         autoplay: true,
         controls: true,

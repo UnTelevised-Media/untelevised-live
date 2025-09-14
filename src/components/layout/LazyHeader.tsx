@@ -1,10 +1,11 @@
 "use client";
 
-import { useAuth } from "@/components/auth/SimpleAuthProvider";
+import { useUser } from "@/stores/user-store";
 import Link from "next/link";
 
 const LazyHeader = () => {
-  const { user, logout } = useAuth();
+  const { state, logout } = useUser();
+  const user = state.currentUser;
 
   return (
     <header className="bg-dark-900 border-b border-dark-700 px-4 py-3">

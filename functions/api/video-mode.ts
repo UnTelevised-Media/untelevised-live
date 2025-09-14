@@ -79,12 +79,11 @@ async function getCurrentVideoMode(kv: KVNamespace): Promise<VideoMode> {
     console.error("Error fetching video mode from KV:", error);
   }
 
-  // Return default primary video mode
+  // Return default primary video mode - no stream URL, will show offline placeholder
   return {
     mode: "primary",
     primaryVideo: {
-      streamUrl:
-        "https://demo.unified-streaming.com/k8s/features/stable/video/tears-of-steel/tears-of-steel.ism/.m3u8",
+      streamUrl: "",
       title: "UnTelevised Live",
       autoplay: true,
       controls: true,
@@ -105,8 +104,14 @@ export async function onRequestGet(context: { request: Request; env: Env }) {
   try {
     const currentMode = await getCurrentVideoMode(env.CACHE);
 
+    // Transform the mode to match frontend expectations (Date objects instead of strings)
+    const transformedMode = {
+      ...currentMode,
+      lastUpdated: new Date(currentMode.lastUpdated),
+    };
+
     return createSuccessResponse({
-      mode: currentMode,
+      mode: transformedMode,
     });
   } catch (error) {
     console.error("Error getting video mode:", error);
@@ -170,8 +175,14 @@ export async function onRequestPost(context: { request: Request; env: Env }) {
       // Don't fail the request if analytics fails
     }
 
+    // Transform the mode to match frontend expectations (Date objects instead of strings)
+    const transformedMode = {
+      ...updatedMode,
+      lastUpdated: new Date(updatedMode.lastUpdated),
+    };
+
     return createSuccessResponse({
-      mode: updatedMode,
+      mode: transformedMode,
       message: "Video mode updated successfully",
     });
   } catch (error) {

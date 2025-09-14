@@ -4,7 +4,7 @@ import { ReactNode } from "react";
 import { ThemeProvider } from "next-themes";
 import { StreamProvider } from "@/stores/stream-store";
 import { ChatProvider } from "@/stores/chat-store";
-import { SimpleAuthProvider } from "@/components/auth/SimpleAuthProvider";
+import { UserProvider } from "@/stores/user-store";
 
 interface ProvidersProps {
   children: ReactNode;
@@ -18,11 +18,11 @@ const Providers = ({ children }: ProvidersProps) => {
       enableSystem={false}
       disableTransitionOnChange
     >
-      <SimpleAuthProvider>
+      <UserProvider>
         <StreamProvider>
           <ChatProvider>{children}</ChatProvider>
         </StreamProvider>
-      </SimpleAuthProvider>
+      </UserProvider>
     </ThemeProvider>
   );
 };

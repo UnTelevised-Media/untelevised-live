@@ -67,6 +67,20 @@ function generateMessageId(): string {
   return `msg_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
 }
 
+// Extract timestamp from message ID for polling
+function extractTimestampFromMessageId(messageId: string): number | null {
+  try {
+    const parts = messageId.split("_");
+    if (parts.length >= 2 && parts[0] === "msg" && parts[1]) {
+      const timestamp = parseInt(parts[1]);
+      return isNaN(timestamp) ? null : timestamp;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 // Validate message content
 function isValidMessage(content: string): boolean {
   if (!content || content.trim().length === 0) {
@@ -89,7 +103,7 @@ async function getUserFromToken(
   kv: KVNamespace,
   authHeader?: string
 ): Promise<{ id: string; username: string; role: string } | null> {
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+  if (!authHeader?.startsWith("Bearer ")) {
     return null;
   }
 
@@ -98,11 +112,15 @@ async function getUserFromToken(
   try {
     // Try to get user ID from session token
     const userId = await kv.get(`session:${token}`);
-    if (!userId) return null;
+    if (!userId) {
+      return null;
+    }
 
     // Get user data
     const userData = await kv.get(`guest:${userId}`);
-    if (!userData) return null;
+    if (!userData) {
+      return null;
+    }
 
     const user = JSON.parse(userData);
     return {
@@ -171,20 +189,46 @@ export async function onRequestGet(context: { request: Request; env: Env }) {
   const url = new URL(request.url);
   const roomId = url.searchParams.get("roomId") ?? "main";
   const limit = parseInt(url.searchParams.get("limit") ?? "50");
+  const after = url.searchParams.get("after"); // For polling new messages
 
   try {
-    const messages = await getRecentMessages(
+    let messages = await getRecentMessages(
       env.CACHE,
       roomId,
       Math.min(limit, 100)
     );
 
-    return createSuccessResponse({
-      data: {
-        messages,
-        roomId,
-        count: messages.length,
+    // If 'after' parameter is provided, filter messages newer than the specified message ID
+    if (after && after.trim() !== "") {
+      const afterTimestamp = extractTimestampFromMessageId(after);
+      if (afterTimestamp) {
+        messages = messages.filter((msg) => {
+          const msgTimestamp = extractTimestampFromMessageId(msg.id);
+          return msgTimestamp && msgTimestamp > afterTimestamp;
+        });
+      }
+    }
+
+    // Transform messages to match frontend expectations
+    const transformedMessages = messages.map((msg) => ({
+      id: msg.id,
+      content: msg.content,
+      user: {
+        id: msg.userId,
+        username: msg.username,
+        displayName: msg.username,
       },
+      timestamp: msg.timestamp,
+      createdAt: msg.timestamp,
+      roomId: roomId,
+      type: msg.type,
+      metadata: msg.metadata,
+    }));
+
+    return createSuccessResponse({
+      messages: transformedMessages,
+      roomId,
+      count: transformedMessages.length,
     });
   } catch (error) {
     console.error("Error fetching chat messages:", error);
@@ -242,9 +286,25 @@ export async function onRequestPost(context: { request: Request; env: Env }) {
       // Don't fail the request if analytics fails
     }
 
+    // Transform message to match frontend expectations
+    const transformedMessage = {
+      id: message.id,
+      content: message.content,
+      user: {
+        id: message.userId,
+        username: message.username,
+        displayName: message.username,
+      },
+      timestamp: message.timestamp,
+      createdAt: message.timestamp,
+      roomId: roomId,
+      type: message.type,
+      metadata: message.metadata,
+    };
+
     return createSuccessResponse({
-      data: message,
-      message: "Message sent successfully",
+      message: transformedMessage,
+      success: true,
     });
   } catch (error) {
     console.error("Error sending chat message:", error);
