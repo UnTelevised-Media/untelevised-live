@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useCallback } from "react";
 import {
   VideoDisplayMode,
   PrimaryVideoConfig,
@@ -10,9 +10,10 @@ import {
 } from "@/types";
 import PrimaryVideoPlayer from "./PrimaryVideoPlayer";
 import StreamGrid from "../stream/StreamGrid";
+import { OfflineFallback } from "./OfflineFallback";
 import { useVideoMode } from "@/hooks/useVideoMode";
 import { cn } from "@/lib/utils";
-import { AlertTriangle, Settings, Monitor, Grid3X3 } from "lucide-react";
+import { AlertTriangle, Monitor, Grid3X3 } from "lucide-react";
 
 interface VideoDisplayManagerProps {
   className?: string;
@@ -25,28 +26,16 @@ export const VideoDisplayManager = ({
   showModeIndicator = true,
   allowModeSwitch = false,
 }: VideoDisplayManagerProps) => {
-  const {
-    currentMode,
-    isLoading,
-    error,
-    switchMode,
-    updatePrimaryVideo,
-    updateStreamWall,
-  } = useVideoMode();
-
-  const [localError, setLocalError] = useState<string | null>(null);
+  const { currentMode, switchMode, updatePrimaryVideo, updateStreamWall } =
+    useVideoMode();
 
   const handlePrimaryVideoConfigChange = useCallback(
     async (config: Partial<PrimaryVideoConfig>) => {
       try {
         await updatePrimaryVideo(config);
-        setLocalError(null);
       } catch (err) {
-        const errorMessage =
-          err instanceof Error
-            ? err.message
-            : "Failed to update primary video config";
-        setLocalError(errorMessage);
+        console.error("Failed to update primary video config:", err);
+        // Don't show error UI, just log it
       }
     },
     [updatePrimaryVideo]
@@ -56,13 +45,9 @@ export const VideoDisplayManager = ({
     async (config: Partial<StreamWallConfig>) => {
       try {
         await updateStreamWall(config);
-        setLocalError(null);
       } catch (err) {
-        const errorMessage =
-          err instanceof Error
-            ? err.message
-            : "Failed to update stream wall config";
-        setLocalError(errorMessage);
+        console.error("Failed to update stream wall config:", err);
+        // Don't show error UI, just log it
       }
     },
     [updateStreamWall]
@@ -72,115 +57,37 @@ export const VideoDisplayManager = ({
     async (mode: VideoDisplayMode) => {
       try {
         await switchMode(mode);
-        setLocalError(null);
       } catch (err) {
-        const errorMessage =
-          err instanceof Error ? err.message : "Failed to switch video mode";
-        setLocalError(errorMessage);
+        console.error("Failed to switch video mode:", err);
+        // Don't show error UI, just log it
       }
     },
     [switchMode]
   );
 
   const handleError = useCallback((errorMessage: string) => {
-    setLocalError(errorMessage);
+    console.error("Video display error:", errorMessage);
+    // Don't show error UI, just log it
   }, []);
 
-  if (isLoading) {
-    return (
-      <div
-        className={cn(
-          "relative w-full h-full min-h-[400px] bg-dark-900 rounded-lg overflow-hidden",
-          className
-        )}
-      >
-        {/* Enhanced skeleton with shimmer effect */}
-        <div className="absolute inset-0 bg-gradient-to-br from-gray-800 to-gray-900">
-          <div className="absolute inset-0 bg-gradient-to-r from-transparent via-gray-700/20 to-transparent animate-pulse" />
+  // Remove loading skeleton - always show content immediately
+  // The useVideoMode hook now provides immediate fallback content
 
-          <div className="absolute inset-0 flex items-center justify-center">
-            <div className="text-center text-gray-400">
-              <div className="w-10 h-10 border-2 border-primary-600/30 border-t-primary-600 rounded-full animate-spin mx-auto mb-3" />
-              <p className="text-sm font-medium">Loading Video</p>
-            </div>
-          </div>
+  // Only show error state for critical errors, not configuration issues
+  // Most errors should fall through to show fallback content instead
 
-          {/* Mock video interface elements */}
-          <div className="absolute top-4 left-4 bg-black/30 rounded px-3 py-1">
-            <div className="w-20 h-4 bg-gray-600/40 rounded" />
-          </div>
-          <div className="absolute top-4 right-4 bg-red-600/30 rounded px-2 py-1">
-            <div className="w-8 h-4 bg-red-500/40 rounded" />
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (error ?? localError) {
-    return (
-      <div
-        className={cn(
-          "relative w-full h-full min-h-[400px] bg-dark-900 rounded-lg",
-          className
-        )}
-      >
-        <div className="absolute inset-0 flex items-center justify-center">
-          <div className="text-center text-gray-400">
-            <AlertTriangle className="w-16 h-16 mx-auto mb-4 text-red-500" />
-            <h3 className="text-xl font-semibold mb-2 text-red-400">
-              Configuration Error
-            </h3>
-            <p className="mb-4">{error ?? localError}</p>
-            <button
-              onClick={() => window.location.reload()}
-              className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
-            >
-              Reload
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
+  // The useVideoMode hook now always provides a fallback mode
+  // so currentMode should never be null. If it is, show fallback content.
   if (!currentMode) {
+    // This should rarely happen now, but provide a fallback just in case
     return (
-      <div
-        className={cn(
-          "relative w-full h-full min-h-[400px] bg-dark-900 rounded-lg",
-          className
-        )}
-      >
-        <div className="absolute inset-0 flex items-center justify-center">
-          <div className="text-center text-gray-400">
-            <Settings className="w-16 h-16 mx-auto mb-4" />
-            <h3 className="text-xl font-semibold mb-2">
-              No Video Mode Configured
-            </h3>
-            <p className="mb-4">
-              Please configure a video display mode in the admin dashboard
-            </p>
-            {allowModeSwitch && (
-              <div className="flex justify-center space-x-4">
-                <button
-                  onClick={() => handleModeSwitch("primary")}
-                  className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors flex items-center space-x-2"
-                >
-                  <Monitor className="w-4 h-4" />
-                  <span>Primary Video</span>
-                </button>
-                <button
-                  onClick={() => handleModeSwitch("stream-wall")}
-                  className="px-4 py-2 bg-secondary-600 text-white rounded-lg hover:bg-secondary-700 transition-colors flex items-center space-x-2"
-                >
-                  <Grid3X3 className="w-4 h-4" />
-                  <span>Stream Wall</span>
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
+      <div className={cn("relative w-full h-full", className)}>
+        <OfflineFallback
+          className="w-full h-full"
+          showControls={true}
+          autoplay={true}
+          muted={true}
+        />
       </div>
     );
   }

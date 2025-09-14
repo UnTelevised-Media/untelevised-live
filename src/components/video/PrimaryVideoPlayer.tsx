@@ -17,7 +17,6 @@ import {
   AlertTriangle,
   Wifi,
   WifiOff,
-  Loader2,
 } from "lucide-react";
 
 interface PrimaryVideoPlayerProps {
@@ -45,7 +44,7 @@ const PrimaryVideoPlayer = ({
   const [isMuted, setIsMuted] = useState(config.muted);
   const [volume, setVolume] = useState(0.8);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
+  // Removed isLoading state - placeholder video serves as loading screen
   const [error, setError] = useState<string | null>(null);
   const [isHealthy, setIsHealthy] = useState(true);
   const [latency, setLatency] = useState<number | null>(null);
@@ -141,7 +140,6 @@ const PrimaryVideoPlayer = ({
   // Event handlers
   const handlePlay = useCallback(() => {
     setIsPlaying(true);
-    setIsLoading(false);
     setError(null);
     analytics.recordEvent("play", { streamId: stream.id });
     onStreamStart?.();
@@ -155,7 +153,6 @@ const PrimaryVideoPlayer = ({
   const handleError = useCallback(
     (errorMessage: string) => {
       setError(errorMessage);
-      setIsLoading(false);
       setIsPlaying(false);
       analytics.recordEvent("error", {
         streamId: stream.id,
@@ -333,15 +330,7 @@ const PrimaryVideoPlayer = ({
         className
       )}
     >
-      {/* Loading overlay */}
-      {isLoading && (
-        <div className="absolute inset-0 flex items-center justify-center bg-dark-900/80 z-10">
-          <div className="text-center text-white">
-            <Loader2 className="w-12 h-12 mx-auto mb-4 animate-spin" />
-            <p>Loading stream...</p>
-          </div>
-        </div>
-      )}
+      {/* No loading overlay - placeholder video serves as loading screen */}
 
       {/* Main player */}
       <div className="w-full h-full">{renderPlayer()}</div>

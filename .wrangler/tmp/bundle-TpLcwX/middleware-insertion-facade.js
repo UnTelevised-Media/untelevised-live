@@ -1,8 +1,8 @@
-				import worker, * as OTHER_EXPORTS from "R:\\Development\\untelevised-live\\.wrangler\\tmp\\pages-fxGzNo\\functionsWorker-0.5312322408724779.mjs";
+				import worker, * as OTHER_EXPORTS from "R:\\Development\\untelevised-live\\.wrangler\\tmp\\pages-O6hYEI\\functionsWorker-0.00039503359791126513.mjs";
 				import * as __MIDDLEWARE_0__ from "R:\\Development\\untelevised-live\\node_modules\\.pnpm\\wrangler@4.33.1_@cloudflare+workers-types@4.20250902.0\\node_modules\\wrangler\\templates\\middleware\\middleware-ensure-req-body-drained.ts";
 import * as __MIDDLEWARE_1__ from "R:\\Development\\untelevised-live\\node_modules\\.pnpm\\wrangler@4.33.1_@cloudflare+workers-types@4.20250902.0\\node_modules\\wrangler\\templates\\middleware\\middleware-miniflare3-json-error.ts";
 
-				export * from "R:\\Development\\untelevised-live\\.wrangler\\tmp\\pages-fxGzNo\\functionsWorker-0.5312322408724779.mjs";
+				export * from "R:\\Development\\untelevised-live\\.wrangler\\tmp\\pages-O6hYEI\\functionsWorker-0.00039503359791126513.mjs";
 				const MIDDLEWARE_TEST_INJECT = "__INJECT_FOR_TESTING_WRANGLER_MIDDLEWARE__";
 				export const __INTERNAL_WRANGLER_MIDDLEWARE__ = [
 					

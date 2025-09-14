@@ -222,7 +222,7 @@ const AdminDashboard = () => {
       <div className="container mx-auto p-6">
         <div className="flex items-center justify-center min-h-[400px]">
           <div className="text-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600 mx-auto mb-4"></div>
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600 mx-auto mb-4" />
             <p className="text-gray-400">Loading admin dashboard...</p>
           </div>
         </div>
@@ -243,7 +243,7 @@ const AdminDashboard = () => {
               Access Denied
             </h2>
             <p className="text-gray-400 mb-4">
-              You don't have permission to access the admin dashboard.
+              You don&apos;t have permission to access the admin dashboard.
             </p>
             <p className="text-gray-500 text-sm">
               Required: Admin role or admin.access permission

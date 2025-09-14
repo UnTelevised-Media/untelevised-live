@@ -328,15 +328,7 @@ export const OfflineFallback = ({
         </div>
       )}
 
-      {/* Loading States */}
-      {!isVideoLoaded && !videoError && (
-        <div className="absolute inset-0 flex items-center justify-center bg-dark-900/80 z-30">
-          <div className="text-center text-white">
-            <div className="w-12 h-12 border-4 border-primary-600 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-            <p>Loading fallback content...</p>
-          </div>
-        </div>
-      )}
+      {/* No loading states - placeholder video serves as loading screen */}
     </div>
   );
 };
