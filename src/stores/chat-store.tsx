@@ -483,11 +483,20 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
   const sendMessage = useCallback(
     async (content: string): Promise<boolean> => {
       try {
+        // Get authentication token from localStorage
+        const token = localStorage.getItem("authToken");
+        const headers: Record<string, string> = {
+          "Content-Type": "application/json",
+        };
+
+        // Add Authorization header if token exists
+        if (token) {
+          headers["Authorization"] = `Bearer ${token}`;
+        }
+
         const response = await fetch("/api/chat/messages", {
           method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
+          headers,
           credentials: "include", // Include auth cookies
           body: JSON.stringify({
             content,
