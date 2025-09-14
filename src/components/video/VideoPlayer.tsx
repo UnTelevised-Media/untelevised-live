@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useCallback } from "react";
-import HlsJs, { Events } from "hls.js";
+import HlsJs, { Events, ErrorDetails, ErrorTypes } from "hls.js";
 import {
   Play,
   Pause,
@@ -143,9 +143,29 @@ const VideoPlayer = ({
       hls.on(Events.ERROR, (event, data) => {
         console.error("HLS Error:", data);
         if (data.fatal) {
-          setError(`Streaming error: ${data.details}`);
+          let errorMessage = "Stream unavailable";
+
+          // Provide more specific error messages based on error type and details
+          if (data.type === ErrorTypes.NETWORK_ERROR) {
+            switch (data.details) {
+              case ErrorDetails.MANIFEST_LOAD_ERROR:
+                errorMessage = "Stream not found or unavailable";
+                break;
+              case ErrorDetails.MANIFEST_LOAD_TIMEOUT:
+                errorMessage = "Stream connection timeout";
+                break;
+              default:
+                errorMessage = "Network connection error";
+            }
+          } else if (data.details === ErrorDetails.MANIFEST_PARSING_ERROR) {
+            errorMessage = "Invalid stream format";
+          } else {
+            errorMessage = `Streaming error: ${data.details}`;
+          }
+
+          setError(errorMessage);
           setIsLoading(false);
-          onError?.(data.details ?? "Unknown streaming error");
+          onError?.(errorMessage);
         }
       });
 

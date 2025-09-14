@@ -45,7 +45,36 @@ binding = "UNTELEVISED-LIVE"
 [env.preview]
 name = "untelevised-live-preview"
 
-# Durable Objects removed - deployed separately as Worker
+# Preview environment variables
+[env.preview.vars]
+ENVIRONMENT = "preview"
+NEXT_PUBLIC_APP_URL = "https://untelevised-live-preview.pages.dev"
+NEXT_PUBLIC_WEBSOCKET_URL = "wss://untelevised-live-preview.pages.dev"
+DEFAULT_HLS_URL = "https://live-preview.untelevised.live/hls.m3u8"
+DEFAULT_DASH_URL = "https://live-preview.untelevised.live/dash.mpd"
+MAX_CONCURRENT_STREAMS = "2"
+DEFAULT_STREAM_QUALITY = "auto"
+MAX_CHAT_MESSAGES = "500"
+CHAT_RATE_LIMIT = "3"
+SLOW_MODE_DURATION = "15"
+ENABLE_AI_STREAM_SELECTION = "false"
+ENABLE_ANALYTICS = "true"
+ENABLE_MODERATION = "true"
+ENABLE_EMOTES = "true"
+
+# Preview R2 Storage
+[[env.preview.r2_buckets]]
+binding = "STORAGE"
+bucket_name = "untelevised-live-preview"
+
+# Preview KV - You'll need to create this and update the ID
+[[env.preview.kv_namespaces]]
+binding = "CACHE"
+id = "your-preview-kv-namespace-id"
+
+# Preview Analytics Engine
+[[env.preview.analytics_engine_datasets]]
+binding = "UNTELEVISED-LIVE"
 
 # R2 Storage for video assets and user content
 [[r2_buckets]]

@@ -41,9 +41,9 @@ export function videoModeConfigToViewData(config: VideoModeConfig): ViewData {
         (streamId) => ({
           id: streamId,
           title: `Stream ${streamId}`,
-          url: `https://example.com/stream/${streamId}`,
+          url: "", // No URL - will show offline placeholder
           type: "hls" as const,
-          status: "live" as const,
+          status: "offline" as const,
           viewerCount: 0,
           thumbnail: "",
           startedAt: new Date(),

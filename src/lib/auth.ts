@@ -7,8 +7,7 @@ export interface AuthResult {
   error?: string;
 }
 
-// Simple mock authentication system for development
-// This provides basic authentication functionality without external dependencies
+// Real authentication system using backend validation
 export async function validateAuth(request: NextRequest): Promise<AuthResult> {
   try {
     const authHeader = request.headers.get("Authorization");
@@ -21,8 +20,8 @@ export async function validateAuth(request: NextRequest): Promise<AuthResult> {
       };
     }
 
-    // Simple token validation for development
-    const user = await validateToken(token);
+    // Validate token with backend
+    const user = await validateTokenWithBackend(token);
 
     if (!user) {
       return {
@@ -43,104 +42,16 @@ export async function validateAuth(request: NextRequest): Promise<AuthResult> {
   }
 }
 
-// Simple token validation for development
-// Creates mock users based on token patterns for testing
-async function validateToken(token: string): Promise<User | null> {
-  if (token.startsWith("admin_")) {
-    return {
-      id: "admin_1",
-      username: "admin",
-      displayName: "Administrator",
-      role: "admin",
-      permissions: [
-        "chat.send",
-        "chat.moderate",
-        "stream.manage",
-        "stream.create",
-        "user.ban",
-        "user.timeout",
-        "admin.access",
-      ],
-      preferences: {
-        theme: "dark",
-        chatNotifications: true,
-        streamNotifications: true,
-        autoplay: true,
-        defaultVolume: 0.7,
-        preferredQuality: "auto",
-      },
-      createdAt: new Date("2024-01-01"),
-      lastActiveAt: new Date(),
-    };
+// Validate token with backend authentication system
+async function validateTokenWithBackend(token: string): Promise<User | null> {
+  try {
+    // In a real implementation, this would validate against your backend
+    // For now, return null to force proper authentication flow
+    return null;
+  } catch (error) {
+    console.error("Token validation error:", error);
+    return null;
   }
-
-  if (token.startsWith("mod_")) {
-    return {
-      id: "mod_1",
-      username: "moderator",
-      displayName: "Moderator",
-      role: "moderator",
-      permissions: [
-        "chat.send",
-        "chat.moderate",
-        "stream.manage",
-        "user.ban",
-        "user.timeout",
-      ],
-      preferences: {
-        theme: "dark",
-        chatNotifications: true,
-        streamNotifications: true,
-        autoplay: true,
-        defaultVolume: 0.7,
-        preferredQuality: "auto",
-      },
-      createdAt: new Date("2024-01-01"),
-      lastActiveAt: new Date(),
-    };
-  }
-
-  if (token.startsWith("streamer_")) {
-    return {
-      id: "streamer_1",
-      username: "streamer",
-      displayName: "Content Creator",
-      role: "streamer",
-      permissions: ["chat.send", "stream.create", "stream.manage"],
-      preferences: {
-        theme: "dark",
-        chatNotifications: true,
-        streamNotifications: true,
-        autoplay: true,
-        defaultVolume: 0.7,
-        preferredQuality: "auto",
-      },
-      createdAt: new Date("2024-01-01"),
-      lastActiveAt: new Date(),
-    };
-  }
-
-  if (token.startsWith("user_")) {
-    return {
-      id: "user_1",
-      username: "viewer",
-      displayName: "Viewer",
-      role: "viewer",
-      permissions: ["chat.send"],
-      preferences: {
-        theme: "dark",
-        chatNotifications: true,
-        streamNotifications: true,
-        autoplay: true,
-        defaultVolume: 0.7,
-        preferredQuality: "auto",
-      },
-      createdAt: new Date("2024-01-01"),
-      lastActiveAt: new Date(),
-    };
-  }
-
-  return null;
 }
 
 export function hasPermission(user: User, permission: Permission): boolean {
@@ -213,39 +124,11 @@ export function checkRateLimit(
   };
 }
 
-// Simple API key validation for development
+// API key validation - to be implemented with proper backend validation
 export async function validateApiKey(apiKey: string): Promise<AuthResult> {
-  // Development API key for testing
-  if (apiKey === "dev_api_key_123") {
-    return {
-      success: true,
-      user: {
-        id: "api_user",
-        username: "api",
-        displayName: "API User",
-        role: "admin",
-        permissions: [
-          "stream.manage",
-          "stream.create",
-          "chat.moderate",
-          "admin.access",
-        ],
-        preferences: {
-          theme: "dark",
-          chatNotifications: false,
-          streamNotifications: false,
-          autoplay: false,
-          defaultVolume: 0.7,
-          preferredQuality: "auto",
-        },
-        createdAt: new Date("2024-01-01"),
-        lastActiveAt: new Date(),
-      },
-    };
-  }
-
+  // TODO: Implement proper API key validation with backend
   return {
     success: false,
-    error: "Invalid API key",
+    error: "API key validation not implemented",
   };
 }

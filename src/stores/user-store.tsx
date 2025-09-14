@@ -1,6 +1,12 @@
 "use client";
 
-import { createContext, useContext, useReducer, ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useReducer,
+  ReactNode,
+  useEffect,
+} from "react";
 import { User, UserPreferences, Permission, UserRole } from "@/types";
 import { isSuccessResponse, isErrorResponse } from "@/lib/validation/utils";
 
@@ -111,19 +117,40 @@ interface UserContextType {
   setLoading: (loading: boolean) => void;
   setError: (error: string | null) => void;
   updatePreferences: (preferences: Partial<UserPreferences>) => void;
-  login: (email: string, password: string) => Promise<boolean>;
+  login: (usernameOrEmail: string, password: string) => Promise<boolean>;
+  register: (
+    username: string,
+    password: string,
+    email?: string,
+    displayName?: string
+  ) => Promise<boolean>;
   logout: () => void;
   hasPermission: (permission: string) => boolean;
   isModerator: () => boolean;
   isStreamer: () => boolean;
   isAdmin: () => boolean;
-  updateUserRole: (role: string) => Promise<boolean>;
+  updateUserRole: (userId: string, role: string) => Promise<boolean>;
+  loadUserFromToken: () => Promise<void>;
 }
 
 const UserContext = createContext<UserContextType | undefined>(undefined);
 
 export const UserProvider = ({ children }: { children: ReactNode }) => {
   const [state, dispatch] = useReducer(userReducer, initialState);
+
+  // Load user from token on mount
+  useEffect(() => {
+    const initializeAuth = async () => {
+      try {
+        await loadUserFromToken();
+      } catch (error) {
+        console.error("Failed to initialize authentication:", error);
+      }
+    };
+
+    initializeAuth();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const setUser = (user: User | null) => {
     dispatch({ type: "SET_USER", payload: user });
@@ -162,18 +189,30 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
 
   const logout = async () => {
     try {
-      await fetch("/api/auth/logout", {
-        method: "POST",
-        credentials: "include",
-      });
+      const token = localStorage.getItem("authToken");
+      if (token) {
+        await fetch("/api/auth/logout", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+          },
+        });
+      }
     } catch {
       console.warn("Logout API call failed");
     } finally {
+      // Clear local storage
+      localStorage.removeItem("authToken");
+      localStorage.removeItem("userPreferences");
       dispatch({ type: "LOGOUT" });
     }
   };
 
-  const login = async (email: string, password: string): Promise<boolean> => {
+  const login = async (
+    usernameOrEmail: string,
+    password: string
+  ): Promise<boolean> => {
     setLoading(true);
     setError(null);
 
@@ -183,37 +222,37 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
         headers: {
           "Content-Type": "application/json",
         },
-        credentials: "include",
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ username: usernameOrEmail, password }),
       });
 
       const data: unknown = await response.json();
 
       if (isSuccessResponse(data) && (data as { user?: unknown }).user) {
-        // Map the response to our User type
-        const userData = (
-          data as unknown as {
-            user: {
-              id: string;
-              username: string;
-              displayName?: string;
-              email: string;
-              avatar?: string;
-              role: string;
-              permissions?: string[];
-              preferences?: unknown;
-            };
-          }
-        ).user;
+        const responseData = data as any as {
+          user: {
+            id: string;
+            username: string;
+            displayName: string;
+            email?: string;
+            role: string;
+            permissions: string[];
+            isGuest: boolean;
+            createdAt: string;
+            lastActiveAt: string;
+          };
+          sessionToken: string;
+        };
+
+        const userData = responseData.user;
         const user: User = {
           id: userData.id,
           username: userData.username,
-          displayName: userData.displayName ?? userData.username,
+          displayName: userData.displayName,
           email: userData.email,
-          avatar: userData.avatar,
+          avatar: undefined, // Not provided by backend yet
           role: userData.role as UserRole,
-          permissions: (userData.permissions as Permission[]) ?? [],
-          preferences: (userData.preferences as UserPreferences) ?? {
+          permissions: userData.permissions as Permission[],
+          preferences: {
             theme: "dark",
             chatNotifications: true,
             streamNotifications: true,
@@ -221,9 +260,13 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
             defaultVolume: 0.7,
             preferredQuality: "auto",
           },
-          createdAt: new Date(),
-          lastActiveAt: new Date(),
+          createdAt: new Date(userData.createdAt),
+          lastActiveAt: new Date(userData.lastActiveAt),
         };
+
+        // Store the session token
+        localStorage.setItem("authToken", responseData.sessionToken);
+
         setUser(user);
         return true;
       } else {
@@ -234,9 +277,177 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
         }
         return false;
       }
-    } catch {
-      setError("Network error occurred");
+    } catch (error) {
+      handleAuthError(error, "Login");
       return false;
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const register = async (
+    username: string,
+    password: string,
+    email?: string,
+    displayName?: string
+  ): Promise<boolean> => {
+    setLoading(true);
+    setError(null);
+
+    try {
+      const response = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ username, password, email, displayName }),
+      });
+
+      const data: unknown = await response.json();
+
+      if (isSuccessResponse(data) && (data as { user?: unknown }).user) {
+        const responseData = data as any as {
+          user: {
+            id: string;
+            username: string;
+            displayName: string;
+            email?: string;
+            role: string;
+            permissions: string[];
+            isGuest: boolean;
+            createdAt: string;
+            lastActiveAt: string;
+          };
+          sessionToken: string;
+        };
+
+        const userData = responseData.user;
+        const user: User = {
+          id: userData.id,
+          username: userData.username,
+          displayName: userData.displayName,
+          email: userData.email,
+          avatar: undefined,
+          role: userData.role as UserRole,
+          permissions: userData.permissions as Permission[],
+          preferences: {
+            theme: "dark",
+            chatNotifications: true,
+            streamNotifications: true,
+            autoplay: true,
+            defaultVolume: 0.7,
+            preferredQuality: "auto",
+          },
+          createdAt: new Date(userData.createdAt),
+          lastActiveAt: new Date(userData.lastActiveAt),
+        };
+
+        // Store the session token
+        localStorage.setItem("authToken", responseData.sessionToken);
+
+        setUser(user);
+        return true;
+      } else {
+        if (isErrorResponse(data)) {
+          setError(data.error ?? "Registration failed");
+        } else {
+          setError("Registration failed");
+        }
+        return false;
+      }
+    } catch (error) {
+      handleAuthError(error, "Registration");
+      return false;
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleAuthError = (error: any, context: string) => {
+    console.error(`Authentication error in ${context}:`, error);
+
+    // If it's a 401 error, clear the token and user state
+    if (error?.status === 401 || error?.message?.includes("401")) {
+      localStorage.removeItem("authToken");
+      dispatch({ type: "LOGOUT" });
+      setError("Your session has expired. Please log in again.");
+    } else if (error?.status === 403) {
+      setError("You don't have permission to perform this action.");
+    } else {
+      setError(`${context} failed. Please try again.`);
+    }
+  };
+
+  const loadUserFromToken = async (): Promise<void> => {
+    const token = localStorage.getItem("authToken");
+    if (!token) {
+      return;
+    }
+
+    setLoading(true);
+    setError(null);
+
+    try {
+      const response = await fetch("/api/auth/profile", {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+      });
+
+      if (response.ok) {
+        const data: unknown = await response.json();
+        if (isSuccessResponse(data) && (data as { user?: unknown }).user) {
+          const responseData = data as any as {
+            user: {
+              id: string;
+              username: string;
+              displayName: string;
+              email?: string;
+              role: string;
+              permissions: string[];
+              isGuest: boolean;
+              createdAt: string;
+              lastActiveAt: string;
+            };
+          };
+
+          const userData = responseData.user;
+          const user: User = {
+            id: userData.id,
+            username: userData.username,
+            displayName: userData.displayName,
+            email: userData.email,
+            avatar: undefined,
+            role: userData.role as UserRole,
+            permissions: userData.permissions as Permission[],
+            preferences: {
+              theme: "dark",
+              chatNotifications: true,
+              streamNotifications: true,
+              autoplay: true,
+              defaultVolume: 0.7,
+              preferredQuality: "auto",
+            },
+            createdAt: new Date(userData.createdAt),
+            lastActiveAt: new Date(userData.lastActiveAt),
+          };
+
+          setUser(user);
+        }
+      } else if (response.status === 401) {
+        // Token is invalid, remove it silently on initial load
+        localStorage.removeItem("authToken");
+      } else {
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+      }
+    } catch (error) {
+      // Only show error if it's not a token validation failure on initial load
+      if (error instanceof Error && !error.message.includes("401")) {
+        handleAuthError(error, "Loading user profile");
+      }
+      localStorage.removeItem("authToken");
     } finally {
       setLoading(false);
     }
@@ -261,22 +472,40 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     return state.currentUser?.role === "admin";
   };
 
-  // Function to update user role (for admin self-assignment)
-  const updateUserRole = async (role: string): Promise<boolean> => {
+  // Function to update user role (admin only)
+  const updateUserRole = async (
+    userId: string,
+    role: string
+  ): Promise<boolean> => {
+    const token = localStorage.getItem("authToken");
+    if (!token) {
+      return false;
+    }
+
     try {
-      const response = await fetch("/api/auth/user", {
-        method: "PATCH",
+      const response = await fetch("/api/auth/profile?action=update-role", {
+        method: "PUT",
         headers: {
+          Authorization: `Bearer ${token}`,
           "Content-Type": "application/json",
         },
-        credentials: "include",
-        body: JSON.stringify({ role }),
+        body: JSON.stringify({ userId, role }),
       });
 
       if (response.ok) {
         const data: unknown = await response.json();
         if (isSuccessResponse(data) && (data as { user?: unknown }).user) {
-          setUser((data as unknown as { user: User }).user);
+          // If updating current user's role, update the state
+          if (userId === state.currentUser?.id) {
+            const userData = (data as any as { user: any }).user;
+            const updatedUser: User = {
+              ...state.currentUser,
+              role: userData.role as UserRole,
+              permissions: userData.permissions as Permission[],
+              lastActiveAt: new Date(userData.lastActiveAt),
+            };
+            setUser(updatedUser);
+          }
           return true;
         }
       }
@@ -296,12 +525,14 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     setError,
     updatePreferences,
     login,
+    register,
     logout,
     hasPermission,
     isModerator,
     isStreamer,
     isAdmin,
     updateUserRole,
+    loadUserFromToken,
   };
 
   return <UserContext.Provider value={value}>{children}</UserContext.Provider>;

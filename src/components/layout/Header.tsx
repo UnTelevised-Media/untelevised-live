@@ -2,13 +2,14 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useAuth } from "@/components/auth/SimpleAuthProvider";
+import { useUser } from "@/stores/user-store";
 import { useChat } from "@/stores/chat-store";
 import { cn } from "@/lib/utils";
-import { Menu, X, MessageCircle, Bell, Search } from "lucide-react";
+import { Menu, X, MessageCircle, Bell, Search, User } from "lucide-react";
 
 const Header = () => {
-  const { user, logout } = useAuth();
+  const { state, logout } = useUser();
+  const user = state.currentUser;
   const { state: chatState } = useChat();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
@@ -83,6 +84,11 @@ const Header = () => {
               {user ? (
                 <div className="flex items-center space-x-2">
                   <span className="text-white text-sm">{user.displayName}</span>
+                  <Link href="/profile">
+                    <button className="p-2 text-gray-400 hover:text-white transition-colors">
+                      <User className="w-4 h-4" />
+                    </button>
+                  </Link>
                   <button
                     onClick={logout}
                     className="px-3 py-1 bg-red-600 hover:bg-red-700 text-white text-sm rounded transition-colors"

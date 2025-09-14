@@ -11,10 +11,12 @@ interface Env {
 interface GuestUser {
   id: string;
   displayName: string;
-  role: "guest";
+  role: "viewer";
   createdAt: string;
   lastActive: string;
   sessionToken: string;
+  isGuest: boolean;
+  permissions: string[];
 }
 
 interface CreateGuestRequest {
@@ -107,7 +109,9 @@ async function getGuestUserByToken(
 ): Promise<GuestUser | null> {
   try {
     const userId = await kv.get(`session:${token}`);
-    if (!userId) return null;
+    if (!userId) {
+      return null;
+    }
 
     return await getGuestUser(kv, userId);
   } catch {
@@ -135,10 +139,12 @@ export async function onRequestPost(context: { request: Request; env: Env }) {
     const guestUser: GuestUser = {
       id: generateGuestId(),
       displayName: displayName.trim(),
-      role: "guest",
+      role: "viewer",
       createdAt: new Date().toISOString(),
       lastActive: new Date().toISOString(),
       sessionToken: generateSessionToken(),
+      isGuest: true,
+      permissions: ["chat.send"],
     };
 
     // Save to KV storage

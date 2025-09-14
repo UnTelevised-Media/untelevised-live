@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { useAuth } from "@/components/auth/SimpleAuthProvider";
+import { useUser } from "@/stores/user-store";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -23,7 +23,7 @@ const LoginPage = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
 
-  const { login } = useAuth();
+  const { login } = useUser();
   const router = useRouter();
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -128,14 +128,18 @@ const LoginPage = () => {
           </form>
 
           <div className="mt-6 text-center">
-            <p className="text-gray-400 text-sm">Demo credentials:</p>
-            <div className="mt-2 space-y-1 text-xs text-gray-500">
-              <p>Admin: admin / admin</p>
-              <p>Viewer: viewer / viewer</p>
-            </div>
+            <p className="text-gray-400 text-sm">
+              Don&apos;t have an account?{" "}
+              <Link
+                href="/register"
+                className="text-primary-400 hover:text-primary-300"
+              >
+                Create one
+              </Link>
+            </p>
           </div>
 
-          <div className="mt-6 text-center">
+          <div className="mt-4 text-center">
             <Link
               href="/"
               className="text-primary-400 hover:text-primary-300 text-sm"

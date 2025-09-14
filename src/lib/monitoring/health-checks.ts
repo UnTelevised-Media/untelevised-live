@@ -214,7 +214,7 @@ export class CloudflareHealthMonitor {
       // Test basic fetch to Durable Object
       const response = await (
         chatRoom as { fetch: (url: string) => Promise<Response> }
-      ).fetch("https://test.example.com/health");
+      ).fetch("http://localhost/health");
 
       const responseTime = Date.now() - startTime;
 

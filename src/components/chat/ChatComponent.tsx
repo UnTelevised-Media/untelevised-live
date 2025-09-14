@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
-import { useAuth } from "@/components/auth/SimpleAuthProvider";
+import { useUser } from "@/stores/user-store";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -19,7 +19,9 @@ const ChatComponent = ({
   roomId = "general",
   className = "",
 }: ChatComponentProps) => {
-  const { user, isAuthenticated } = useAuth();
+  const { state } = useUser();
+  const user = state.currentUser;
+  const isAuthenticated = state.isAuthenticated;
   const [ws, setWs] = useState<WebSocket | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [users, setUsers] = useState<ChatUser[]>([]);
