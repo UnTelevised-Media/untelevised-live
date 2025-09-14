@@ -39,7 +39,7 @@ const defaultPreferences: UserPreferences = {
 const initialState: UserState = {
   currentUser: null,
   isAuthenticated: false,
-  isLoading: false,
+  isLoading: true, // Start with loading true since we check for token on mount
   error: null,
   preferences: defaultPreferences,
 };
@@ -381,6 +381,7 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
   const loadUserFromToken = async (): Promise<void> => {
     const token = localStorage.getItem("authToken");
     if (!token) {
+      setLoading(false); // No token, so we're done loading
       return;
     }
 

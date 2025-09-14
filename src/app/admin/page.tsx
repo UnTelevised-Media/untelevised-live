@@ -52,8 +52,9 @@ type AdminStream = Stream & {
 import { useRouter } from "next/navigation";
 
 const AdminDashboard = () => {
-  const { state } = useUser();
+  const { state, hasPermission, isAdmin } = useUser();
   const user = state.currentUser;
+  const isLoading = state.isLoading;
   const router = useRouter();
   const [pendingSubmissions, setPendingSubmissions] = useState<
     StreamSubmission[]
@@ -63,14 +64,51 @@ const AdminDashboard = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // For now, allow all authenticated users admin access
+    // Debug logging
+    console.log("Admin page - User state:", {
+      user: user
+        ? {
+            username: user.username,
+            role: user.role,
+            permissions: user.permissions,
+          }
+        : null,
+      isLoading,
+      isAdmin: user ? isAdmin() : false,
+      hasAdminAccess: user ? hasPermission("admin.access") : false,
+    });
+
+    // Don't redirect while still loading user data
+    if (isLoading) {
+      console.log("Admin page - Still loading user data");
+      return;
+    }
+
+    // Redirect if not authenticated
     if (!user) {
+      console.log("Admin page - No user, redirecting to login");
+      router.push("/login");
+      return;
+    }
+
+    // Check if user has admin permissions
+    const userIsAdmin = isAdmin();
+    const hasAdminAccess = hasPermission("admin.access");
+
+    console.log("Admin page - Permission check:", {
+      userIsAdmin,
+      hasAdminAccess,
+    });
+
+    if (!userIsAdmin && !hasAdminAccess) {
+      console.log("Admin page - No admin permissions, redirecting to home");
       router.push("/");
       return;
     }
 
+    console.log("Admin page - Access granted, loading data");
     loadData();
-  }, [user, router]);
+  }, [user, isLoading, router, isAdmin, hasPermission]);
 
   const loadData = async () => {
     try {
@@ -178,12 +216,43 @@ const AdminDashboard = () => {
     }
   };
 
-  if (!user) {
-    return <div>Loading...</div>;
+  // Show loading state while user data is being fetched
+  if (isLoading) {
+    return (
+      <div className="container mx-auto p-6">
+        <div className="flex items-center justify-center min-h-[400px]">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600 mx-auto mb-4"></div>
+            <p className="text-gray-400">Loading admin dashboard...</p>
+          </div>
+        </div>
+      </div>
+    );
   }
 
-  // For now, allow all authenticated users admin access
-  // Using simple authentication for development
+  // Show access denied if user doesn't have admin permissions
+  if (!user || (!isAdmin() && !hasPermission("admin.access"))) {
+    return (
+      <div className="container mx-auto p-6">
+        <div className="flex items-center justify-center min-h-[400px]">
+          <div className="text-center">
+            <div className="w-16 h-16 bg-red-500/20 rounded-full flex items-center justify-center mx-auto mb-4">
+              <span className="text-red-500 text-2xl">⚠</span>
+            </div>
+            <h2 className="text-xl font-semibold text-white mb-2">
+              Access Denied
+            </h2>
+            <p className="text-gray-400 mb-4">
+              You don't have permission to access the admin dashboard.
+            </p>
+            <p className="text-gray-500 text-sm">
+              Required: Admin role or admin.access permission
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="container mx-auto p-6">
