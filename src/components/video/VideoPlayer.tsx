@@ -43,7 +43,7 @@ const VideoPlayer = ({
   const [volume, setVolume] = useState(0.7);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showControls, setShowControls] = useState(true);
-  const [isLoading, setIsLoading] = useState(true);
+  // Removed isLoading state - placeholder video serves as loading screen
   const [error, setError] = useState<string | null>(null);
   const [, setQualities] = useState<StreamQuality[]>([]);
   const [currentQuality, setCurrentQuality] = useState<StreamQuality | null>(
@@ -124,7 +124,6 @@ const VideoPlayer = ({
       hls.attachMedia(video);
 
       hls.on(Events.MANIFEST_PARSED, () => {
-        setIsLoading(false);
         setError(null);
 
         // Extract available qualities
@@ -164,7 +163,6 @@ const VideoPlayer = ({
           }
 
           setError(errorMessage);
-          setIsLoading(false);
           onError?.(errorMessage);
         }
       });
@@ -184,13 +182,11 @@ const VideoPlayer = ({
     } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
       // Native HLS support (Safari)
       video.src = stream.url;
-      setIsLoading(false);
       if (autoplay) {
         attemptAutoplay();
       }
     } else {
       setError("HLS not supported in this browser");
-      setIsLoading(false);
     }
 
     return () => {
@@ -220,17 +216,16 @@ const VideoPlayer = ({
   }, [onPause]);
 
   const handleLoadStart = useCallback(() => {
-    setIsLoading(true);
+    // No loading state - placeholder video serves as loading screen
   }, []);
 
   const handleCanPlay = useCallback(() => {
-    setIsLoading(false);
+    // No loading state - placeholder video serves as loading screen
   }, []);
 
   const handleError = useCallback(() => {
     const errorMessage = "Failed to load video";
     setError(errorMessage);
-    setIsLoading(false);
     onError?.(errorMessage);
   }, [onError]);
 
@@ -344,12 +339,7 @@ const VideoPlayer = ({
         onClick={togglePlay}
       />
 
-      {/* Loading spinner */}
-      {isLoading && (
-        <div className="absolute inset-0 flex items-center justify-center bg-black/50">
-          <div className="loading-spinner w-12 h-12" />
-        </div>
-      )}
+      {/* No loading spinner - placeholder video serves as loading screen */}
 
       {/* Autoplay failed overlay - show play button */}
       {autoplayFailed && !userInteracted && !isPlaying && (

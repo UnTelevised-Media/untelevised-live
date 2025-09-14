@@ -136,9 +136,24 @@ const DEFAULT_LAYOUTS: LayoutTemplate[] = [
   },
 ];
 
+// Default fallback mode to show immediately
+const getDefaultFallbackMode = (): VideoModeConfig => ({
+  mode: "primary",
+  primaryVideo: {
+    streamUrl: "", // Empty URL will trigger OfflineFallback
+    title: "UnTelevised Live",
+    autoplay: true,
+    controls: true,
+    muted: true,
+  },
+  lastUpdated: new Date(),
+});
+
 export function useVideoMode(): UseVideoModeReturn {
-  const [currentMode, setCurrentMode] = useState<VideoModeConfig | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [currentMode, setCurrentMode] = useState<VideoModeConfig | null>(
+    getDefaultFallbackMode()
+  );
+  const [isLoading] = useState(false); // Always false - no loading states
   const [error, setError] = useState<string | null>(null);
 
   // Use ref to avoid dependency issues
@@ -152,11 +167,8 @@ export function useVideoMode(): UseVideoModeReturn {
   // Load current video mode configuration
   const loadCurrentMode = useCallback(async () => {
     try {
-      setIsLoading(true);
       setError(null);
-
-      // Small delay to prevent flash of loading state for fast responses
-      const minLoadTime = new Promise((resolve) => setTimeout(resolve, 100));
+      // Don't set loading state - keep showing fallback content
 
       // Use public endpoint for reading video mode (accessible to anonymous users)
       const response = await fetch("/api/video-mode", {
@@ -166,33 +178,24 @@ export function useVideoMode(): UseVideoModeReturn {
         throw new Error(`Failed to load video mode: ${response.statusText}`);
       }
 
-      const [data] = await Promise.all([response.json(), minLoadTime]);
+      const data = await response.json();
       if (isSuccessResponse(data) && (data as { mode?: unknown }).mode) {
-        setCurrentMode(
-          (data as unknown as { mode: VideoModeConfig }).mode ?? null
-        );
+        const loadedMode = (data as unknown as { mode: VideoModeConfig }).mode;
+        // Only update if we got a valid mode with actual content
+        if (
+          loadedMode &&
+          (loadedMode.primaryVideo?.streamUrl || loadedMode.streamWall)
+        ) {
+          setCurrentMode(loadedMode);
+        }
+        // If no valid content, keep the fallback mode
       }
     } catch (err) {
-      console.warn("Failed to load video mode, using fallback:", err);
-
-      // Set fallback default mode - no stream URL, will show offline placeholder
-      const fallbackMode: VideoModeConfig = {
-        mode: "primary",
-        primaryVideo: {
-          streamUrl: process.env.NEXT_PUBLIC_DEFAULT_HLS_URL ?? "",
-          title: "UnTelevised Live",
-          autoplay: true,
-          controls: true,
-          muted: true, // Start muted for autoplay compliance
-        },
-        lastUpdated: new Date(),
-      };
-
-      setCurrentMode(fallbackMode);
-      setError("Using demo video mode");
-    } finally {
-      setIsLoading(false);
+      console.warn("Failed to load video mode, keeping fallback:", err);
+      // Don't change the current mode - keep showing fallback
+      setError(null); // Don't show error, just keep fallback
     }
+    // Never set loading to true - always show content
   }, []);
 
   // Switch video display mode
