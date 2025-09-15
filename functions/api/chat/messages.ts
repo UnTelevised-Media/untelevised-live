@@ -187,7 +187,7 @@ async function getRecentMessages(
     }
 
     const messages: ChatMessage[] = JSON.parse(messagesData);
-    return messages.slice(-limit).reverse(); // Get last N messages, newest first
+    return messages.slice(-limit); // Get last N messages, oldest first (for proper chat display)
   } catch (error) {
     console.error("Error fetching messages:", error);
     return [];

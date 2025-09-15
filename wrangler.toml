@@ -7,7 +7,8 @@ pages_build_output_dir = "dist"
 [vars]
 ENVIRONMENT = "production"
 NEXT_PUBLIC_APP_URL = "https://untelevised.live"
-NEXT_PUBLIC_R2_PUBLIC_URL = "https://b2b6ee479e3c33695b889febbad5f6e5.r2.cloudflarestorage.com/untelevised-live"
+NEXT_PUBLIC_R2_PUBLIC_URL = "https://pub-4a8241ce12974c76a04af4ecce3c0863.r2.dev"
+R2_PUBLIC_URL = "https://pub-4a8241ce12974c76a04af4ecce3c0863.r2.dev"
 DEFAULT_HLS_URL = "https://live.untelevised.live/hls.m3u8"
 NEXT_PUBLIC_WEBSOCKET_URL = "wss://untelevised.live"
 
@@ -15,5 +16,10 @@ NEXT_PUBLIC_WEBSOCKET_URL = "wss://untelevised.live"
 [[kv_namespaces]]
 binding = "CACHE"
 id = "007de9f64a3a477784d5cc41187a0fda"
+
+# R2 Buckets
+[[r2_buckets]]
+binding = "STORAGE"
+bucket_name = "untelevised-live"
 
 

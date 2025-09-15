@@ -189,6 +189,7 @@ const UserContext = createContext<UserContextType | undefined>(undefined);
 export const UserProvider = ({ children }: { children: ReactNode }) => {
   const [state, dispatch] = useReducer(userReducer, initialState);
   const [hasInitialized, setHasInitialized] = useState(false);
+  const [isHydrated, setIsHydrated] = useState(false);
 
   const setUser = useCallback((user: User | null) => {
     dispatch({ type: "SET_USER", payload: user });
@@ -402,6 +403,12 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
   );
 
   const loadUserFromToken = useCallback(async (): Promise<void> => {
+    // Check if we're in a browser environment
+    if (typeof window === "undefined") {
+      setLoading(false);
+      return;
+    }
+
     const token = localStorage.getItem("authToken");
 
     if (!token) {
@@ -436,7 +443,7 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
             username: userData.username,
             displayName: userData.displayName,
             email: userData.email,
-            avatar: undefined,
+            avatar: (userData as { avatar?: string }).avatar,
             role: userData.role as UserRole,
             permissions: userData.permissions as Permission[],
             preferences: {
@@ -469,7 +476,7 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     } finally {
       setLoading(false);
     }
-  }, [setUser, setLoading, setError]);
+  }, [setUser, setLoading, setError, setAuthenticated]);
 
   // Create guest user when explicitly requested
   const createGuestUser = useCallback(
@@ -584,9 +591,14 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     }
   };
 
-  // Load user from token on mount
+  // Handle hydration
   useEffect(() => {
-    if (hasInitialized) {
+    setIsHydrated(true);
+  }, []);
+
+  // Load user from token on mount (only after hydration)
+  useEffect(() => {
+    if (hasInitialized || !isHydrated) {
       return;
     }
 
@@ -596,12 +608,35 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
         setHasInitialized(true);
       } catch (error) {
         console.error("Failed to initialize authentication:", error);
+        // Still mark as initialized to prevent infinite loops
         setHasInitialized(true);
+        setLoading(false);
       }
     };
 
     initializeAuth();
-  }, [loadUserFromToken, hasInitialized]);
+  }, [loadUserFromToken, hasInitialized, isHydrated, setLoading]);
+
+  // Re-validate authentication when page becomes visible
+  useEffect(() => {
+    if (!isHydrated || !hasInitialized) {
+      return;
+    }
+
+    const handleVisibilityChange = () => {
+      if (
+        document.visibilityState === "visible" &&
+        localStorage.getItem("authToken")
+      ) {
+        // Re-validate authentication when page becomes visible
+        loadUserFromToken();
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () =>
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+  }, [loadUserFromToken, isHydrated, hasInitialized]);
 
   const value: UserContextType = {
     state,
