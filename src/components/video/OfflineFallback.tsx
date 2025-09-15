@@ -31,7 +31,7 @@ interface OfflineFallbackProps {
 
 export const OfflineFallback = ({
   className,
-  backgroundVideoPath = "/Static-Loop.mp4", // Always use local file first
+  backgroundVideoPath = `${process.env.NEXT_PUBLIC_R2_PUBLIC_URL ?? "https://b2b6ee479e3c33695b889febbad5f6e5.r2.cloudflarestorage.com/untelevised-live"}/Static-Loop.mp4`, // Use R2-hosted video
   overlayImagePath = "/youtube.png",
   showControls = true,
   autoplay = true,

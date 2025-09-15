@@ -7,3 +7,13 @@ pages_build_output_dir = "dist"
 [vars]
 ENVIRONMENT = "production"
 NEXT_PUBLIC_APP_URL = "https://untelevised.live"
+NEXT_PUBLIC_R2_PUBLIC_URL = "https://b2b6ee479e3c33695b889febbad5f6e5.r2.cloudflarestorage.com/untelevised-live"
+DEFAULT_HLS_URL = "https://live.untelevised.live/hls.m3u8"
+NEXT_PUBLIC_WEBSOCKET_URL = "wss://untelevised.live"
+
+# KV Namespaces
+[[kv_namespaces]]
+binding = "CACHE"
+id = "007de9f64a3a477784d5cc41187a0fda"
+
+
