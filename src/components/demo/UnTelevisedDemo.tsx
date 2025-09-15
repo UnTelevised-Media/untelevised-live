@@ -49,7 +49,6 @@ const UnTelevisedDemo = () => {
     error,
     actions,
   } = useUnTelevised({
-    roomId: "demo",
     autoConnect: true,
   });
 
