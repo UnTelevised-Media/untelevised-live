@@ -7,7 +7,7 @@ import AdminRoleManager from "@/components/admin/AdminRoleManager";
 
 import { useUser } from "@/stores/user-store";
 import { useVideoMode } from "@/hooks/useVideoMode";
-import { VideoDisplayMode, VideoModeConfig } from "@/types";
+import { VideoDisplayMode, VideoModeConfig, Permission } from "@/types";
 import { cn } from "@/lib/utils";
 import {
   Monitor,
@@ -23,12 +23,32 @@ import {
 
 const AdminVideoPage = () => {
   const { currentMode, isLoading, error, refreshConfig } = useVideoMode();
-  const { state, hasPermission, isAdmin: userIsAdmin } = useUser();
+  const { state } = useUser();
   const user = state.currentUser;
 
-  // Check if user has admin access
-  const isAdmin = userIsAdmin() || hasPermission("admin.access");
-  const canManageVideo = hasPermission("video.mode.switch");
+  // Check if user has admin access using direct property checking
+  const isAdmin = user?.role === "admin";
+  const hasAdminAccess =
+    user?.permissions?.includes("admin.access" as Permission) ?? false;
+  const canManageVideo =
+    user?.permissions?.includes("video.mode.switch" as Permission) ?? false;
+
+  // Debug logging
+  console.log("Admin video page - Authentication debug:", {
+    user: user
+      ? {
+          id: user.id,
+          username: user.username,
+          role: user.role,
+          permissions: user.permissions,
+          permissionsType: typeof user.permissions,
+          isArray: Array.isArray(user.permissions),
+        }
+      : null,
+    isAdmin,
+    hasAdminAccess,
+    canManageVideo,
+  });
   const [previewMode, setPreviewMode] = useState<"live" | "preview">("preview");
   const [lastUpdate, setLastUpdate] = useState<Date | null>(null);
 
@@ -72,7 +92,7 @@ const AdminVideoPage = () => {
     );
   }
 
-  if (!isAdmin && !canManageVideo) {
+  if (!isAdmin && !hasAdminAccess && !canManageVideo) {
     return (
       <div className="container mx-auto px-4 py-8">
         <div className="flex items-center justify-center min-h-[400px]">
@@ -85,7 +105,8 @@ const AdminVideoPage = () => {
               You don&apos;t have permission to access video management.
             </p>
             <p className="text-gray-500 text-sm mt-2">
-              Required permission: admin.access or video.mode.switch
+              Required: Admin role, admin.access permission, or
+              video.mode.switch permission
             </p>
           </div>
         </div>
@@ -128,14 +149,14 @@ const AdminVideoPage = () => {
       </div>
 
       {/* Admin Role Manager - Show if user is not admin */}
-      {!isAdmin && (
+      {!isAdmin && !hasAdminAccess && (
         <div className="mb-8">
           <AdminRoleManager />
         </div>
       )}
 
-      {/* Only show video controls if user is admin */}
-      {!isAdmin ? (
+      {/* Only show video controls if user has admin access */}
+      {!isAdmin && !hasAdminAccess && !canManageVideo ? (
         <div className="bg-gray-800 rounded-lg p-8 text-center">
           <AlertTriangle className="w-16 h-16 text-yellow-500 mx-auto mb-4" />
           <h2 className="text-xl font-semibold text-white mb-2">
