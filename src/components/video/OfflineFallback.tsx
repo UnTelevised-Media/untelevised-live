@@ -31,9 +31,7 @@ interface OfflineFallbackProps {
 
 export const OfflineFallback = ({
   className,
-  backgroundVideoPath = process.env.NEXT_PUBLIC_R2_PUBLIC_URL
-    ? `${process.env.NEXT_PUBLIC_R2_PUBLIC_URL}/Static-Loop.mp4`
-    : "/Static-Loop.mp4", // Fallback to local file if R2 URL not configured
+  backgroundVideoPath = "/Static-Loop.mp4", // Always use local file first
   overlayImagePath = "/youtube.png",
   showControls = true,
   autoplay = true,
@@ -51,10 +49,11 @@ export const OfflineFallback = ({
   const [videoError, setVideoError] = useState(false);
   const [imageError, setImageError] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
+  const [currentVideoSrc, setCurrentVideoSrc] = useState(backgroundVideoPath);
 
   const videoRef = useRef<HTMLVideoElement>(null);
 
-  // Handle video events
+  // Handle video events with fallback chain
   useEffect(() => {
     const video = videoRef.current;
     if (!video) {
@@ -67,8 +66,18 @@ export const OfflineFallback = ({
     };
 
     const handleError = () => {
+      console.error("Failed to load fallback video:", currentVideoSrc);
+
+      // Try fallback sources in order
+      if (currentVideoSrc.includes("r2.dev")) {
+        // If R2 fails, try local file
+        console.warn("R2 video failed, falling back to local file");
+        setCurrentVideoSrc("/Static-Loop.mp4");
+        return;
+      }
+
+      // If local file also fails, show error state
       setVideoError(true);
-      console.error("Failed to load fallback video:", backgroundVideoPath);
     };
 
     const handlePlay = () => setIsPlaying(true);
@@ -85,7 +94,7 @@ export const OfflineFallback = ({
       video.removeEventListener("play", handlePlay);
       video.removeEventListener("pause", handlePause);
     };
-  }, [backgroundVideoPath]);
+  }, [currentVideoSrc]);
 
   // Auto-play when video is loaded
   useEffect(() => {
@@ -159,8 +168,9 @@ export const OfflineFallback = ({
           muted={isMuted}
           playsInline
           preload="auto"
+          key={currentVideoSrc} // Force re-render when source changes
         >
-          <source src={backgroundVideoPath} type="video/mp4" />
+          <source src={currentVideoSrc} type="video/mp4" />
           Your browser does not support the video tag.
         </video>
       )}

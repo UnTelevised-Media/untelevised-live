@@ -1,6 +1,7 @@
 /**
  * Cloudflare Pages Function for Chat Statistics API
  * Handles GET /api/chat/stats - Real-time chat and viewer statistics
+ * Updated to use KV storage instead of Durable Objects
  */
 
 import {
@@ -9,7 +10,6 @@ import {
 } from "../../lib/response-helpers";
 
 interface Env {
-  CHAT_ROOM: DurableObjectNamespace;
   CACHE: KVNamespace;
   "UNTELEVISED-LIVE": AnalyticsEngineDataset;
 }
@@ -59,26 +59,51 @@ export async function onRequestGet(context: { request: Request; env: Env }) {
   }
 }
 
-// Get statistics from the chat room Durable Object
+// Get statistics from KV storage (active chat sessions)
 async function getChatRoomStats(env: Env, roomId: string) {
   try {
-    // Get the Durable Object instance
-    const id = env.CHAT_ROOM.idFromName(roomId);
-    const chatRoom = env.CHAT_ROOM.get(id);
+    // Get active chat sessions from KV
+    const chatSessionsKey = `chat:${roomId}:sessions`;
+    const sessionsData = await env.CACHE.get(chatSessionsKey);
 
-    // Make a request to get users
-    const response = await chatRoom.fetch("http://localhost/api/users");
+    let activeChatters = 0;
 
-    if (!response.ok) {
-      throw new Error(`Failed to get chat users: ${response.status}`);
+    if (sessionsData) {
+      const sessions = JSON.parse(sessionsData) as Array<{
+        userId: string;
+        username: string;
+        lastActiveAt: string;
+        isAuthenticated: boolean;
+      }>;
+
+      const now = Date.now();
+      const sessionTimeout = 5 * 60 * 1000; // 5 minutes
+
+      // Count active authenticated chatters (not guests)
+      activeChatters = sessions.filter((session) => {
+        const lastActive = new Date(session.lastActiveAt).getTime();
+        const isActive = now - lastActive < sessionTimeout;
+        const isAuthenticatedUser =
+          session.isAuthenticated &&
+          session.userId &&
+          session.userId !== "unknown" &&
+          !session.userId.startsWith("guest_");
+
+        return isActive && isAuthenticatedUser;
+      }).length;
+
+      // Clean up expired sessions
+      const activeSessions = sessions.filter((session) => {
+        const lastActive = new Date(session.lastActiveAt).getTime();
+        return now - lastActive < sessionTimeout;
+      });
+
+      if (activeSessions.length !== sessions.length) {
+        await env.CACHE.put(chatSessionsKey, JSON.stringify(activeSessions), {
+          expirationTtl: 300, // 5 minutes
+        });
+      }
     }
-
-    const data = (await response.json()) as { users: any[] };
-
-    // Count authenticated users (active chatters)
-    const activeChatters = data.users.filter(
-      (user) => user.id && user.id !== "unknown" && !user.isGuest
-    ).length;
 
     return { activeChatters };
   } catch (error) {
@@ -217,5 +242,101 @@ async function updateViewerSession(
   } catch (error) {
     console.error("Error updating viewer session:", error);
     throw error;
+  }
+}
+
+// Update or create a chat session
+async function updateChatSession(
+  env: Env,
+  roomId: string,
+  sessionData: {
+    userId: string;
+    username: string;
+    isAuthenticated: boolean;
+  }
+) {
+  const chatSessionsKey = `chat:${roomId}:sessions`;
+  const now = new Date().toISOString();
+
+  try {
+    // Get current chat sessions
+    const sessionsData = await env.CACHE.get(chatSessionsKey);
+    let sessions: Array<{
+      userId: string;
+      username: string;
+      lastActiveAt: string;
+      isAuthenticated: boolean;
+    }> = sessionsData ? JSON.parse(sessionsData) : [];
+
+    // Find existing session
+    const existingIndex = sessions.findIndex(
+      (s) => s.userId === sessionData.userId
+    );
+
+    const sessionEntry = {
+      userId: sessionData.userId,
+      username: sessionData.username,
+      lastActiveAt: now,
+      isAuthenticated: sessionData.isAuthenticated,
+    };
+
+    if (existingIndex >= 0) {
+      // Update existing session
+      sessions[existingIndex] = sessionEntry;
+    } else {
+      // Add new session
+      sessions.push(sessionEntry);
+    }
+
+    // Clean up old sessions (older than 10 minutes)
+    const cutoff = Date.now() - 10 * 60 * 1000;
+    sessions = sessions.filter((session) => {
+      const lastActive = new Date(session.lastActiveAt).getTime();
+      return lastActive > cutoff;
+    });
+
+    // Store updated sessions
+    await env.CACHE.put(chatSessionsKey, JSON.stringify(sessions), {
+      expirationTtl: 600, // 10 minutes
+    });
+  } catch (error) {
+    console.error("Error updating chat session:", error);
+    throw error;
+  }
+}
+
+// PUT /api/chat/stats - Update chat session (when user sends a message or is active in chat)
+export async function onRequestPut(context: { request: Request; env: Env }) {
+  const { request, env } = context;
+
+  try {
+    const body = (await request.json()) as {
+      userId: string;
+      username: string;
+      roomId?: string;
+      isAuthenticated?: boolean;
+    };
+
+    const { userId, username, roomId = "main", isAuthenticated = false } = body;
+
+    if (!userId || !username) {
+      return createErrorResponse(
+        "User ID and username are required",
+        null,
+        400
+      );
+    }
+
+    // Update chat session
+    await updateChatSession(env, roomId, {
+      userId,
+      username,
+      isAuthenticated,
+    });
+
+    return createSuccessResponse({ message: "Chat session updated" });
+  } catch (error) {
+    console.error("Error updating chat session:", error);
+    return createErrorResponse("Failed to update chat session", null, 500);
   }
 }
