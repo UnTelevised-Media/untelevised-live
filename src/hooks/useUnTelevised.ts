@@ -58,6 +58,11 @@ function useUnTelevised(
 
   // Initialize with stored user data
   useEffect(() => {
+    // Only run in browser environment
+    if (typeof window === "undefined") {
+      return;
+    }
+
     const storedUserMode =
       localStorage.getItem("untelevised_user_mode") ?? "guest";
     const storedUserId = localStorage.getItem("untelevised_user_id");

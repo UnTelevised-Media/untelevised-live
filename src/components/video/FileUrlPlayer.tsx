@@ -11,6 +11,7 @@ import {
   SkipBack,
   SkipForward,
   RotateCcw,
+  ExternalLink,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Stream, StreamQuality } from "@/types";
@@ -50,6 +51,9 @@ const FileUrlPlayer = ({
   const [error, setError] = useState<string | null>(null);
   const [userInteracted, setUserInteracted] = useState(false);
   const [autoplayFailed, setAutoplayFailed] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
+  const [corsError, setCorsError] = useState(false);
+  const [networkError, setNetworkError] = useState(false);
 
   // Auto-hide controls after 3 seconds of inactivity
   const showControlsTemporarily = useCallback(() => {
@@ -156,6 +160,122 @@ const FileUrlPlayer = ({
     return `${minutes}:${seconds.toString().padStart(2, "0")}`;
   }, []);
 
+  // Validate video URL and check for CORS issues
+  const validateVideoUrl = useCallback(
+    async (
+      url: string
+    ): Promise<{
+      isValid: boolean;
+      supportsCors: boolean;
+      error?: string;
+    }> => {
+      try {
+        // Basic URL validation
+        const urlObj = new URL(url);
+
+        // Check if it's a supported video format
+        const supportedExtensions = [
+          ".mp4",
+          ".webm",
+          ".avi",
+          ".mov",
+          ".mkv",
+          ".m4v",
+          ".flv",
+          ".ogg",
+        ];
+        const hasVideoExtension = supportedExtensions.some((ext) =>
+          urlObj.pathname.toLowerCase().includes(ext)
+        );
+
+        if (!hasVideoExtension) {
+          return {
+            isValid: false,
+            supportsCors: false,
+            error: "URL does not appear to be a video file",
+          };
+        }
+
+        // Check CORS support with a HEAD request
+        try {
+          const response = await fetch(url, {
+            method: "HEAD",
+            mode: "cors",
+            cache: "no-cache",
+          });
+
+          return {
+            isValid: response.ok,
+            supportsCors: true,
+            error: response.ok
+              ? undefined
+              : `HTTP ${response.status}: ${response.statusText}`,
+          };
+        } catch (corsError) {
+          // CORS error or network error
+          const errorMessage =
+            corsError instanceof Error ? corsError.message : "Unknown error";
+
+          if (
+            errorMessage.includes("CORS") ||
+            errorMessage.includes("Failed to fetch")
+          ) {
+            return {
+              isValid: true, // Assume valid, let video element handle it
+              supportsCors: false,
+              error: "CORS restrictions detected",
+            };
+          }
+
+          return {
+            isValid: false,
+            supportsCors: false,
+            error: errorMessage,
+          };
+        }
+      } catch (error) {
+        return {
+          isValid: false,
+          supportsCors: false,
+          error: error instanceof Error ? error.message : "Invalid URL",
+        };
+      }
+    },
+    []
+  );
+
+  // Retry mechanism for failed video loads
+  const handleRetry = useCallback(async () => {
+    if (retryCount >= 3) {
+      setError("Maximum retry attempts reached. Please check the video URL.");
+      return;
+    }
+
+    setRetryCount((prev) => prev + 1);
+    setError(null);
+    setIsLoading(true);
+    setCorsError(false);
+    setNetworkError(false);
+
+    // Validate URL before retrying
+    const validation = await validateVideoUrl(stream.url);
+    if (!validation.isValid && validation.error) {
+      setError(`URL validation failed: ${validation.error}`);
+      setIsLoading(false);
+      return;
+    }
+
+    if (!validation.supportsCors) {
+      setCorsError(true);
+    }
+
+    // Force video reload
+    const video = videoRef.current;
+    if (video) {
+      video.load(); // Reload the video
+    }
+  }, [retryCount, stream.url, validateVideoUrl]);
+
   // Attempt autoplay
   const attemptAutoplay = useCallback(async () => {
     const video = videoRef.current;
@@ -181,11 +301,39 @@ const FileUrlPlayer = ({
 
     setIsLoading(true);
     setError(null);
+    setRetryCount(0);
+    setCorsError(false);
+    setNetworkError(false);
 
-    // Set video source
-    video.src = stream.url;
-    video.muted = isMuted;
-    video.volume = volume;
+    // Validate URL before setting source
+    validateVideoUrl(stream.url)
+      .then((validation) => {
+        if (
+          !validation.isValid &&
+          validation.error &&
+          !validation.error.includes("CORS")
+        ) {
+          setError(`Invalid video URL: ${validation.error}`);
+          setIsLoading(false);
+          return;
+        }
+
+        if (!validation.supportsCors) {
+          setCorsError(true);
+        }
+
+        // Set video source
+        video.src = stream.url;
+        video.muted = isMuted;
+        video.volume = volume;
+      })
+      .catch((error) => {
+        console.error("URL validation error:", error);
+        // Continue with video loading even if validation fails
+        video.src = stream.url;
+        video.muted = isMuted;
+        video.volume = volume;
+      });
 
     // Video event handlers
     const handleLoadStart = () => setIsLoading(true);
@@ -217,8 +365,35 @@ const FileUrlPlayer = ({
       setIsPlaying(false);
       onPause?.();
     };
-    const handleError = () => {
-      const errorMessage = "Failed to load video file";
+    const handleVideoError = (event: Event) => {
+      const video = event.target as HTMLVideoElement;
+      let errorMessage = "Failed to load video file";
+
+      if (video.error) {
+        switch (video.error.code) {
+          case MediaError.MEDIA_ERR_ABORTED:
+            errorMessage = "Video loading was aborted";
+            break;
+          case MediaError.MEDIA_ERR_NETWORK:
+            errorMessage = "Network error while loading video";
+            setNetworkError(true);
+            break;
+          case MediaError.MEDIA_ERR_DECODE:
+            errorMessage = "Video format not supported or corrupted";
+            break;
+          case MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED:
+            errorMessage = "Video format or source not supported";
+            break;
+          default:
+            errorMessage = `Video error: ${video.error.message || "Unknown error"}`;
+        }
+      }
+
+      // Add CORS information if detected
+      if (corsError) {
+        errorMessage += " (CORS restrictions may apply)";
+      }
+
       setError(errorMessage);
       setIsLoading(false);
       onError?.(errorMessage);
@@ -234,7 +409,7 @@ const FileUrlPlayer = ({
     video.addEventListener("timeupdate", handleTimeUpdate);
     video.addEventListener("play", handlePlay);
     video.addEventListener("pause", handlePause);
-    video.addEventListener("error", handleError);
+    video.addEventListener("error", handleVideoError);
     document.addEventListener("fullscreenchange", handleFullscreenChange);
 
     return () => {
@@ -244,7 +419,7 @@ const FileUrlPlayer = ({
       video.removeEventListener("timeupdate", handleTimeUpdate);
       video.removeEventListener("play", handlePlay);
       video.removeEventListener("pause", handlePause);
-      video.removeEventListener("error", handleError);
+      video.removeEventListener("error", handleVideoError);
       document.removeEventListener("fullscreenchange", handleFullscreenChange);
     };
   }, [
@@ -258,6 +433,8 @@ const FileUrlPlayer = ({
     onPause,
     onError,
     onQualityChange,
+    validateVideoUrl,
+    corsError,
   ]);
 
   // Get file type from URL
@@ -296,17 +473,48 @@ const FileUrlPlayer = ({
       {/* Error state */}
       {error && (
         <div className="absolute inset-0 flex items-center justify-center bg-black/70">
-          <div className="text-center text-white p-6">
-            <div className="text-red-400 mb-2">⚠️</div>
-            <div className="font-medium mb-2">Video Error</div>
-            <div className="text-sm text-gray-300">{error}</div>
-            <button
-              onClick={() => window.location.reload()}
-              className="mt-4 px-4 py-2 bg-white/20 hover:bg-white/30 rounded-lg transition-colors"
-            >
-              <RotateCcw className="w-4 h-4 inline mr-2" />
-              Retry
-            </button>
+          <div className="text-center text-white p-6 max-w-md">
+            <div className="text-red-400 mb-4">⚠️</div>
+            <div className="font-medium mb-2">Video Loading Failed</div>
+            <div className="text-sm text-gray-300 mb-4">{error}</div>
+
+            <div className="flex flex-col space-y-3">
+              {retryCount < 3 && (
+                <button
+                  onClick={handleRetry}
+                  className="flex items-center justify-center space-x-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors"
+                >
+                  <RotateCcw className="w-4 h-4" />
+                  <span>Retry ({retryCount}/3)</span>
+                </button>
+              )}
+
+              <button
+                onClick={() =>
+                  window.open(stream.url, "_blank", "noopener,noreferrer")
+                }
+                className="flex items-center justify-center space-x-2 px-4 py-2 bg-green-600 hover:bg-green-700 rounded-lg transition-colors"
+              >
+                <ExternalLink className="w-4 h-4" />
+                <span>Open Direct Link</span>
+              </button>
+            </div>
+
+            {(corsError || networkError) && (
+              <div className="text-xs text-gray-400 mt-4 p-3 bg-gray-800 rounded-lg">
+                <p className="font-medium mb-1">Troubleshooting Tips:</p>
+                {corsError && (
+                  <p className="mb-1">
+                    • CORS restrictions may prevent direct playback
+                  </p>
+                )}
+                {networkError && (
+                  <p className="mb-1">• Check your internet connection</p>
+                )}
+                <p>• Try opening the direct link in a new tab</p>
+                <p>• Ensure the video URL is accessible and valid</p>
+              </div>
+            )}
           </div>
         </div>
       )}

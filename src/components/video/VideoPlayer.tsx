@@ -3,6 +3,12 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import HlsJs, { Events, ErrorDetails, ErrorTypes } from "hls.js";
 import {
+  MediaPlayer,
+  type MediaPlayerInstance,
+  type DashErrorEvent,
+  type QualityChangeEvent,
+} from "dashjs";
+import {
   Play,
   Pause,
   Volume2,
@@ -38,6 +44,7 @@ const VideoPlayer = ({
 }: VideoPlayerProps) => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const hlsRef = useRef<HlsJs | null>(null);
+  const dashRef = useRef<MediaPlayerInstance | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(muted);
   const [volume, setVolume] = useState(0.7);
@@ -98,10 +105,14 @@ const VideoPlayer = ({
       return;
     }
 
-    // Clean up previous HLS instance
+    // Clean up previous instances
     if (hlsRef.current) {
       hlsRef.current.destroy();
       hlsRef.current = null;
+    }
+    if (dashRef.current) {
+      dashRef.current.reset();
+      dashRef.current = null;
     }
 
     // Handle direct file URLs
@@ -123,6 +134,40 @@ const VideoPlayer = ({
         liveMaxLatencyDurationCount: 5,
         liveDurationInfinity: true,
         highBufferWatchdogPeriod: 2,
+        // Enhanced error recovery
+        // maxLoadingTimeout: 20000, // Not available in current HLS.js version
+        manifestLoadingTimeOut: 10000,
+        manifestLoadingMaxRetry: 4,
+        manifestLoadingRetryDelay: 500,
+        levelLoadingTimeOut: 10000,
+        levelLoadingMaxRetry: 4,
+        levelLoadingRetryDelay: 500,
+        fragLoadingTimeOut: 20000,
+        fragLoadingMaxRetry: 6,
+        fragLoadingRetryDelay: 500,
+        // CORS and authentication handling
+        xhrSetup: (xhr: XMLHttpRequest, url: string) => {
+          // Add CORS headers if needed
+          xhr.withCredentials = false;
+
+          // Add custom headers for authentication if URL suggests it's needed
+          if (url.includes("token=") || url.includes("auth=")) {
+            xhr.setRequestHeader("Access-Control-Allow-Origin", "*");
+          }
+
+          // Handle different domains
+          try {
+            const urlObj = new URL(url);
+            const currentDomain = window.location.hostname;
+
+            if (urlObj.hostname !== currentDomain) {
+              // For external domains, ensure proper CORS handling
+              xhr.setRequestHeader("Origin", window.location.origin);
+            }
+          } catch (error) {
+            console.warn("Failed to parse URL for CORS handling:", error);
+          }
+        },
       });
 
       hlsRef.current = hls;
@@ -148,29 +193,99 @@ const VideoPlayer = ({
 
       hls.on(Events.ERROR, (event, data) => {
         console.error("HLS Error:", data);
+
         if (data.fatal) {
           let errorMessage = "Stream unavailable";
+          let canRetry = false;
 
           // Provide more specific error messages based on error type and details
           if (data.type === ErrorTypes.NETWORK_ERROR) {
             switch (data.details) {
               case ErrorDetails.MANIFEST_LOAD_ERROR:
-                errorMessage = "Stream not found or unavailable";
+                if (data.response?.code === 403) {
+                  errorMessage =
+                    "Stream access forbidden (403). This stream may require authentication or have geographic restrictions.";
+                  canRetry = true;
+                } else if (data.response?.code === 404) {
+                  errorMessage =
+                    "Stream not found (404). The stream may have ended or the URL is incorrect.";
+                } else if (data.response?.code && data.response.code >= 500) {
+                  errorMessage =
+                    "Server error. The streaming service is experiencing issues.";
+                  canRetry = true;
+                } else {
+                  errorMessage = "Stream not found or unavailable";
+                  canRetry = true;
+                }
                 break;
               case ErrorDetails.MANIFEST_LOAD_TIMEOUT:
-                errorMessage = "Stream connection timeout";
+                errorMessage =
+                  "Stream connection timeout. Please check your internet connection.";
+                canRetry = true;
+                break;
+              case ErrorDetails.FRAG_LOAD_ERROR:
+                if (data.response?.code === 403) {
+                  errorMessage =
+                    "Stream segments access forbidden. Authentication may be required.";
+                } else {
+                  errorMessage = "Failed to load stream segments";
+                }
+                canRetry = true;
+                break;
+              case ErrorDetails.FRAG_LOAD_TIMEOUT:
+                errorMessage =
+                  "Stream segment timeout. Connection may be slow.";
+                canRetry = true;
                 break;
               default:
                 errorMessage = "Network connection error";
+                canRetry = true;
             }
-          } else if (data.details === ErrorDetails.MANIFEST_PARSING_ERROR) {
-            errorMessage = "Invalid stream format";
+          } else if (data.type === ErrorTypes.MEDIA_ERROR) {
+            switch (data.details) {
+              case ErrorDetails.MANIFEST_PARSING_ERROR:
+                errorMessage = "Invalid stream format or corrupted manifest";
+                break;
+              case ErrorDetails.FRAG_PARSING_ERROR:
+                errorMessage = "Stream format not supported or corrupted";
+                break;
+              default:
+                errorMessage = "Media playback error";
+                canRetry = true;
+            }
           } else {
             errorMessage = `Streaming error: ${data.details}`;
+            canRetry = true;
+          }
+
+          // Add additional context for CORS-related issues
+          if (data.response?.code === 0 || errorMessage.includes("CORS")) {
+            errorMessage += " (CORS restrictions may apply)";
+          }
+
+          // Attempt automatic recovery for recoverable errors
+          if (canRetry && data.type === ErrorTypes.NETWORK_ERROR) {
+            console.log("Attempting HLS recovery...");
+            try {
+              if (
+                data.details === ErrorDetails.FRAG_LOAD_ERROR ||
+                data.details === ErrorDetails.FRAG_LOAD_TIMEOUT
+              ) {
+                hls.startLoad();
+              } else {
+                hls.recoverMediaError();
+              }
+              return; // Don't show error if recovery is attempted
+            } catch (recoveryError) {
+              console.error("HLS recovery failed:", recoveryError);
+            }
           }
 
           setError(errorMessage);
           onError?.(errorMessage);
+        } else {
+          // Non-fatal errors - log but don't display to user
+          console.warn("HLS non-fatal error:", data);
         }
       });
 
@@ -193,8 +308,88 @@ const VideoPlayer = ({
         attemptAutoplay();
       }
     } else if (stream.type === "dash") {
-      // DASH streams would need a DASH.js implementation
-      setError("DASH streams not yet supported");
+      // DASH streams using dash.js
+      try {
+        const dash = MediaPlayer().create();
+        dashRef.current = dash;
+
+        // Configure DASH player
+        dash.updateSettings({
+          streaming: {
+            lowLatencyEnabled: true,
+            liveDelay: 3,
+            liveCatchUpMinDrift: 0.05,
+            liveCatchUpMaxDrift: 0.3,
+            fastSwitchEnabled: true,
+          },
+          debug: {
+            logLevel: 1, // Minimal logging in production
+          },
+        });
+
+        dash.initialize(video, stream.url, autoplay);
+
+        // Handle DASH events
+        dash.on("streamInitialized", () => {
+          setError(null);
+
+          // Extract available qualities
+          const bitrateInfoList = dash.getBitrateInfoListFor("video");
+          if (bitrateInfoList && bitrateInfoList.length > 0) {
+            const levels = bitrateInfoList.map((info) => ({
+              resolution: `${info.width}x${info.height}`,
+              bitrate: info.bitrate,
+              fps: 30, // DASH doesn't always provide FPS info
+            }));
+            setQualities(levels);
+          }
+
+          if (autoplay) {
+            attemptAutoplay();
+          }
+        });
+
+        dash.on("error", (error: DashErrorEvent) => {
+          console.error("DASH Error:", error);
+          let errorMessage = "DASH stream error";
+
+          if (error.error) {
+            switch (error.error.code) {
+              case "MANIFEST_LOADER_PARSING_FAILURE_ERROR_CODE":
+                errorMessage = "Invalid DASH manifest format";
+                break;
+              case "MANIFEST_LOADER_LOADING_FAILURE_ERROR_CODE":
+                errorMessage = "Failed to load DASH manifest";
+                break;
+              case "SEGMENTS_UNAVAILABLE_ERROR_CODE":
+                errorMessage = "DASH segments unavailable";
+                break;
+              default:
+                errorMessage = `DASH error: ${error.error.message ?? "Unknown error"}`;
+            }
+          }
+
+          setError(errorMessage);
+          onError?.(errorMessage);
+        });
+
+        dash.on("qualityChangeRendered", (event: QualityChangeEvent) => {
+          const quality = event.newQuality;
+          if (quality) {
+            const streamQuality: StreamQuality = {
+              resolution: `${quality.width}x${quality.height}`,
+              bitrate: quality.bitrate,
+              fps: 30,
+            };
+            setCurrentQuality(streamQuality);
+            onQualityChange?.(streamQuality);
+          }
+        });
+      } catch (error) {
+        console.error("Failed to initialize DASH player:", error);
+        setError("Failed to initialize DASH player");
+        onError?.("Failed to initialize DASH player");
+      }
     } else {
       setError(`${stream.type.toUpperCase()} not supported in this browser`);
     }
@@ -203,6 +398,10 @@ const VideoPlayer = ({
       if (hlsRef.current) {
         hlsRef.current.destroy();
         hlsRef.current = null;
+      }
+      if (dashRef.current) {
+        dashRef.current.reset();
+        dashRef.current = null;
       }
     };
   }, [

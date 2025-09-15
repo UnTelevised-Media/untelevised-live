@@ -12,13 +12,16 @@ import { isSuccessResponse } from "@/lib/validation/utils";
 
 // Helper function to get auth headers
 function getAuthHeaders(): Record<string, string> {
-  const token = localStorage.getItem("authToken");
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
   };
 
-  if (token) {
-    headers["Authorization"] = `Bearer ${token}`;
+  // Only access localStorage in browser environment
+  if (typeof window !== "undefined") {
+    const token = localStorage.getItem("authToken");
+    if (token) {
+      headers["Authorization"] = `Bearer ${token}`;
+    }
   }
 
   return headers;
@@ -362,6 +365,11 @@ export function useVideoMode(): UseVideoModeReturn {
 
   // Set up real-time updates via WebSocket or polling
   useEffect(() => {
+    // Only run in browser environment
+    if (typeof window === "undefined" || typeof document === "undefined") {
+      return;
+    }
+
     let pollInterval: NodeJS.Timeout | null = null;
 
     // Only poll when explicitly needed - video mode changes are infrequent

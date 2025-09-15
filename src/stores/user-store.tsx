@@ -214,15 +214,17 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
   const updatePreferences = (preferences: Partial<UserPreferences>) => {
     dispatch({ type: "UPDATE_PREFERENCES", payload: preferences });
 
-    // Persist preferences to localStorage
-    try {
-      const currentPrefs = JSON.parse(
-        localStorage.getItem("userPreferences") ?? "{}"
-      );
-      const newPrefs = { ...currentPrefs, ...preferences };
-      localStorage.setItem("userPreferences", JSON.stringify(newPrefs));
-    } catch (error) {
-      console.warn("Failed to save preferences to localStorage:", error);
+    // Persist preferences to localStorage (browser only)
+    if (typeof window !== "undefined") {
+      try {
+        const currentPrefs = JSON.parse(
+          localStorage.getItem("userPreferences") ?? "{}"
+        );
+        const newPrefs = { ...currentPrefs, ...preferences };
+        localStorage.setItem("userPreferences", JSON.stringify(newPrefs));
+      } catch (error) {
+        console.warn("Failed to save preferences to localStorage:", error);
+      }
     }
   };
 
@@ -291,8 +293,10 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
           lastActiveAt: new Date(userData.lastActiveAt),
         };
 
-        // Store the session token
-        localStorage.setItem("authToken", responseData.sessionToken);
+        // Store the session token (browser only)
+        if (typeof window !== "undefined") {
+          localStorage.setItem("authToken", responseData.sessionToken);
+        }
 
         setUser(user);
         return true;
@@ -463,14 +467,18 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
       } else {
         // Auth failed, clear token and allow anonymous access
         console.warn("Authentication failed, clearing token");
-        localStorage.removeItem("authToken");
+        if (typeof window !== "undefined") {
+          localStorage.removeItem("authToken");
+        }
         setUser(null);
         setAuthenticated(false);
       }
     } catch (error) {
       // Network or other error, clear token and allow anonymous access
       console.warn("Auth request failed, clearing token:", error);
-      localStorage.removeItem("authToken");
+      if (typeof window !== "undefined") {
+        localStorage.removeItem("authToken");
+      }
       setUser(null);
       setAuthenticated(false);
     } finally {
@@ -625,7 +633,12 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
 
   // Re-validate authentication when page becomes visible
   useEffect(() => {
-    if (!isHydrated || !hasInitialized) {
+    if (
+      !isHydrated ||
+      !hasInitialized ||
+      typeof window === "undefined" ||
+      typeof document === "undefined"
+    ) {
       return;
     }
 
