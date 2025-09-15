@@ -6,7 +6,6 @@
 interface Env {
   CACHE: KVNamespace;
   "UNTELEVISED-LIVE": AnalyticsEngineDataset;
-  CHAT_ROOM: DurableObjectNamespace;
 }
 
 interface ChatMessage {
@@ -224,6 +223,66 @@ async function saveMessage(
   }
 }
 
+// Update chat session when user is active
+async function updateChatSession(
+  kv: KVNamespace,
+  roomId: string,
+  sessionData: {
+    userId: string;
+    username: string;
+    isAuthenticated: boolean;
+  }
+): Promise<void> {
+  const chatSessionsKey = `chat:${roomId}:sessions`;
+  const now = new Date().toISOString();
+
+  try {
+    // Get current chat sessions
+    const sessionsData = await kv.get(chatSessionsKey);
+    let sessions: Array<{
+      userId: string;
+      username: string;
+      lastActiveAt: string;
+      isAuthenticated: boolean;
+    }> = sessionsData ? JSON.parse(sessionsData) : [];
+
+    // Find existing session
+    const existingIndex = sessions.findIndex(
+      (s) => s.userId === sessionData.userId
+    );
+
+    const sessionEntry = {
+      userId: sessionData.userId,
+      username: sessionData.username,
+      lastActiveAt: now,
+      isAuthenticated: sessionData.isAuthenticated,
+    };
+
+    if (existingIndex >= 0) {
+      // Update existing session
+      sessions[existingIndex] = sessionEntry;
+    } else {
+      // Add new session
+      sessions.push(sessionEntry);
+    }
+
+    // Clean up old sessions (older than 10 minutes)
+    const cutoff = Date.now() - 10 * 60 * 1000;
+    sessions = sessions.filter((session) => {
+      const lastActive = new Date(session.lastActiveAt).getTime();
+      return lastActive > cutoff;
+    });
+
+    // Store updated sessions
+    await kv.put(chatSessionsKey, JSON.stringify(sessions), {
+      expirationTtl: 600, // 10 minutes
+    });
+  } catch (error) {
+    console.error("Error updating chat session:", error);
+    // Don't throw error here to avoid breaking message sending
+  }
+}
+
 export async function onRequestGet(context: { request: Request; env: Env }) {
   const { request, env } = context;
   const url = new URL(request.url);
@@ -320,6 +379,13 @@ export async function onRequestPost(context: { request: Request; env: Env }) {
 
     // Save message
     await saveMessage(env.CACHE, roomId, message);
+
+    // Update chat session to track active chatters
+    await updateChatSession(env.CACHE, roomId, {
+      userId: user.id,
+      username: user.username,
+      isAuthenticated: user.role !== "viewer" || !user.id.startsWith("guest_"),
+    });
 
     // Log analytics event
     try {

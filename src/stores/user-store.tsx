@@ -404,7 +404,29 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     const token = localStorage.getItem("authToken");
 
     if (!token) {
-      setLoading(false); // No token, so we're done loading
+      // No token, create guest user for immediate functionality
+      const guestUser: User = {
+        id: `guest_${Date.now()}`,
+        username: `Guest${Math.floor(Math.random() * 10000)}`,
+        displayName: `Guest${Math.floor(Math.random() * 10000)}`,
+        email: undefined,
+        avatar: undefined,
+        role: "viewer",
+        permissions: ["chat.send"],
+        preferences: {
+          theme: "dark",
+          chatNotifications: true,
+          streamNotifications: true,
+          autoplay: true,
+          defaultVolume: 0.7,
+          preferredQuality: "auto",
+        },
+        createdAt: new Date(),
+        lastActiveAt: new Date(),
+      };
+
+      setUser(guestUser);
+      setLoading(false);
       return;
     }
 
@@ -449,26 +471,63 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
 
           setUser(user);
         }
-      } else if (response.status === 401) {
-        // Token is invalid, remove it silently on initial load
-        localStorage.removeItem("authToken");
-        dispatch({ type: "LOGOUT" });
       } else {
-        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+        // Auth failed, fall back to guest user instead of error
+        console.warn("Authentication failed, using guest mode");
+        localStorage.removeItem("authToken");
+
+        const guestUser: User = {
+          id: `guest_${Date.now()}`,
+          username: `Guest${Math.floor(Math.random() * 10000)}`,
+          displayName: `Guest${Math.floor(Math.random() * 10000)}`,
+          email: undefined,
+          avatar: undefined,
+          role: "viewer",
+          permissions: ["chat.send"],
+          preferences: {
+            theme: "dark",
+            chatNotifications: true,
+            streamNotifications: true,
+            autoplay: true,
+            defaultVolume: 0.7,
+            preferredQuality: "auto",
+          },
+          createdAt: new Date(),
+          lastActiveAt: new Date(),
+        };
+
+        setUser(guestUser);
       }
     } catch (error) {
-      // Only show error if it's not a token validation failure on initial load
-      if (error instanceof Error && !error.message.includes("401")) {
-        handleAuthError(error, "Loading user profile");
-      } else {
-        // Silent failure for token validation - just clear state
-        localStorage.removeItem("authToken");
-        dispatch({ type: "LOGOUT" });
-      }
+      // Network or other error, fall back to guest user
+      console.warn("Auth request failed, using guest mode:", error);
+      localStorage.removeItem("authToken");
+
+      const guestUser: User = {
+        id: `guest_${Date.now()}`,
+        username: `Guest${Math.floor(Math.random() * 10000)}`,
+        displayName: `Guest${Math.floor(Math.random() * 10000)}`,
+        email: undefined,
+        avatar: undefined,
+        role: "viewer",
+        permissions: ["chat.send"],
+        preferences: {
+          theme: "dark",
+          chatNotifications: true,
+          streamNotifications: true,
+          autoplay: true,
+          defaultVolume: 0.7,
+          preferredQuality: "auto",
+        },
+        createdAt: new Date(),
+        lastActiveAt: new Date(),
+      };
+
+      setUser(guestUser);
     } finally {
       setLoading(false);
     }
-  }, [setUser, setLoading, setError, handleAuthError]);
+  }, [setUser, setLoading, setError]);
 
   const hasPermission = (permission: string): boolean => {
     if (!state.currentUser) {
