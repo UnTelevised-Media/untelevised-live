@@ -33,7 +33,6 @@ interface UseUnTelevisedReturn {
 }
 
 interface UseUnTelevisedOptions {
-  roomId?: string;
   autoConnect?: boolean;
   reconnectAttempts?: number;
 }
@@ -41,11 +40,7 @@ interface UseUnTelevisedOptions {
 function useUnTelevised(
   options: UseUnTelevisedOptions = {}
 ): UseUnTelevisedReturn {
-  const {
-    roomId = "general",
-    autoConnect = true,
-    reconnectAttempts = 5,
-  } = options;
+  const { autoConnect = true, reconnectAttempts = 5 } = options;
 
   // State
   const [userInfo, setUserInfo] = useState<UnTelevisedUserInfo | null>(null);
@@ -138,19 +133,10 @@ function useUnTelevised(
     setError(null);
 
     try {
-      const wsUrl = new URL("/api/chat/websocket", window.location.origin);
-      wsUrl.protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-      wsUrl.searchParams.set("roomId", roomId);
-
-      if (userInfo) {
-        wsUrl.searchParams.set("userId", userInfo.userId);
-        wsUrl.searchParams.set(
-          "token",
-          localStorage.getItem("untelevised_access_token") ?? ""
-        );
-      }
-
-      const ws = new WebSocket(wsUrl.toString());
+      // Simple WebSocket connection
+      const ws = new WebSocket(
+        `wss://${window.location.host}/api/chat/websocket`
+      );
       wsRef.current = ws;
 
       ws.onopen = () => {
@@ -202,7 +188,7 @@ function useUnTelevised(
       setError(err instanceof Error ? err.message : "Connection failed");
       setIsLoading(false);
     }
-  }, [roomId, userInfo, reconnectAttempts, handleWebSocketMessage]);
+  }, [reconnectAttempts, handleWebSocketMessage]);
 
   // Actions implementation
   const actions: UnTelevisedActions = {
