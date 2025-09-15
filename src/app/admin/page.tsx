@@ -66,6 +66,10 @@ const AdminDashboard = () => {
     // Debug logging to understand authentication state
     console.log("Admin page - Authentication debug:", {
       isLoading,
+      hasToken:
+        typeof window !== "undefined"
+          ? !!localStorage.getItem("authToken")
+          : false,
       user: user
         ? {
             id: user.id,
@@ -84,23 +88,35 @@ const AdminDashboard = () => {
       return;
     }
 
-    // Redirect if not authenticated
-    if (!user) {
-      console.log("Admin page - No user found, redirecting to login");
+    // Check if we have a token before redirecting to login
+    const hasToken =
+      typeof window !== "undefined" && localStorage.getItem("authToken");
+
+    // Redirect if not authenticated and no token
+    if (!user && !hasToken) {
+      console.log("Admin page - No user and no token, redirecting to login");
       router.push("/login");
       return;
     }
 
+    // If we have a token but no user, wait for authentication to complete
+    if (!user && hasToken) {
+      console.log(
+        "Admin page - Have token but no user, waiting for auth to complete"
+      );
+      return;
+    }
+
     // Check if user has admin permissions directly
-    const userIsAdmin = user.role === "admin";
+    const userIsAdmin = user?.role === "admin";
     const hasAdminAccess =
-      user.permissions?.includes("admin.access" as Permission) ?? false;
+      user?.permissions?.includes("admin.access" as Permission) ?? false;
 
     console.log("Admin page - Permission check:", {
       userIsAdmin,
       hasAdminAccess,
-      userRole: user.role,
-      userPermissions: user.permissions,
+      userRole: user?.role,
+      userPermissions: user?.permissions,
     });
 
     if (!userIsAdmin && !hasAdminAccess) {
@@ -233,10 +249,32 @@ const AdminDashboard = () => {
     );
   }
 
+  // Show loading state while user authentication is in progress
+  if (isLoading) {
+    return (
+      <div className="container mx-auto p-6">
+        <div className="flex items-center justify-center min-h-[400px]">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-white mx-auto mb-4" />
+            <h2 className="text-xl font-semibold text-white mb-2">
+              Loading...
+            </h2>
+            <p className="text-gray-400">Checking authentication status</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Check if we have a token before showing access denied
+  const hasToken =
+    typeof window !== "undefined" && localStorage.getItem("authToken");
+
   // Show access denied if user doesn't have admin permissions
   if (
-    !user ||
-    (user.role !== "admin" &&
+    (!user && !hasToken) ||
+    (user &&
+      user.role !== "admin" &&
       !user.permissions?.includes("admin.access" as Permission))
   ) {
     return (
@@ -255,6 +293,23 @@ const AdminDashboard = () => {
             <p className="text-gray-500 text-sm">
               Required: Admin role or admin.access permission
             </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // If we have a token but no user, wait for authentication to complete
+  if (!user && hasToken) {
+    return (
+      <div className="container mx-auto p-6">
+        <div className="flex items-center justify-center min-h-[400px]">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-white mx-auto mb-4" />
+            <h2 className="text-xl font-semibold text-white mb-2">
+              Authenticating...
+            </h2>
+            <p className="text-gray-400">Verifying your credentials</p>
           </div>
         </div>
       </div>
