@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { PrimaryVideoConfig, Stream, StreamQuality } from "@/types";
 import VideoPlayer from "./VideoPlayer";
 import { EmbedPlayer } from "./EmbedPlayer";
+import FileUrlPlayer from "./FileUrlPlayer";
 import { OfflineFallback, useOfflineFallback } from "./OfflineFallback";
 import { StreamAnalytics, checkStreamHealth } from "@/lib/stream-utils";
 import { cn } from "@/lib/utils";
@@ -82,17 +83,33 @@ const PrimaryVideoPlayer = ({
     if (url.includes(".mpd")) {
       return "dash";
     }
-    if (url.includes("twitch.tv")) {
-      return "twitch";
+
+    // Check for direct video file URLs
+    const videoExtensions = [
+      ".mp4",
+      ".webm",
+      ".avi",
+      ".mov",
+      ".mkv",
+      ".m4v",
+      ".flv",
+    ];
+    if (videoExtensions.some((ext) => url.toLowerCase().includes(ext))) {
+      return "file-url";
     }
-    if (url.includes("youtube.com") ?? url.includes("youtu.be")) {
-      return "youtube";
+
+    // Social media platforms
+    if (url.includes("twitch.tv")) {
+      return "social-stream";
+    }
+    if (url.includes("youtube.com") || url.includes("youtu.be")) {
+      return "social-stream";
     }
     if (url.includes("facebook.com")) {
-      return "facebook";
+      return "social-stream";
     }
     if (url.includes("tiktok.com")) {
-      return "tiktok";
+      return "social-stream";
     }
     if (url.includes("rumble.com")) {
       return "rumble";
@@ -100,7 +117,7 @@ const PrimaryVideoPlayer = ({
     if (url.includes("instagram.com")) {
       return "instagram";
     }
-    if (url.includes("twitter.com") ?? url.includes("x.com")) {
+    if (url.includes("twitter.com") || url.includes("x.com")) {
       return "twitter";
     }
     if (url.includes("threads.net")) {
@@ -112,6 +129,24 @@ const PrimaryVideoPlayer = ({
   // Health monitoring
   useEffect(() => {
     if (!config.streamUrl) {
+      return;
+    }
+
+    // Skip health checks for external streams to avoid CORS errors
+    const isExternalStream = (() => {
+      try {
+        const url = new URL(config.streamUrl);
+        return url.hostname !== window.location.hostname;
+      } catch {
+        return true; // If URL parsing fails, assume external
+      }
+    })();
+
+    if (isExternalStream) {
+      // For external streams, assume healthy and skip health checks
+      setIsHealthy(true);
+      setLatency(null);
+      setError(null);
       return;
     }
 
@@ -267,6 +302,22 @@ const PrimaryVideoPlayer = ({
           />
         );
 
+      case "file-url":
+        return (
+          <FileUrlPlayer
+            stream={stream}
+            autoplay={config.autoplay}
+            muted={isMuted}
+            controls={false} // We'll use custom controls
+            onPlay={handlePlay}
+            onPause={handlePause}
+            onError={handleError}
+            onQualityChange={handleQualityChange}
+            className="w-full h-full"
+          />
+        );
+
+      case "social-stream":
       case "twitch":
       case "youtube":
       case "facebook":
@@ -285,6 +336,20 @@ const PrimaryVideoPlayer = ({
             onError={handleError}
             className="w-full h-full"
           />
+        );
+
+      case "stream-wall":
+        return (
+          <div className="w-full h-full flex items-center justify-center bg-dark-800 text-white">
+            <div className="text-center">
+              <div className="text-6xl mb-4">🚧</div>
+              <div className="text-xl font-medium mb-2">Stream Wall</div>
+              <div className="text-gray-400">Coming Soon</div>
+              <div className="text-sm text-gray-500 mt-2">
+                Server-side composite video with overlay metadata
+              </div>
+            </div>
+          </div>
         );
 
       default:

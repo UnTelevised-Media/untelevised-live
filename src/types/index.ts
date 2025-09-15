@@ -24,7 +24,10 @@ export type StreamType =
   | "twitter"
   | "threads"
   | "embed"
-  | "custom";
+  | "custom"
+  | "social-stream"
+  | "file-url"
+  | "stream-wall";
 
 export type StreamStatus = "live" | "offline" | "starting" | "error";
 
@@ -34,6 +37,8 @@ export interface StreamMetadata {
   tags?: string[];
   language?: string;
   quality?: StreamQuality;
+  platform?: string;
+  chatCount?: number;
 }
 
 export interface StreamQuality {
@@ -42,6 +47,39 @@ export interface StreamQuality {
   fps: number;
   codec?: string;
   profile?: string;
+}
+
+// New Video Intake Types
+export interface SocialStreamConfig {
+  platform: "youtube" | "twitch" | "tiktok" | "facebook";
+  originalUrl: string;
+  embedUrl: string;
+  channelId?: string;
+  channelName?: string;
+  isLive: boolean;
+  extractedAt: Date;
+}
+
+export interface FileUrlConfig {
+  originalUrl: string;
+  fileType: "mp4" | "webm" | "avi" | "mov" | "mkv" | "other";
+  fileSize?: number;
+  duration?: number;
+  isDirectPlayback: boolean;
+  supportedFormats: string[];
+}
+
+export interface StreamWallIntakeConfig {
+  layoutTemplate: LayoutTemplate;
+  selectedStreams: string[];
+  showOverlays: boolean;
+  overlayConfig: OverlayConfig;
+  compositeSettings: CompositeSettings;
+  electronConfig?: {
+    serverUrl: string;
+    compositeEndpoint: string;
+    overlayMetadata: boolean;
+  };
 }
 
 // Video Display Mode types

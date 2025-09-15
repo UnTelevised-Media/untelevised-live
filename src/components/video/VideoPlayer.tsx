@@ -104,8 +104,15 @@ const VideoPlayer = ({
       hlsRef.current = null;
     }
 
+    // Handle direct file URLs
+    if (stream.type === "file-url") {
+      video.src = stream.url;
+      if (autoplay) {
+        attemptAutoplay();
+      }
+    }
     // eslint-disable-next-line import/no-named-as-default-member
-    if (stream.type === "hls" && HlsJs.isSupported()) {
+    else if (stream.type === "hls" && HlsJs.isSupported()) {
       const hls = new HlsJs({
         enableWorker: true,
         lowLatencyMode: true,
@@ -185,8 +192,11 @@ const VideoPlayer = ({
       if (autoplay) {
         attemptAutoplay();
       }
+    } else if (stream.type === "dash") {
+      // DASH streams would need a DASH.js implementation
+      setError("DASH streams not yet supported");
     } else {
-      setError("HLS not supported in this browser");
+      setError(`${stream.type.toUpperCase()} not supported in this browser`);
     }
 
     return () => {
