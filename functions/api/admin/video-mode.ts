@@ -4,7 +4,7 @@
  * Requires admin authentication
  */
 
-import { requireAdmin, requirePermission } from "../../lib/auth-middleware";
+import { requirePermission } from "../../lib/auth-middleware";
 
 interface Env {
   CACHE: KVNamespace;

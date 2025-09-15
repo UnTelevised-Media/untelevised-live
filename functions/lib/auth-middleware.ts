@@ -16,6 +16,7 @@ export interface AuthUser {
   role: "viewer" | "moderator" | "admin";
   permissions: string[];
   isGuest: boolean;
+  avatar?: string;
   createdAt: string;
   lastActiveAt: string;
 }
@@ -56,7 +57,7 @@ function createErrorResponse(error: string, status = 401) {
 // Extract token from Authorization header
 function extractToken(request: Request): string | null {
   const authHeader = request.headers.get("Authorization");
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+  if (!authHeader?.startsWith("Bearer ")) {
     return null;
   }
   return authHeader.substring(7);

@@ -79,21 +79,21 @@ function createErrorResponse(error: string, details?: any, status = 400) {
 async function getAllUsers(kv: KVNamespace): Promise<UserListItem[]> {
   try {
     const users: UserListItem[] = [];
-    
+
     // List all user keys
     const userKeys = await kv.list({ prefix: "user:" });
-    
+
     for (const key of userKeys.keys) {
       // Skip username and email mapping keys
       if (key.name.includes(":username:") || key.name.includes(":email:")) {
         continue;
       }
-      
+
       try {
         const userData = await kv.get(key.name);
         if (userData) {
           const user = JSON.parse(userData) as User;
-          
+
           // Remove sensitive data
           const userListItem: UserListItem = {
             id: user.id,
@@ -105,7 +105,7 @@ async function getAllUsers(kv: KVNamespace): Promise<UserListItem[]> {
             createdAt: user.createdAt,
             lastActiveAt: user.lastActiveAt,
           };
-          
+
           users.push(userListItem);
         }
       } catch (error) {
@@ -113,31 +113,31 @@ async function getAllUsers(kv: KVNamespace): Promise<UserListItem[]> {
         // Skip invalid user data
       }
     }
-    
+
     // Also get guest users
     const guestKeys = await kv.list({ prefix: "guest:" });
-    
+
     for (const key of guestKeys.keys) {
       // Skip token mapping keys
       if (key.name.includes(":token:")) {
         continue;
       }
-      
+
       try {
         const guestData = await kv.get(key.name);
         if (guestData) {
           const guest = JSON.parse(guestData);
-          
+
           const guestUser: UserListItem = {
             id: guest.id,
-            username: `guest_${guest.id.split('_')[1]}`,
+            username: `guest_${guest.id.split("_")[1]}`,
             displayName: guest.displayName,
             role: "viewer",
             isGuest: true,
             createdAt: guest.createdAt,
-            lastActiveAt: guest.lastActive || guest.createdAt,
+            lastActiveAt: guest.lastActive ?? guest.createdAt,
           };
-          
+
           users.push(guestUser);
         }
       } catch (error) {
@@ -145,10 +145,13 @@ async function getAllUsers(kv: KVNamespace): Promise<UserListItem[]> {
         // Skip invalid guest data
       }
     }
-    
+
     // Sort by last active time (most recent first)
-    users.sort((a, b) => new Date(b.lastActiveAt).getTime() - new Date(a.lastActiveAt).getTime());
-    
+    users.sort(
+      (a, b) =>
+        new Date(b.lastActiveAt).getTime() - new Date(a.lastActiveAt).getTime()
+    );
+
     return users;
   } catch (error) {
     console.error("Error getting all users:", error);

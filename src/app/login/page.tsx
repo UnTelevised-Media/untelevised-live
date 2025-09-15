@@ -33,6 +33,7 @@ const LoginPage = () => {
 
     try {
       const success = await login(username, password);
+
       if (success) {
         router.push("/");
       } else {

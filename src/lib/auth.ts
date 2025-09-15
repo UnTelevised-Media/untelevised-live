@@ -43,7 +43,7 @@ export async function validateAuth(request: NextRequest): Promise<AuthResult> {
 }
 
 // Validate token with backend authentication system
-async function validateTokenWithBackend(token: string): Promise<User | null> {
+async function validateTokenWithBackend(_token: string): Promise<User | null> {
   try {
     // In a real implementation, this would validate against your backend
     // For now, return null to force proper authentication flow
@@ -125,7 +125,7 @@ export function checkRateLimit(
 }
 
 // API key validation - to be implemented with proper backend validation
-export async function validateApiKey(apiKey: string): Promise<AuthResult> {
+export async function validateApiKey(_apiKey: string): Promise<AuthResult> {
   // TODO: Implement proper API key validation with backend
   return {
     success: false,

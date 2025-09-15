@@ -21,11 +21,7 @@ const nextConfig = {
   // Image optimization for Cloudflare
   images: {
     unoptimized: true,
-    domains: [
-      "i.ytimg.com",
-      "static-cdn.jtvnw.net",
-      "vod-secure.twitch.tv",
-    ],
+    domains: ["i.ytimg.com", "static-cdn.jtvnw.net", "vod-secure.twitch.tv"],
   },
 
   // Webpack configuration for HLS.js and WebSocket support
@@ -93,16 +89,8 @@ const nextConfig = {
     ];
   },
 
-  // Redirects for legacy URLs
-  async redirects() {
-    return [
-      {
-        source: "/streams",
-        destination: "/",
-        permanent: true,
-      },
-    ];
-  },
+  // Note: redirects and rewrites don't work with static export
+  // They are handled by Cloudflare Pages via public/_redirects file
 };
 
 module.exports = nextConfig;
