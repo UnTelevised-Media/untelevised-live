@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
 import { Stream } from "@/types";
 import { cn } from "@/lib/utils";
-import { Play, AlertCircle } from "lucide-react";
+import { Play, AlertCircle, ExternalLink, RefreshCw } from "lucide-react";
 
 interface EmbedPlayerProps {
   stream: Stream;
@@ -12,6 +12,13 @@ interface EmbedPlayerProps {
   muted?: boolean;
   onLoad?: () => void;
   onError?: (error: string) => void;
+}
+
+interface EmbedError {
+  type: "iframe_blocked" | "load_failed" | "network_error" | "unsupported";
+  message: string;
+  canRetry: boolean;
+  externalUrl?: string;
 }
 
 export const EmbedPlayer = ({
@@ -24,29 +31,100 @@ export const EmbedPlayer = ({
 }: EmbedPlayerProps) => {
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<EmbedError | null>(null);
   const [isReady, setIsReady] = useState(false);
+  const [retryCount, setRetryCount] = useState(0);
+  const [, setEmbedBlocked] = useState(false);
 
+  // Reset state when stream URL changes
   useEffect(() => {
     setIsLoading(true);
     setError(null);
     setIsReady(false);
+    setRetryCount(0);
+    setEmbedBlocked(false);
   }, [stream.url]);
 
-  const handleLoad = () => {
+  // Detect iframe blocking and handle errors
+  useEffect(() => {
+    if (!iframeRef.current) {
+      return;
+    }
+
+    // Set a timeout to detect if iframe fails to load
+    const timeoutId = setTimeout(() => {
+      if (isLoading && !isReady) {
+        // Likely blocked by X-Frame-Options
+        setEmbedBlocked(true);
+        const embedError: EmbedError = {
+          type: "iframe_blocked",
+          message: `${stream.type} embedding blocked by platform`,
+          canRetry: false,
+          externalUrl: stream.url,
+        };
+        setError(embedError);
+        setIsLoading(false);
+        onError?.(embedError.message);
+      }
+    }, 10000); // 10 second timeout
+
+    return () => {
+      if (timeoutId) {
+        clearTimeout(timeoutId);
+      }
+    };
+  }, [isLoading, isReady, stream.type, stream.url, onError]);
+
+  const handleLoad = useCallback(() => {
     setIsLoading(false);
     setIsReady(true);
+    setEmbedBlocked(false);
     onLoad?.();
-  };
+  }, [onLoad]);
 
-  const handleError = () => {
-    const errorMessage = `Failed to load ${stream.type} stream`;
-    setError(errorMessage);
+  const handleIframeError = useCallback(() => {
+    const embedError: EmbedError = {
+      type: "load_failed",
+      message: `Failed to load ${stream.type} stream`,
+      canRetry: true,
+      externalUrl: stream.url,
+    };
+    setError(embedError);
     setIsLoading(false);
-    onError?.(errorMessage);
-  };
+    onError?.(embedError.message);
+  }, [stream.type, stream.url, onError]);
 
-  const getEmbedUrl = () => {
+  const handleRetry = useCallback(() => {
+    if (retryCount >= 3) {
+      const embedError: EmbedError = {
+        type: "load_failed",
+        message: "Maximum retry attempts reached",
+        canRetry: false,
+        externalUrl: stream.url,
+      };
+      setError(embedError);
+      return;
+    }
+
+    setRetryCount((prev) => prev + 1);
+    setIsLoading(true);
+    setError(null);
+    setIsReady(false);
+    setEmbedBlocked(false);
+
+    // Force iframe reload
+    if (iframeRef.current) {
+      const currentSrc = iframeRef.current.src;
+      iframeRef.current.src = "";
+      setTimeout(() => {
+        if (iframeRef.current) {
+          iframeRef.current.src = currentSrc;
+        }
+      }, 100);
+    }
+  }, [retryCount, stream.url]);
+
+  const getEmbedUrl = useCallback(() => {
     const originalUrl = stream.url;
 
     // Handle URL transformation for different platforms
@@ -54,74 +132,131 @@ export const EmbedPlayer = ({
       case "youtube": {
         // Extract video ID from various YouTube URL formats
         let videoId = "";
-        const url = new URL(originalUrl);
+        try {
+          const url = new URL(originalUrl);
 
-        if (url.hostname === "youtu.be") {
-          videoId = url.pathname.slice(1);
-        } else if (url.hostname.includes("youtube.com")) {
-          videoId = url.searchParams.get("v") ?? "";
-          // Handle live streams
-          if (!videoId && url.pathname.includes("/live/")) {
-            videoId = url.pathname.split("/live/")[1] ?? "";
+          if (url.hostname === "youtu.be") {
+            videoId = url.pathname.slice(1);
+          } else if (url.hostname.includes("youtube.com")) {
+            videoId = url.searchParams.get("v") ?? "";
+            // Handle live streams
+            if (!videoId && url.pathname.includes("/live/")) {
+              videoId = url.pathname.split("/live/")[1] ?? "";
+            }
+            // Handle channel URLs
+            if (!videoId && url.pathname.includes("/channel/")) {
+              // For channel URLs, we can't embed directly
+              return null;
+            }
           }
-        }
 
-        if (videoId) {
-          const embedUrl = new URL(`https://www.youtube.com/embed/${videoId}`);
-          if (autoplay) {
-            embedUrl.searchParams.set("autoplay", "1");
+          if (videoId) {
+            const embedUrl = new URL(
+              `https://www.youtube.com/embed/${videoId}`
+            );
+            if (autoplay) {
+              embedUrl.searchParams.set("autoplay", "1");
+            }
+            if (muted) {
+              embedUrl.searchParams.set("mute", "1");
+            }
+            embedUrl.searchParams.set("controls", "1");
+            embedUrl.searchParams.set("rel", "0");
+            embedUrl.searchParams.set("modestbranding", "1");
+            embedUrl.searchParams.set("iv_load_policy", "3");
+            // Add origin parameter to help with embedding
+            embedUrl.searchParams.set("origin", window.location.origin);
+            return embedUrl.toString();
           }
-          if (muted) {
-            embedUrl.searchParams.set("mute", "1");
-          }
-          embedUrl.searchParams.set("controls", "1");
-          embedUrl.searchParams.set("rel", "0");
-          embedUrl.searchParams.set("modestbranding", "1");
-          embedUrl.searchParams.set("iv_load_policy", "3");
-          return embedUrl.toString();
+        } catch (error) {
+          console.warn("Failed to parse YouTube URL:", error);
+          return null;
         }
         break;
       }
 
       case "twitch": {
         // Extract channel name from Twitch URL
-        const url = new URL(originalUrl);
-        const pathParts = url.pathname.split("/");
-        const channel = pathParts[1];
+        try {
+          const url = new URL(originalUrl);
+          const pathParts = url.pathname.split("/").filter(Boolean);
+          const channel = pathParts[0];
 
-        if (channel) {
-          const embedUrl = new URL(`https://player.twitch.tv/`);
-          embedUrl.searchParams.set("channel", channel);
-          embedUrl.searchParams.set("parent", window.location.hostname);
-          if (autoplay) {
-            embedUrl.searchParams.set("autoplay", "true");
+          if (channel && !pathParts.includes("videos")) {
+            const embedUrl = new URL(`https://player.twitch.tv/`);
+            embedUrl.searchParams.set("channel", channel);
+            embedUrl.searchParams.set("parent", window.location.hostname);
+            // Add additional parent domains for better compatibility
+            embedUrl.searchParams.set("parent", "localhost");
+            if (autoplay) {
+              embedUrl.searchParams.set("autoplay", "true");
+            }
+            if (muted) {
+              embedUrl.searchParams.set("muted", "true");
+            }
+            return embedUrl.toString();
+          } else if (pathParts.includes("videos") && pathParts.length >= 2) {
+            // Handle VOD URLs
+            const videoId = pathParts[pathParts.indexOf("videos") + 1];
+            if (videoId) {
+              const embedUrl = new URL(`https://player.twitch.tv/`);
+              embedUrl.searchParams.set("video", videoId);
+              embedUrl.searchParams.set("parent", window.location.hostname);
+              embedUrl.searchParams.set("parent", "localhost");
+              if (autoplay) {
+                embedUrl.searchParams.set("autoplay", "true");
+              }
+              if (muted) {
+                embedUrl.searchParams.set("muted", "true");
+              }
+              return embedUrl.toString();
+            }
           }
-          if (muted) {
-            embedUrl.searchParams.set("muted", "true");
-          }
-          return embedUrl.toString();
+        } catch (error) {
+          console.warn("Failed to parse Twitch URL:", error);
+          return null;
         }
         break;
       }
 
       case "facebook": {
-        // Facebook video embed
-        const embedUrl = new URL("https://www.facebook.com/plugins/video.php");
-        embedUrl.searchParams.set("href", originalUrl);
-        embedUrl.searchParams.set("width", "560");
-        embedUrl.searchParams.set("show_text", "false");
-        if (autoplay) {
-          embedUrl.searchParams.set("autoplay", "true");
+        // Facebook video embed - often blocked, provide fallback
+        try {
+          const embedUrl = new URL(
+            "https://www.facebook.com/plugins/video.php"
+          );
+          embedUrl.searchParams.set("href", encodeURIComponent(originalUrl));
+          embedUrl.searchParams.set("width", "560");
+          embedUrl.searchParams.set("show_text", "false");
+          embedUrl.searchParams.set("allowfullscreen", "true");
+          if (autoplay) {
+            embedUrl.searchParams.set("autoplay", "true");
+          }
+          return embedUrl.toString();
+        } catch (error) {
+          console.warn("Failed to create Facebook embed URL:", error);
+          return null;
         }
-        return embedUrl.toString();
       }
 
       case "tiktok": {
         // TikTok embed - extract video ID
-        const tiktokMatch = originalUrl.match(/\/video\/(\d+)/);
-        if (tiktokMatch) {
-          const videoId = tiktokMatch[1];
-          return `https://www.tiktok.com/embed/v2/${videoId}`;
+        try {
+          const tiktokMatch = originalUrl.match(/\/video\/(\d+)/);
+          if (tiktokMatch) {
+            const videoId = tiktokMatch[1];
+            return `https://www.tiktok.com/embed/v2/${videoId}`;
+          }
+          // Handle different TikTok URL formats
+          const url = new URL(originalUrl);
+          const pathMatch = url.pathname.match(/@[\w.-]+\/video\/(\d+)/);
+          if (pathMatch) {
+            const videoId = pathMatch[1];
+            return `https://www.tiktok.com/embed/v2/${videoId}`;
+          }
+        } catch (error) {
+          console.warn("Failed to parse TikTok URL:", error);
+          return null;
         }
         break;
       }
@@ -187,11 +322,16 @@ export const EmbedPlayer = ({
           return originalUrl;
         }
       }
+
+      default: {
+        // For other platforms, try to use original URL
+        return originalUrl;
+      }
     }
 
     // Fallback: return original URL
     return originalUrl;
-  };
+  }, [stream.url, stream.type, autoplay, muted]);
 
   const getAllowedFeatures = () => {
     const features = [
@@ -230,16 +370,54 @@ export const EmbedPlayer = ({
           className
         )}
       >
-        <div className="text-center text-red-400 p-8">
+        <div className="text-center text-red-400 p-8 max-w-md">
           <AlertCircle className="w-12 h-12 mx-auto mb-4" />
-          <p className="text-lg font-medium">Stream Unavailable</p>
-          <p className="text-sm text-gray-400 mt-1">{error}</p>
-          <button
-            onClick={() => window.location.reload()}
-            className="mt-4 px-4 py-2 bg-red-600 hover:bg-red-700 rounded-md text-sm font-medium transition-colors"
-          >
-            Retry
-          </button>
+          <p className="text-lg font-medium">
+            {error.type === "iframe_blocked"
+              ? "Embedding Blocked"
+              : "Stream Unavailable"}
+          </p>
+          <p className="text-sm text-gray-400 mt-1 mb-4">{error.message}</p>
+
+          <div className="flex flex-col space-y-3">
+            {error.canRetry && (
+              <button
+                onClick={handleRetry}
+                disabled={retryCount >= 3}
+                className="flex items-center justify-center space-x-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-600 disabled:cursor-not-allowed rounded-md text-sm font-medium transition-colors"
+              >
+                <RefreshCw className="w-4 h-4" />
+                <span>Retry ({retryCount}/3)</span>
+              </button>
+            )}
+
+            {error.externalUrl && (
+              <button
+                onClick={() =>
+                  window.open(
+                    error.externalUrl,
+                    "_blank",
+                    "noopener,noreferrer"
+                  )
+                }
+                className="flex items-center justify-center space-x-2 px-4 py-2 bg-green-600 hover:bg-green-700 rounded-md text-sm font-medium transition-colors"
+              >
+                <ExternalLink className="w-4 h-4" />
+                <span>Open in {stream.type}</span>
+              </button>
+            )}
+
+            {error.type === "iframe_blocked" && (
+              <div className="text-xs text-gray-500 mt-2 p-3 bg-gray-800 rounded-lg">
+                <p className="font-medium mb-1">Why is this blocked?</p>
+                <p>
+                  {stream.type} prevents embedding on external sites for
+                  security reasons. Click &quot;Open in {stream.type}&quot; to
+                  watch directly on their platform.
+                </p>
+              </div>
+            )}
+          </div>
         </div>
       </div>
     );
@@ -286,16 +464,38 @@ export const EmbedPlayer = ({
       </div>
 
       {/* Iframe embed */}
-      <iframe
-        ref={iframeRef}
-        src={getEmbedUrl()}
-        className="w-full h-full border-0"
-        allow={getAllowedFeatures()}
-        allowFullScreen
-        onLoad={handleLoad}
-        onError={handleError}
-        title={`${stream.title} - ${stream.type} stream`}
-      />
+      {(() => {
+        const embedUrl = getEmbedUrl();
+        if (!embedUrl) {
+          // Handle case where embed URL generation failed
+          const embedError: EmbedError = {
+            type: "unsupported",
+            message: `Unable to generate embed URL for ${stream.type}`,
+            canRetry: false,
+            externalUrl: stream.url,
+          };
+          setTimeout(() => {
+            setError(embedError);
+            setIsLoading(false);
+            onError?.(embedError.message);
+          }, 0);
+          return null;
+        }
+
+        return (
+          <iframe
+            ref={iframeRef}
+            src={embedUrl}
+            className="w-full h-full border-0"
+            allow={getAllowedFeatures()}
+            allowFullScreen
+            onLoad={handleLoad}
+            onError={handleIframeError}
+            title={`${stream.title} - ${stream.type} stream`}
+            sandbox="allow-scripts allow-same-origin allow-presentation allow-forms"
+          />
+        );
+      })()}
 
       {/* Click overlay for interaction (some platforms require user interaction) */}
       {!isReady && !isLoading && (

@@ -5,7 +5,9 @@ import { Stream, StreamQuality } from "@/types";
 import VideoPlayer from "./VideoPlayer";
 import { EmbedPlayer } from "./EmbedPlayer";
 import FileUrlPlayer from "./FileUrlPlayer";
+import { VideoErrorDisplay } from "./VideoErrorDisplay";
 import { StreamAnalytics, checkStreamHealth } from "@/lib/stream-utils";
+import { videoErrorHandler, VideoError } from "@/lib/video-error-handler";
 import { cn } from "@/lib/utils";
 import { AlertTriangle, Wifi, WifiOff } from "lucide-react";
 
@@ -38,6 +40,9 @@ export const StreamPlayer = ({
   const [latency, setLatency] = useState<number | null>(null);
   const [healthError, setHealthError] = useState<string | null>(null);
   const [analytics] = useState(() => new StreamAnalytics());
+  const [videoError, setVideoError] = useState<VideoError | null>(null);
+  const [retryCount, setRetryCount] = useState(0);
+  // const [fallbackAttempted, setFallbackAttempted] = useState(false);
 
   // Health check effect
   useEffect(() => {
@@ -109,12 +114,59 @@ export const StreamPlayer = ({
   }, [stream.id, onStreamEnd]);
 
   const handleError = useCallback(
-    (error: string) => {
-      analytics.trackError(stream.id, error);
-      onError?.(stream.id, error);
+    (error: string | unknown) => {
+      const errorString = typeof error === "string" ? error : String(error);
+      analytics.trackError(stream.id, errorString);
+
+      // Process error through enhanced error handler
+      const videoErr = videoErrorHandler.processError(stream.id, error, {
+        streamType: stream.type,
+        url: stream.url,
+        playerType:
+          stream.type === "hls" || stream.type === "dash"
+            ? stream.type
+            : stream.type === "file-url"
+              ? "file"
+              : "embed",
+      });
+
+      setVideoError(videoErr);
+      onError?.(stream.id, errorString);
     },
-    [stream.id, analytics, onError]
+    [stream.id, stream.type, stream.url, analytics, onError]
   );
+
+  const handleRetry = useCallback(() => {
+    if (retryCount >= 3) {
+      return;
+    }
+
+    setRetryCount((prev) => prev + 1);
+    setVideoError(null);
+    videoErrorHandler.clearErrorHistory(stream.id);
+
+    // Force component re-render by updating a key or triggering reload
+    window.location.reload();
+  }, [retryCount, stream.id]);
+
+  // Fallback handling is integrated into the error display component
+  // const handleFallback = useCallback(() => {
+  //   if (fallbackAttempted || !videoError) {
+  //     return;
+  //   }
+
+  //   const fallback = videoErrorHandler.getSuggestedFallback(stream, videoError);
+  //   if (fallback) {
+  //     setFallbackAttempted(true);
+
+  //     if (fallback.action === "open_external" && fallback.url) {
+  //       window.open(fallback.url, "_blank", "noopener,noreferrer");
+  //     } else if (fallback.action === "try_native" && fallback.streamType) {
+  //       // This would require updating the stream type, which might need parent component handling
+  //       console.log("Suggested fallback:", fallback);
+  //     }
+  //   }
+  // }, [fallbackAttempted, videoError, stream]);
 
   const handleQualityChange = useCallback(
     (quality: StreamQuality) => {
@@ -208,7 +260,17 @@ export const StreamPlayer = ({
     <div className={cn("relative group", className)}>
       {/* Main player */}
       <div className="aspect-video bg-black rounded-lg overflow-hidden">
-        {renderPlayer()}
+        {videoError ? (
+          <VideoErrorDisplay
+            error={videoError}
+            stream={stream}
+            onRetry={handleRetry}
+            onDismiss={() => setVideoError(null)}
+            className="w-full h-full"
+          />
+        ) : (
+          renderPlayer()
+        )}
       </div>
 
       {/* Health indicator */}
