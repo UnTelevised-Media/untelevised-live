@@ -30,41 +30,24 @@ function createSuccessResponse(data: any) {
   );
 }
 
-function createErrorResponse(error: string, details?: any, status = 400) {
-  return new Response(
-    JSON.stringify({
-      success: false,
-      error,
-      details,
-      timestamp: new Date().toISOString(),
-    }),
-    {
-      status,
-      headers: {
-        "Content-Type": "application/json",
-        "Access-Control-Allow-Origin": "*",
-        "Access-Control-Allow-Methods": "POST, OPTIONS",
-        "Access-Control-Allow-Headers": "Content-Type, Authorization",
-      },
-    }
-  );
-}
-
 // Extract token from Authorization header
 function extractToken(request: Request): string | null {
   const authHeader = request.headers.get("Authorization");
-  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+  if (!authHeader?.startsWith("Bearer ")) {
     return null;
   }
   return authHeader.substring(7);
 }
 
 // Invalidate session token
-async function invalidateSession(kv: KVNamespace, token: string): Promise<void> {
+async function invalidateSession(
+  kv: KVNamespace,
+  token: string
+): Promise<void> {
   try {
     // Remove session from KV storage
     await kv.delete(`session:${token}`);
-    
+
     // If it's a guest token, also remove guest data
     if (token.startsWith("gst_")) {
       const guestId = await kv.get(`guest:token:${token}`);
@@ -84,7 +67,7 @@ export async function onRequestPost(context: { request: Request; env: Env }) {
 
   try {
     const token = extractToken(request);
-    
+
     if (!token) {
       // No token provided, but logout should still succeed
       return createSuccessResponse({
@@ -117,10 +100,9 @@ export async function onRequestPost(context: { request: Request; env: Env }) {
     return createSuccessResponse({
       message: "Logged out successfully",
     });
-
   } catch (error) {
     console.error("Error during logout:", error);
-    
+
     // Even if there's an error, logout should succeed from client perspective
     return createSuccessResponse({
       message: "Logged out successfully",

@@ -1,0 +1,10 @@
+# Cloudflare Pages redirects
+# Fix settings.txt routing issue
+/settings.txt /settings 301
+/*.txt /:splat 301
+
+# Legacy redirects
+/streams / 301
+
+# SPA fallback for client-side routing
+/* /index.html 200

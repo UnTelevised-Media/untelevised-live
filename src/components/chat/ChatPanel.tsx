@@ -163,9 +163,13 @@ const ChatPanel = () => {
             </span>
           </div>
 
-          <button className="p-1 text-gray-400 hover:text-white transition-colors">
+          <Link
+            href="/settings"
+            className="p-1 text-gray-400 hover:text-white transition-colors"
+            title="Account Settings"
+          >
             <Settings className="w-4 h-4" />
-          </button>
+          </Link>
         </div>
       </div>
 

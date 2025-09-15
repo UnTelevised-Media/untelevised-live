@@ -13,6 +13,9 @@ interface ChatMessage {
   id: string;
   userId: string;
   username: string;
+  displayName?: string;
+  avatar?: string;
+  role?: string;
   content: string;
   timestamp: string;
   type: "message" | "system" | "emote";
@@ -102,7 +105,13 @@ function isValidMessage(content: string): boolean {
 async function getUserFromToken(
   kv: KVNamespace,
   authHeader?: string
-): Promise<{ id: string; username: string; role: string } | null> {
+): Promise<{
+  id: string;
+  username: string;
+  displayName?: string;
+  avatar?: string;
+  role: string;
+} | null> {
   if (!authHeader?.startsWith("Bearer ")) {
     return null;
   }
@@ -127,6 +136,7 @@ async function getUserFromToken(
       return {
         id: guest.id,
         username: guest.displayName,
+        displayName: guest.displayName,
         role: "viewer", // Guests are always viewers
       };
     }
@@ -152,7 +162,9 @@ async function getUserFromToken(
     const user = JSON.parse(userData);
     return {
       id: user.id,
-      username: user.displayName ?? user.username,
+      username: user.username,
+      displayName: user.displayName ?? user.username,
+      avatar: user.avatar,
       role: user.role ?? "viewer",
     };
   } catch (error) {
@@ -244,8 +256,12 @@ export async function onRequestGet(context: { request: Request; env: Env }) {
       user: {
         id: msg.userId,
         username: msg.username,
-        displayName: msg.username,
+        displayName: msg.displayName ?? msg.username,
       },
+      username: msg.username,
+      displayName: msg.displayName ?? msg.username,
+      avatar: msg.avatar,
+      role: msg.role,
       timestamp: msg.timestamp,
       createdAt: msg.timestamp,
       roomId: roomId,
@@ -289,6 +305,9 @@ export async function onRequestPost(context: { request: Request; env: Env }) {
       id: generateMessageId(),
       userId: user.id,
       username: user.username,
+      displayName: user.displayName,
+      avatar: user.avatar,
+      role: user.role,
       content: content.trim(),
       timestamp: new Date().toISOString(),
       type,

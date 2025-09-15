@@ -5,7 +5,7 @@ import { useUser } from "@/stores/user-store";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { EnhancedAvatar } from "@/components/ui/enhanced-avatar";
 import { Badge } from "@/components/ui/badge";
 import { Send, Users } from "lucide-react";
 import { ChatMessage, ChatUser } from "@/lib/chat/chat-manager";
@@ -230,13 +230,12 @@ const ChatComponent = ({
             <div key={message.id} className="flex gap-3">
               {message.type === "message" && (
                 <>
-                  <Avatar className="w-8 h-8">
-                    <AvatarImage src={message.avatar} />
-                    <AvatarFallback>
-                      {message.displayName?.charAt(0) ??
-                        message.username.charAt(0)}
-                    </AvatarFallback>
-                  </Avatar>
+                  <EnhancedAvatar
+                    src={message.avatar}
+                    size="md"
+                    fallbackText={message.displayName ?? message.username}
+                    showErrorIndicator={false}
+                  />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-1">
                       <span className="font-medium text-sm">

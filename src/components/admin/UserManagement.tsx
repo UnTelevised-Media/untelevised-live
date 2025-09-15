@@ -69,9 +69,28 @@ const UserManagement = ({ className }: UserManagementProps) => {
         throw new Error(`Failed to load users: ${response.statusText}`);
       }
 
-      const data: any = await response.json();
+      interface UsersResponse {
+        success: boolean;
+        users?: Array<{
+          id: string;
+          username: string;
+          displayName: string;
+          email?: string;
+          role: string;
+          permissions: string[];
+          isGuest: boolean;
+          createdAt: string;
+          lastActiveAt: string;
+        }>;
+        error?: string;
+      }
+      const data: UsersResponse = await response.json();
       if (data.success && data.users) {
-        setUsers(data.users);
+        const typedUsers: UserData[] = data.users.map((user) => ({
+          ...user,
+          role: user.role as "viewer" | "moderator" | "admin",
+        }));
+        setUsers(typedUsers);
       } else {
         throw new Error(data.error ?? "Failed to load users");
       }

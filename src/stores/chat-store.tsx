@@ -12,6 +12,7 @@ import {
 } from "react";
 import { ChatMessage, User } from "@/types";
 import { isSuccessResponse, isErrorResponse } from "@/lib/validation/utils";
+import { useUser } from "@/stores/user-store";
 
 interface ChatState {
   messages: ChatMessage[];
@@ -203,6 +204,7 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
   const [state, dispatch] = useReducer(chatReducer, initialState);
   const pollingIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const lastMessageIdRef = useRef<string | null>(null);
+  const { state: userState } = useUser();
 
   // Load initial messages and start polling
   useEffect(() => {
@@ -440,34 +442,81 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
     dispatch({ type: "SET_ACTIVE_CHATTERS", payload: count });
   }, []);
 
-  // Track viewer metrics
-  useEffect(() => {
-    // Update active chatters count based on authenticated users
-    const authenticatedUsers = Array.from(state.users.values()).filter(
-      (user) => user.id && user.id !== "unknown"
-    );
-    setActiveChatters(authenticatedUsers.length);
+  // Generate session ID for viewer tracking
+  const sessionId = useCallback(() => {
+    let id = localStorage.getItem("viewer_session_id");
+    if (!id) {
+      id = `session_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+      localStorage.setItem("viewer_session_id", id);
+    }
+    return id;
+  }, []);
 
-    // Simulate total viewer tracking (in a real app, this would come from analytics)
-    // For demo purposes, we'll use a base count plus some variation
-    const baseViewers = Math.max(authenticatedUsers.length, 1);
-    const randomViewers = Math.floor(Math.random() * 20) + 5; // 5-25 additional viewers
-    setTotalViewers(baseViewers + randomViewers);
-  }, [state.users, setActiveChatters, setTotalViewers]);
-
-  // Simulate viewer count updates every 30 seconds
-  useEffect(() => {
-    const viewerUpdateInterval = setInterval(() => {
+  // Fetch real-time statistics from API
+  const fetchRealTimeStats = useCallback(async () => {
+    try {
+      const response = await fetch("/api/chat/stats?roomId=main");
+      if (response.ok) {
+        const data = (await response.json()) as {
+          success: boolean;
+          data?: { activeChatters: number; totalViewers: number };
+        };
+        if (data.success && data.data) {
+          setActiveChatters(data.data.activeChatters);
+          setTotalViewers(data.data.totalViewers);
+        }
+      }
+    } catch (error) {
+      console.error("Failed to fetch real-time stats:", error);
+      // Fallback to local user count for active chatters
       const authenticatedUsers = Array.from(state.users.values()).filter(
         (user) => user.id && user.id !== "unknown"
       );
-      const baseViewers = Math.max(authenticatedUsers.length, 1);
-      const randomViewers = Math.floor(Math.random() * 20) + 5;
-      setTotalViewers(baseViewers + randomViewers);
-    }, 30000); // Update every 30 seconds
+      setActiveChatters(authenticatedUsers.length);
+    }
+  }, [state.users, setActiveChatters, setTotalViewers]);
 
-    return () => clearInterval(viewerUpdateInterval);
-  }, [state.users, setTotalViewers]);
+  // Send viewer heartbeat to track active sessions
+  const sendViewerHeartbeat = useCallback(async () => {
+    try {
+      const currentUser = userState.currentUser;
+      await fetch("/api/chat/stats", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          sessionId: sessionId(),
+          userId: currentUser?.id,
+          isAuthenticated: !!currentUser,
+        }),
+      });
+    } catch (error) {
+      console.error("Failed to send viewer heartbeat:", error);
+    }
+  }, [sessionId, userState.currentUser]);
+
+  // Track viewer metrics with real-time data
+  useEffect(() => {
+    // Initial fetch
+    fetchRealTimeStats();
+
+    // Set up regular updates every 15 seconds
+    const statsInterval = setInterval(fetchRealTimeStats, 15000);
+
+    return () => clearInterval(statsInterval);
+  }, [fetchRealTimeStats]);
+
+  // Send viewer heartbeat every 30 seconds
+  useEffect(() => {
+    // Initial heartbeat
+    sendViewerHeartbeat();
+
+    // Set up regular heartbeats
+    const heartbeatInterval = setInterval(sendViewerHeartbeat, 30000);
+
+    return () => clearInterval(heartbeatInterval);
+  }, [sendViewerHeartbeat]);
 
   const getUser = useCallback(
     (userId: string) => {

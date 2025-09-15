@@ -81,7 +81,7 @@ function generateSessionToken(): string {
 // Simple password hashing (in production, use a proper hashing library)
 async function hashPassword(password: string): Promise<string> {
   const encoder = new TextEncoder();
-  const data = encoder.encode(password + "untelevised_salt_2024");
+  const data = encoder.encode(`${password}untelevised_salt_2024`);
   const hashBuffer = await crypto.subtle.digest("SHA-256", data);
   const hashArray = Array.from(new Uint8Array(hashBuffer));
   return hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -280,7 +280,7 @@ async function createUser(
     id: userId,
     username: userData.username,
     email: userData.email,
-    displayName: userData.displayName || userData.username,
+    displayName: userData.displayName ?? userData.username,
     role,
     permissions: getUserPermissions(role),
     isGuest: false,
@@ -383,7 +383,7 @@ export async function onRequestPost(context: { request: Request; env: Env }) {
     }
 
     // Return user data without password hash
-    const { passwordHash, ...userWithoutPassword } = user;
+    const { passwordHash: _passwordHash, ...userWithoutPassword } = user;
 
     return createSuccessResponse({
       user: userWithoutPassword,

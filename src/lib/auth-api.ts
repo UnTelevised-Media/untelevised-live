@@ -8,7 +8,7 @@ export interface AuthApiError extends Error {
   code?: string;
 }
 
-export interface AuthApiResponse<T = any> {
+export interface AuthApiResponse<T = unknown> {
   success: boolean;
   data?: T;
   error?: string;
@@ -53,7 +53,7 @@ export function clearAuth(): void {
 }
 
 // Make an authenticated API request
-export async function authApiRequest<T = any>(
+export async function authApiRequest<T = unknown>(
   url: string,
   options: RequestInit = {}
 ): Promise<T> {
@@ -109,17 +109,18 @@ export async function authApiRequest<T = any>(
       throw createAuthError(errorMessage, response.status, "HTTP_ERROR");
     }
 
-    const data: any = await response.json();
+    const data: unknown = await response.json();
+    const responseData = data as AuthApiResponse<T>;
 
-    if (!data.success) {
+    if (!responseData.success) {
       throw createAuthError(
-        data.error || "API request failed",
+        responseData.error ?? "API request failed",
         response.status,
         "API_ERROR"
       );
     }
 
-    return data;
+    return responseData.data as T;
   } catch (error) {
     // Re-throw auth errors as-is
     if (error instanceof Error && (error as AuthApiError).status) {
@@ -146,26 +147,34 @@ export async function authApiRequest<T = any>(
 
 // Convenience methods for different HTTP methods
 export const authApi = {
-  get: <T = any>(url: string, options?: RequestInit): Promise<T> =>
+  get: <T = unknown>(url: string, options?: RequestInit): Promise<T> =>
     authApiRequest<T>(url, { ...options, method: "GET" }),
 
-  post: <T = any>(url: string, data?: any, options?: RequestInit): Promise<T> =>
+  post: <T = unknown>(
+    url: string,
+    data?: unknown,
+    options?: RequestInit
+  ): Promise<T> =>
     authApiRequest<T>(url, {
       ...options,
       method: "POST",
       body: data ? JSON.stringify(data) : undefined,
     }),
 
-  put: <T = any>(url: string, data?: any, options?: RequestInit): Promise<T> =>
+  put: <T = unknown>(
+    url: string,
+    data?: unknown,
+    options?: RequestInit
+  ): Promise<T> =>
     authApiRequest<T>(url, {
       ...options,
       method: "PUT",
       body: data ? JSON.stringify(data) : undefined,
     }),
 
-  patch: <T = any>(
+  patch: <T = unknown>(
     url: string,
-    data?: any,
+    data?: unknown,
     options?: RequestInit
   ): Promise<T> =>
     authApiRequest<T>(url, {
@@ -174,12 +183,12 @@ export const authApi = {
       body: data ? JSON.stringify(data) : undefined,
     }),
 
-  delete: <T = any>(url: string, options?: RequestInit): Promise<T> =>
+  delete: <T = unknown>(url: string, options?: RequestInit): Promise<T> =>
     authApiRequest<T>(url, { ...options, method: "DELETE" }),
 };
 
 // Handle authentication errors in components
-export function handleAuthError(error: any): string {
+export function handleAuthError(error: unknown): string {
   if (error && typeof error === "object") {
     const authError = error as AuthApiError;
 
@@ -195,7 +204,7 @@ export function handleAuthError(error: any): string {
       case "API_ERROR":
         return authError.message;
       default:
-        return authError.message || "An unexpected error occurred.";
+        return authError.message ?? "An unexpected error occurred.";
     }
   }
 
@@ -203,7 +212,7 @@ export function handleAuthError(error: any): string {
 }
 
 // Check if an error is an authentication error that requires re-login
-export function isAuthenticationError(error: any): boolean {
+export function isAuthenticationError(error: unknown): boolean {
   if (error && typeof error === "object") {
     const authError = error as AuthApiError;
     return (
@@ -220,7 +229,7 @@ export async function retryAuthRequest<T>(
   requestFn: () => Promise<T>,
   maxRetries: number = 1
 ): Promise<T> {
-  let lastError: any;
+  let lastError: unknown;
 
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     try {

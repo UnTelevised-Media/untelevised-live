@@ -9,7 +9,7 @@ import {
 import { UnTelevisedUserInfo } from "@/types";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { EnhancedAvatar } from "@/components/ui/enhanced-avatar";
 
 import {
   DropdownMenu,
@@ -100,15 +100,6 @@ const EnhancedChatMessage = ({
     return date.toLocaleDateString();
   };
 
-  const getUserInitials = (name: string) => {
-    return name
-      .split(" ")
-      .map((n) => n[0])
-      .join("")
-      .toUpperCase()
-      .slice(0, 2);
-  };
-
   const renderMessageContent = () => {
     const html = MessageFormatter.renderToHtml(message);
     return (
@@ -131,12 +122,14 @@ const EnhancedChatMessage = ({
     >
       {/* Avatar */}
       {showAvatar && !compact && (
-        <Avatar className="w-8 h-8 mt-0.5">
-          <AvatarImage src={`/api/avatar/${message.userId}`} />
-          <AvatarFallback className="text-xs">
-            {getUserInitials(message.user?.displayName ?? message.username)}
-          </AvatarFallback>
-        </Avatar>
+        <div className="mt-0.5">
+          <EnhancedAvatar
+            src={message.user?.avatar}
+            size="md"
+            fallbackText={message.user?.displayName ?? message.username}
+            showErrorIndicator={false}
+          />
+        </div>
       )}
 
       {/* Message Content */}

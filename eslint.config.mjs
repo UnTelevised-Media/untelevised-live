@@ -23,6 +23,7 @@ export default [
       "out/**",
       "build/**",
       "dist/**",
+      ".wrangler/**",
       "next-env.d.ts",
       ".sample projects/**",
       "**/*.woff2",
@@ -183,6 +184,16 @@ export default [
     rules: {
       "@typescript-eslint/no-explicit-any": "off",
       "@typescript-eslint/no-var-requires": "off",
+    },
+  }, // Functions directory configuration (API routes)
+  {
+    files: ["functions/**/*.ts"],
+
+    rules: {
+      "@typescript-eslint/no-explicit-any": "off",
+      "@typescript-eslint/no-unused-vars": "off",
+      "@typescript-eslint/prefer-nullish-coalescing": "off",
+      "import/prefer-default-export": "off",
     },
   },
 ];

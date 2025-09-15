@@ -6,6 +6,8 @@ import {
   useReducer,
   ReactNode,
   useEffect,
+  useCallback,
+  useState,
 } from "react";
 import { User, UserPreferences, Permission, UserRole } from "@/types";
 import { isSuccessResponse, isErrorResponse } from "@/lib/validation/utils";
@@ -26,6 +28,44 @@ type UserAction =
   | { type: "SET_ERROR"; payload: string | null }
   | { type: "UPDATE_PREFERENCES"; payload: Partial<UserPreferences> }
   | { type: "LOGOUT" };
+
+// Response interfaces
+interface LoginResponse {
+  user: {
+    id: string;
+    username: string;
+    displayName: string;
+    email?: string;
+    role: string;
+    permissions: string[];
+    isGuest: boolean;
+    createdAt: string;
+    lastActiveAt: string;
+  };
+  sessionToken: string;
+}
+
+interface UserResponse {
+  user: {
+    id: string;
+    username: string;
+    displayName: string;
+    email?: string;
+    role: string;
+    permissions: string[];
+    isGuest: boolean;
+    createdAt: string;
+    lastActiveAt: string;
+  };
+}
+
+interface UpdateUserResponse {
+  user: {
+    role: string;
+    permissions: string[];
+    lastActiveAt: string;
+  };
+}
 
 const defaultPreferences: UserPreferences = {
   theme: "dark",
@@ -60,7 +100,16 @@ function userReducer(state: UserState, action: UserAction): UserState {
         return state;
       }
 
-      const updatedUser = { ...state.currentUser, ...action.payload };
+      // Ensure date fields are properly converted to Date objects
+      const payload = { ...action.payload };
+      if (payload.createdAt && typeof payload.createdAt === "string") {
+        payload.createdAt = new Date(payload.createdAt);
+      }
+      if (payload.lastActiveAt && typeof payload.lastActiveAt === "string") {
+        payload.lastActiveAt = new Date(payload.lastActiveAt);
+      }
+
+      const updatedUser = { ...state.currentUser, ...payload };
       return {
         ...state,
         currentUser: updatedUser,
@@ -99,6 +148,7 @@ function userReducer(state: UserState, action: UserAction): UserState {
       };
 
     case "LOGOUT":
+      console.log("🚪 LOGOUT action dispatched");
       return {
         ...initialState,
         preferences: state.preferences, // Keep preferences
@@ -137,40 +187,27 @@ const UserContext = createContext<UserContextType | undefined>(undefined);
 
 export const UserProvider = ({ children }: { children: ReactNode }) => {
   const [state, dispatch] = useReducer(userReducer, initialState);
+  const [hasInitialized, setHasInitialized] = useState(false);
 
-  // Load user from token on mount
-  useEffect(() => {
-    const initializeAuth = async () => {
-      try {
-        await loadUserFromToken();
-      } catch (error) {
-        console.error("Failed to initialize authentication:", error);
-      }
-    };
-
-    initializeAuth();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  const setUser = useCallback((user: User | null) => {
+    dispatch({ type: "SET_USER", payload: user });
   }, []);
 
-  const setUser = (user: User | null) => {
-    dispatch({ type: "SET_USER", payload: user });
-  };
-
-  const updateUser = (updates: Partial<User>) => {
+  const updateUser = useCallback((updates: Partial<User>) => {
     dispatch({ type: "UPDATE_USER", payload: updates });
-  };
+  }, []);
 
-  const setAuthenticated = (authenticated: boolean) => {
+  const setAuthenticated = useCallback((authenticated: boolean) => {
     dispatch({ type: "SET_AUTHENTICATED", payload: authenticated });
-  };
+  }, []);
 
-  const setLoading = (loading: boolean) => {
+  const setLoading = useCallback((loading: boolean) => {
     dispatch({ type: "SET_LOADING", payload: loading });
-  };
+  }, []);
 
-  const setError = (error: string | null) => {
+  const setError = useCallback((error: string | null) => {
     dispatch({ type: "SET_ERROR", payload: error });
-  };
+  }, []);
 
   const updatePreferences = (preferences: Partial<UserPreferences>) => {
     dispatch({ type: "UPDATE_PREFERENCES", payload: preferences });
@@ -188,6 +225,7 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const logout = async () => {
+    console.log("🚪 Logout called");
     try {
       const token = localStorage.getItem("authToken");
       if (token) {
@@ -228,20 +266,7 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
       const data: unknown = await response.json();
 
       if (isSuccessResponse(data) && (data as { user?: unknown }).user) {
-        const responseData = data as any as {
-          user: {
-            id: string;
-            username: string;
-            displayName: string;
-            email?: string;
-            role: string;
-            permissions: string[];
-            isGuest: boolean;
-            createdAt: string;
-            lastActiveAt: string;
-          };
-          sessionToken: string;
-        };
+        const responseData = data as unknown as LoginResponse;
 
         const userData = responseData.user;
         const user: User = {
@@ -306,20 +331,7 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
       const data: unknown = await response.json();
 
       if (isSuccessResponse(data) && (data as { user?: unknown }).user) {
-        const responseData = data as any as {
-          user: {
-            id: string;
-            username: string;
-            displayName: string;
-            email?: string;
-            role: string;
-            permissions: string[];
-            isGuest: boolean;
-            createdAt: string;
-            lastActiveAt: string;
-          };
-          sessionToken: string;
-        };
+        const responseData = data as unknown as LoginResponse;
 
         const userData = responseData.user;
         const user: User = {
@@ -363,23 +375,34 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     }
   };
 
-  const handleAuthError = (error: any, context: string) => {
-    console.error(`Authentication error in ${context}:`, error);
+  const handleAuthError = useCallback(
+    (error: unknown, context: string) => {
+      console.error(`Authentication error in ${context}:`, error);
 
-    // If it's a 401 error, clear the token and user state
-    if (error?.status === 401 || error?.message?.includes("401")) {
-      localStorage.removeItem("authToken");
-      dispatch({ type: "LOGOUT" });
-      setError("Your session has expired. Please log in again.");
-    } else if (error?.status === 403) {
-      setError("You don't have permission to perform this action.");
-    } else {
-      setError(`${context} failed. Please try again.`);
-    }
-  };
+      interface ErrorWithStatus {
+        status?: number;
+        message?: string;
+      }
 
-  const loadUserFromToken = async (): Promise<void> => {
+      const errorObj = error as ErrorWithStatus;
+
+      // If it's a 401 error, clear the token and user state
+      if (errorObj?.status === 401 || errorObj?.message?.includes("401")) {
+        localStorage.removeItem("authToken");
+        dispatch({ type: "LOGOUT" });
+        setError("Your session has expired. Please log in again.");
+      } else if (errorObj?.status === 403) {
+        setError("You don't have permission to perform this action.");
+      } else {
+        setError(`${context} failed. Please try again.`);
+      }
+    },
+    [setError]
+  );
+
+  const loadUserFromToken = useCallback(async (): Promise<void> => {
     const token = localStorage.getItem("authToken");
+
     if (!token) {
       setLoading(false); // No token, so we're done loading
       return;
@@ -399,20 +422,9 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
 
       if (response.ok) {
         const data: unknown = await response.json();
+
         if (isSuccessResponse(data) && (data as { user?: unknown }).user) {
-          const responseData = data as any as {
-            user: {
-              id: string;
-              username: string;
-              displayName: string;
-              email?: string;
-              role: string;
-              permissions: string[];
-              isGuest: boolean;
-              createdAt: string;
-              lastActiveAt: string;
-            };
-          };
+          const responseData = data as unknown as UserResponse;
 
           const userData = responseData.user;
           const user: User = {
@@ -440,6 +452,7 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
       } else if (response.status === 401) {
         // Token is invalid, remove it silently on initial load
         localStorage.removeItem("authToken");
+        dispatch({ type: "LOGOUT" });
       } else {
         throw new Error(`HTTP ${response.status}: ${response.statusText}`);
       }
@@ -447,12 +460,15 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
       // Only show error if it's not a token validation failure on initial load
       if (error instanceof Error && !error.message.includes("401")) {
         handleAuthError(error, "Loading user profile");
+      } else {
+        // Silent failure for token validation - just clear state
+        localStorage.removeItem("authToken");
+        dispatch({ type: "LOGOUT" });
       }
-      localStorage.removeItem("authToken");
     } finally {
       setLoading(false);
     }
-  };
+  }, [setUser, setLoading, setError, handleAuthError]);
 
   const hasPermission = (permission: string): boolean => {
     if (!state.currentUser) {
@@ -498,7 +514,8 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
         if (isSuccessResponse(data) && (data as { user?: unknown }).user) {
           // If updating current user's role, update the state
           if (userId === state.currentUser?.id) {
-            const userData = (data as any as { user: any }).user;
+            const responseData = data as unknown as UpdateUserResponse;
+            const userData = responseData.user;
             const updatedUser: User = {
               ...state.currentUser,
               role: userData.role as UserRole,
@@ -516,6 +533,25 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
       return false;
     }
   };
+
+  // Load user from token on mount
+  useEffect(() => {
+    if (hasInitialized) {
+      return;
+    }
+
+    const initializeAuth = async () => {
+      try {
+        await loadUserFromToken();
+        setHasInitialized(true);
+      } catch (error) {
+        console.error("Failed to initialize authentication:", error);
+        setHasInitialized(true);
+      }
+    };
+
+    initializeAuth();
+  }, [loadUserFromToken, hasInitialized]);
 
   const value: UserContextType = {
     state,
