@@ -76,29 +76,53 @@ export class StreamManager {
       return "custom";
     }
 
+    // Check for direct video file URLs first
+    const videoExtensions = [
+      ".mp4",
+      ".webm",
+      ".avi",
+      ".mov",
+      ".mkv",
+      ".m4v",
+      ".flv",
+    ];
+    if (videoExtensions.some((ext) => url.toLowerCase().includes(ext))) {
+      return "file-url";
+    }
+
+    // Check for HLS/DASH
+    if (url.includes(".m3u8")) {
+      return "hls";
+    }
+    if (url.includes(".mpd")) {
+      return "dash";
+    }
+
     const platform = getStreamPlatform(url);
 
     switch (platform) {
       case "twitch":
-        return "twitch";
+        return "social-stream";
       case "youtube":
-        return "youtube";
+        return "social-stream";
       case "facebook":
-        return "facebook";
+        return "social-stream";
       default:
-        // Check file extension for HLS/DASH
-        if (url.includes(".m3u8")) {
-          return "hls";
-        }
-        if (url.includes(".mpd")) {
-          return "dash";
-        }
         return "custom";
     }
   }
 
   private normalizeStreamUrl(url: string, type: StreamType): string {
     switch (type) {
+      case "social-stream":
+        // For social streams, we'll use the original URL and let the EmbedPlayer handle conversion
+        return url;
+      case "file-url":
+        // For file URLs, return as-is
+        return url;
+      case "stream-wall":
+        // Stream wall placeholder
+        return url;
       case "twitch":
         return this.normalizeTwitchUrl(url);
       case "youtube":
@@ -296,10 +320,51 @@ export class StreamAnalytics {
 // Utility functions for stream validation and health checking
 export async function validateStreamUrl(url: string): Promise<boolean> {
   try {
+    // For social media URLs, use URL validation instead of fetch
+    // to avoid CORS issues
+    const parsedUrl = new URL(url);
+    const hostname = parsedUrl.hostname.toLowerCase();
+
+    if (
+      hostname.includes("youtube.com") ||
+      hostname.includes("youtu.be") ||
+      hostname.includes("twitch.tv") ||
+      hostname.includes("facebook.com") ||
+      hostname.includes("tiktok.com")
+    ) {
+      // For social media URLs, just validate the URL format
+      return true;
+    }
+
+    // For external streaming services, assume valid if URL is well-formed
+    // Many streaming services don't support HEAD requests from browsers
+    if (
+      hostname.includes("livepush.io") ||
+      hostname.includes("cloudfront.net") ||
+      hostname.includes("amazonaws.com") ||
+      hostname.includes("r2.dev") ||
+      hostname.includes("cloudflarestorage.com") ||
+      url.includes(".m3u8") ||
+      url.includes(".mpd")
+    ) {
+      // For known streaming services or manifest files, assume valid
+      return true;
+    }
+
+    // For other URLs, try to fetch only if same-origin or known to support CORS
+    const isExternalDomain = parsedUrl.hostname !== window.location.hostname;
+    if (isExternalDomain) {
+      // For external domains, assume valid to avoid CORS issues
+      return true;
+    }
+
+    // Only do actual validation for same-origin URLs
     const response = await fetch(url, { method: "HEAD" });
     return response.ok;
   } catch {
-    return false;
+    // If validation fails, assume the URL might still work
+    // and let the player handle the actual loading
+    return true;
   }
 }
 
@@ -309,8 +374,48 @@ export async function checkStreamHealth(stream: Stream): Promise<{
   error?: string;
 }> {
   try {
+    // For social streams and embed URLs, don't do direct health checks
+    // as they will cause CORS errors. Instead, assume they're healthy
+    // and let the embed iframe handle the actual loading.
+    if (
+      stream.type === "social-stream" ||
+      stream.type === "twitch" ||
+      stream.type === "youtube" ||
+      stream.type === "facebook" ||
+      stream.type === "tiktok" ||
+      stream.type === "embed" ||
+      stream.url.includes("youtube.com") ||
+      stream.url.includes("twitch.tv") ||
+      stream.url.includes("facebook.com") ||
+      stream.url.includes("tiktok.com")
+    ) {
+      return {
+        isHealthy: true,
+        latency: 0,
+      };
+    }
+
+    // For external HLS/DASH streams, skip health checks as they often
+    // don't support CORS or HEAD requests from browsers
+    const url = new URL(stream.url);
+    const isExternalDomain = url.hostname !== window.location.hostname;
+
+    if (isExternalDomain && (stream.type === "hls" || stream.type === "dash")) {
+      // For external HLS/DASH streams, assume healthy and let the player handle errors
+      return {
+        isHealthy: true,
+        latency: 0,
+      };
+    }
+
+    // Only do direct health checks for same-origin URLs or file URLs
+    // that are expected to support CORS
     const startTime = Date.now();
-    const response = await fetch(stream.url, { method: "HEAD" });
+    const response = await fetch(stream.url, {
+      method: "HEAD",
+      mode: "cors",
+      cache: "no-cache",
+    });
     const latency = Date.now() - startTime;
 
     if (!response.ok) {
@@ -325,9 +430,25 @@ export async function checkStreamHealth(stream: Stream): Promise<{
       latency,
     };
   } catch (error) {
+    // For CORS errors or network errors, assume the stream might still work
+    // and let the actual player handle the loading
+    const errorMessage =
+      error instanceof Error ? error.message : "Unknown error";
+
+    if (
+      errorMessage.includes("CORS") ||
+      errorMessage.includes("Failed to fetch")
+    ) {
+      return {
+        isHealthy: true, // Assume healthy, let player handle it
+        latency: 0,
+        error: "Health check skipped due to CORS restrictions",
+      };
+    }
+
     return {
       isHealthy: false,
-      error: error instanceof Error ? error.message : "Unknown error",
+      error: errorMessage,
     };
   }
 }

@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import { Stream, StreamQuality } from "@/types";
 import VideoPlayer from "./VideoPlayer";
 import { EmbedPlayer } from "./EmbedPlayer";
+import FileUrlPlayer from "./FileUrlPlayer";
 import { StreamAnalytics, checkStreamHealth } from "@/lib/stream-utils";
 import { cn } from "@/lib/utils";
 import { AlertTriangle, Wifi, WifiOff } from "lucide-react";
@@ -41,6 +42,24 @@ export const StreamPlayer = ({
   // Health check effect
   useEffect(() => {
     if (!showHealthIndicator) {
+      return;
+    }
+
+    // Skip health checks for external streams to avoid CORS errors
+    const isExternalStream = (() => {
+      try {
+        const url = new URL(stream.url);
+        return url.hostname !== window.location.hostname;
+      } catch {
+        return true; // If URL parsing fails, assume external
+      }
+    })();
+
+    if (isExternalStream) {
+      // For external streams, assume healthy and skip health checks
+      setIsHealthy(true);
+      setLatency(null);
+      setHealthError(null);
       return;
     }
 
@@ -123,6 +142,22 @@ export const StreamPlayer = ({
           />
         );
 
+      case "file-url":
+        return (
+          <FileUrlPlayer
+            stream={stream}
+            autoplay={autoplay}
+            muted={muted}
+            controls={controls}
+            onPlay={handlePlay}
+            onPause={handlePause}
+            onError={handleError}
+            onQualityChange={handleQualityChange}
+            className="w-full h-full"
+          />
+        );
+
+      case "social-stream":
       case "twitch":
       case "youtube":
       case "facebook":
@@ -141,6 +176,20 @@ export const StreamPlayer = ({
             onError={handleError}
             className="w-full h-full"
           />
+        );
+
+      case "stream-wall":
+        return (
+          <div className="w-full h-full flex items-center justify-center bg-gray-900 text-white">
+            <div className="text-center">
+              <div className="text-6xl mb-4">🚧</div>
+              <div className="text-xl font-medium mb-2">Stream Wall</div>
+              <div className="text-gray-400">Coming Soon</div>
+              <div className="text-sm text-gray-500 mt-2">
+                Server-side composite video with overlay metadata
+              </div>
+            </div>
+          </div>
         );
 
       default:

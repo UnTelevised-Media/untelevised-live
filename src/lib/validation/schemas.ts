@@ -15,6 +15,9 @@ export const StreamTypeSchema = z.enum([
   "threads",
   "embed",
   "custom",
+  "social-stream",
+  "file-url",
+  "stream-wall",
 ] as const);
 
 export const OverlayPositionSchema = z.enum([
