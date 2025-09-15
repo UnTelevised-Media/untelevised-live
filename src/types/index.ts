@@ -257,6 +257,7 @@ export type Permission =
   | "stream.create"
   | "stream.suggest"
   | "stream.vote"
+  | "stream.view"
   | "user.ban"
   | "user.kick"
   | "user.timeout"

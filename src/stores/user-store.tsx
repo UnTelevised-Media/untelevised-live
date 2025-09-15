@@ -181,6 +181,7 @@ interface UserContextType {
   isAdmin: () => boolean;
   updateUserRole: (userId: string, role: string) => Promise<boolean>;
   loadUserFromToken: () => Promise<void>;
+  createGuestUser: (displayName?: string) => Promise<boolean>;
 }
 
 const UserContext = createContext<UserContextType | undefined>(undefined);
@@ -404,28 +405,9 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     const token = localStorage.getItem("authToken");
 
     if (!token) {
-      // No token, create guest user for immediate functionality
-      const guestUser: User = {
-        id: `guest_${Date.now()}`,
-        username: `Guest${Math.floor(Math.random() * 10000)}`,
-        displayName: `Guest${Math.floor(Math.random() * 10000)}`,
-        email: undefined,
-        avatar: undefined,
-        role: "viewer",
-        permissions: ["chat.send"],
-        preferences: {
-          theme: "dark",
-          chatNotifications: true,
-          streamNotifications: true,
-          autoplay: true,
-          defaultVolume: 0.7,
-          preferredQuality: "auto",
-        },
-        createdAt: new Date(),
-        lastActiveAt: new Date(),
-      };
-
-      setUser(guestUser);
+      // No token, allow anonymous access without creating guest user
+      setUser(null);
+      setAuthenticated(false);
       setLoading(false);
       return;
     }
@@ -472,18 +454,41 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
           setUser(user);
         }
       } else {
-        // Auth failed, fall back to guest user instead of error
-        console.warn("Authentication failed, using guest mode");
+        // Auth failed, clear token and allow anonymous access
+        console.warn("Authentication failed, clearing token");
         localStorage.removeItem("authToken");
+        setUser(null);
+        setAuthenticated(false);
+      }
+    } catch (error) {
+      // Network or other error, clear token and allow anonymous access
+      console.warn("Auth request failed, clearing token:", error);
+      localStorage.removeItem("authToken");
+      setUser(null);
+      setAuthenticated(false);
+    } finally {
+      setLoading(false);
+    }
+  }, [setUser, setLoading, setError]);
+
+  // Create guest user when explicitly requested
+  const createGuestUser = useCallback(
+    async (displayName?: string): Promise<boolean> => {
+      try {
+        setLoading(true);
+        setError(null);
+
+        const guestDisplayName =
+          displayName ?? `Guest${Math.floor(Math.random() * 10000)}`;
 
         const guestUser: User = {
           id: `guest_${Date.now()}`,
           username: `Guest${Math.floor(Math.random() * 10000)}`,
-          displayName: `Guest${Math.floor(Math.random() * 10000)}`,
+          displayName: guestDisplayName,
           email: undefined,
           avatar: undefined,
           role: "viewer",
-          permissions: ["chat.send"],
+          permissions: ["chat.send", "stream.view"],
           preferences: {
             theme: "dark",
             chatNotifications: true,
@@ -497,39 +502,25 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
         };
 
         setUser(guestUser);
+        setAuthenticated(false); // Guest users are not authenticated
+        return true;
+      } catch (error) {
+        console.error("Failed to create guest user:", error);
+        setError("Failed to create guest session");
+        return false;
+      } finally {
+        setLoading(false);
       }
-    } catch (error) {
-      // Network or other error, fall back to guest user
-      console.warn("Auth request failed, using guest mode:", error);
-      localStorage.removeItem("authToken");
-
-      const guestUser: User = {
-        id: `guest_${Date.now()}`,
-        username: `Guest${Math.floor(Math.random() * 10000)}`,
-        displayName: `Guest${Math.floor(Math.random() * 10000)}`,
-        email: undefined,
-        avatar: undefined,
-        role: "viewer",
-        permissions: ["chat.send"],
-        preferences: {
-          theme: "dark",
-          chatNotifications: true,
-          streamNotifications: true,
-          autoplay: true,
-          defaultVolume: 0.7,
-          preferredQuality: "auto",
-        },
-        createdAt: new Date(),
-        lastActiveAt: new Date(),
-      };
-
-      setUser(guestUser);
-    } finally {
-      setLoading(false);
-    }
-  }, [setUser, setLoading, setError]);
+    },
+    [setUser, setAuthenticated, setLoading, setError]
+  );
 
   const hasPermission = (permission: string): boolean => {
+    // Allow anonymous users to view streams
+    if (!state.currentUser && permission === "stream.view") {
+      return true;
+    }
+
     if (!state.currentUser) {
       return false;
     }
@@ -629,6 +620,7 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     isAdmin,
     updateUserRole,
     loadUserFromToken,
+    createGuestUser,
   };
 
   return <UserContext.Provider value={value}>{children}</UserContext.Provider>;
