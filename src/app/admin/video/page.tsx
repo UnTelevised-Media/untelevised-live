@@ -22,9 +22,10 @@ import {
 } from "lucide-react";
 
 const AdminVideoPage = () => {
-  const { currentMode, isLoading, error, refreshConfig } = useVideoMode();
+  const { currentMode, error, refreshConfig } = useVideoMode();
   const { state } = useUser();
   const user = state.currentUser;
+  const isUserLoading = state.isLoading;
 
   // Check if user has admin access using direct property checking
   const isAdmin = user?.role === "admin";
@@ -35,6 +36,10 @@ const AdminVideoPage = () => {
 
   // Debug logging
   console.log("Admin video page - Authentication debug:", {
+    hasToken:
+      typeof window !== "undefined"
+        ? !!localStorage.getItem("authToken")
+        : false,
     user: user
       ? {
           id: user.id,
@@ -73,8 +78,29 @@ const AdminVideoPage = () => {
     setLastUpdate(new Date());
   };
 
-  // Check access permissions first
-  if (!user) {
+  // Show loading state while user authentication is in progress
+  if (isUserLoading) {
+    return (
+      <div className="container mx-auto px-4 py-8">
+        <div className="flex items-center justify-center min-h-[400px]">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-white mx-auto mb-4" />
+            <h2 className="text-xl font-semibold text-white mb-2">
+              Loading...
+            </h2>
+            <p className="text-gray-400">Checking authentication status</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Check if we have a token before showing authentication required
+  const hasToken =
+    typeof window !== "undefined" && localStorage.getItem("authToken");
+
+  // Check access permissions
+  if (!user && !hasToken) {
     return (
       <div className="container mx-auto px-4 py-8">
         <div className="flex items-center justify-center min-h-[400px]">
@@ -86,6 +112,23 @@ const AdminVideoPage = () => {
             <p className="text-gray-400">
               Please log in to access the admin panel.
             </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // If we have a token but no user, wait for authentication to complete
+  if (!user && hasToken) {
+    return (
+      <div className="container mx-auto px-4 py-8">
+        <div className="flex items-center justify-center min-h-[400px]">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-white mx-auto mb-4" />
+            <h2 className="text-xl font-semibold text-white mb-2">
+              Authenticating...
+            </h2>
+            <p className="text-gray-400">Verifying your credentials</p>
           </div>
         </div>
       </div>
@@ -107,24 +150,6 @@ const AdminVideoPage = () => {
             <p className="text-gray-500 text-sm mt-2">
               Required: Admin role, admin.access permission, or
               video.mode.switch permission
-            </p>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (isLoading) {
-    return (
-      <div className="container mx-auto px-4 py-8">
-        <div className="flex items-center justify-center min-h-[400px]">
-          <div className="text-center">
-            <RefreshCw className="w-12 h-12 mx-auto mb-4 animate-spin text-primary-500" />
-            <h2 className="text-xl font-semibold text-white mb-2">
-              Loading Video Configuration
-            </h2>
-            <p className="text-gray-400">
-              Please wait while we load the current settings...
             </p>
           </div>
         </div>
