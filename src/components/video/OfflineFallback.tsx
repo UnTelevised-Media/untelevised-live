@@ -31,7 +31,7 @@ interface OfflineFallbackProps {
 
 export const OfflineFallback = ({
   className,
-  backgroundVideoPath = `${process.env.NEXT_PUBLIC_R2_PUBLIC_URL ?? "https://b2b6ee479e3c33695b889febbad5f6e5.r2.cloudflarestorage.com/untelevised-live"}/Static-Loop.mp4`, // Use R2-hosted video
+  backgroundVideoPath = "/Static-Loop.mp4", // Start with local file as primary, R2 as fallback
   overlayImagePath = "/youtube.png",
   showControls = true,
   autoplay = true,
@@ -69,14 +69,25 @@ export const OfflineFallback = ({
       console.error("Failed to load fallback video:", currentVideoSrc);
 
       // Try fallback sources in order
-      if (currentVideoSrc.includes("r2.dev")) {
-        // If R2 fails, try local file
-        console.warn("R2 video failed, falling back to local file");
-        setCurrentVideoSrc("/Static-Loop.mp4");
+      if (currentVideoSrc === "/Static-Loop.mp4") {
+        // If local file fails, try R2
+        const r2Url = `${process.env.NEXT_PUBLIC_R2_PUBLIC_URL ?? "https://untelevised-live.r2.dev"}/Static-Loop.mp4`;
+        console.warn("Local video failed, trying R2:", r2Url);
+        setCurrentVideoSrc(r2Url);
         return;
       }
 
-      // If local file also fails, show error state
+      if (
+        currentVideoSrc.includes("r2.dev") ||
+        currentVideoSrc.includes("r2.cloudflarestorage.com")
+      ) {
+        // If R2 also fails, show error state
+        console.error("All video sources failed");
+        setVideoError(true);
+        return;
+      }
+
+      // Fallback to error state
       setVideoError(true);
     };
 
@@ -165,6 +176,7 @@ export const OfflineFallback = ({
           ref={videoRef}
           className="absolute inset-0 w-full h-full object-cover"
           loop
+          autoPlay={autoplay}
           muted={isMuted}
           playsInline
           preload="auto"

@@ -94,20 +94,26 @@ const AccountSettingsPage = () => {
       return undefined;
     }
 
-    // Redirect if not authenticated after loading is complete
-    if (!state.isAuthenticated || !user) {
-      // Add a small delay to prevent rapid redirects
+    // Check if we have a token in localStorage before redirecting
+    const hasToken =
+      typeof window !== "undefined" && localStorage.getItem("authToken");
+
+    // Only redirect if we're sure there's no authentication
+    if (!state.isAuthenticated && !user && !hasToken) {
+      // Add a small delay to prevent rapid redirects and allow for auth state to settle
       const timer = setTimeout(() => {
         router.push("/login");
-      }, 100);
+      }, 500);
       return () => clearTimeout(timer);
     }
 
     // Initialize form data once user is loaded
-    setProfileData({
-      displayName: user.displayName ?? "",
-      email: user.email ?? "",
-    });
+    if (user) {
+      setProfileData({
+        displayName: user.displayName ?? "",
+        email: user.email ?? "",
+      });
+    }
 
     return undefined;
   }, [state.isAuthenticated, state.isLoading, user, router]);
