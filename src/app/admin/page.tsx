@@ -63,13 +63,30 @@ const AdminDashboard = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    // Debug logging to understand authentication state
+    console.log("Admin page - Authentication debug:", {
+      isLoading,
+      user: user
+        ? {
+            id: user.id,
+            username: user.username,
+            role: user.role,
+            permissions: user.permissions,
+            permissionsType: typeof user.permissions,
+            isArray: Array.isArray(user.permissions),
+          }
+        : null,
+    });
+
     // Don't redirect while still loading user data
     if (isLoading) {
+      console.log("Admin page - Still loading user data");
       return;
     }
 
     // Redirect if not authenticated
     if (!user) {
+      console.log("Admin page - No user found, redirecting to login");
       router.push("/login");
       return;
     }
@@ -79,11 +96,20 @@ const AdminDashboard = () => {
     const hasAdminAccess =
       user.permissions?.includes("admin.access" as Permission) ?? false;
 
+    console.log("Admin page - Permission check:", {
+      userIsAdmin,
+      hasAdminAccess,
+      userRole: user.role,
+      userPermissions: user.permissions,
+    });
+
     if (!userIsAdmin && !hasAdminAccess) {
+      console.log("Admin page - Access denied, redirecting to home");
       router.push("/");
       return;
     }
 
+    console.log("Admin page - Access granted, loading data");
     loadData();
   }, [user, isLoading, router]);
 
