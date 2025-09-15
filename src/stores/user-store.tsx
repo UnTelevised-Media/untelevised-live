@@ -531,7 +531,13 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     if (!state.currentUser) {
       return false;
     }
-    return state.currentUser.permissions.includes(permission as Permission);
+
+    // Ensure permissions is an array and check if it includes the permission
+    const userPermissions = Array.isArray(state.currentUser.permissions)
+      ? state.currentUser.permissions
+      : [];
+
+    return userPermissions.includes(permission as Permission);
   };
 
   const isModerator = (): boolean => {

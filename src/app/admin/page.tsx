@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { useUser } from "@/stores/user-store";
 import { isSuccessResponse } from "@/lib/validation/utils";
+import { Permission, Stream, StreamType } from "@/types";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -24,8 +25,6 @@ import {
   Trash2,
   Eye,
 } from "lucide-react";
-// Import types from the global types file
-import { Stream, StreamType } from "@/types";
 import UserManagement from "@/components/admin/UserManagement";
 
 // Extended types for admin functionality
@@ -52,7 +51,7 @@ type AdminStream = Stream & {
 import { useRouter } from "next/navigation";
 
 const AdminDashboard = () => {
-  const { state, hasPermission, isAdmin } = useUser();
+  const { state } = useUser();
   const user = state.currentUser;
   const isLoading = state.isLoading;
   const router = useRouter();
@@ -64,51 +63,29 @@ const AdminDashboard = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Debug logging
-    console.log("Admin page - User state:", {
-      user: user
-        ? {
-            username: user.username,
-            role: user.role,
-            permissions: user.permissions,
-          }
-        : null,
-      isLoading,
-      isAdmin: user ? isAdmin() : false,
-      hasAdminAccess: user ? hasPermission("admin.access") : false,
-    });
-
     // Don't redirect while still loading user data
     if (isLoading) {
-      console.log("Admin page - Still loading user data");
       return;
     }
 
     // Redirect if not authenticated
     if (!user) {
-      console.log("Admin page - No user, redirecting to login");
       router.push("/login");
       return;
     }
 
-    // Check if user has admin permissions
-    const userIsAdmin = isAdmin();
-    const hasAdminAccess = hasPermission("admin.access");
-
-    console.log("Admin page - Permission check:", {
-      userIsAdmin,
-      hasAdminAccess,
-    });
+    // Check if user has admin permissions directly
+    const userIsAdmin = user.role === "admin";
+    const hasAdminAccess =
+      user.permissions?.includes("admin.access" as Permission) ?? false;
 
     if (!userIsAdmin && !hasAdminAccess) {
-      console.log("Admin page - No admin permissions, redirecting to home");
       router.push("/");
       return;
     }
 
-    console.log("Admin page - Access granted, loading data");
     loadData();
-  }, [user, isLoading, router, isAdmin, hasPermission]);
+  }, [user, isLoading, router]);
 
   const loadData = async () => {
     try {
@@ -231,7 +208,11 @@ const AdminDashboard = () => {
   }
 
   // Show access denied if user doesn't have admin permissions
-  if (!user || (!isAdmin() && !hasPermission("admin.access"))) {
+  if (
+    !user ||
+    (user.role !== "admin" &&
+      !user.permissions?.includes("admin.access" as Permission))
+  ) {
     return (
       <div className="container mx-auto p-6">
         <div className="flex items-center justify-center min-h-[400px]">

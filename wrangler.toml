@@ -1,7 +1,7 @@
 #:schema node_modules/wrangler/config-schema.json
 name = "untelevised-live"
 compatibility_date = "2024-09-01"
-pages_build_output_dir = "dist"
+pages_build_output_dir = ".next/out"
 
 # Environment variables
 [vars]
