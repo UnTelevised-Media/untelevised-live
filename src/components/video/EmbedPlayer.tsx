@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useCallback } from "react";
 import { Stream } from "@/types";
 import { cn } from "@/lib/utils";
 import { Play, AlertCircle, ExternalLink, RefreshCw } from "lucide-react";
+import { SocialStreamService } from "@/lib/services/social-stream-service";
 
 interface EmbedPlayerProps {
   stream: Stream;
@@ -15,7 +16,12 @@ interface EmbedPlayerProps {
 }
 
 interface EmbedError {
-  type: "iframe_blocked" | "load_failed" | "network_error" | "unsupported";
+  type:
+    | "iframe_blocked"
+    | "load_failed"
+    | "network_error"
+    | "unsupported"
+    | "validation_failed";
   message: string;
   canRetry: boolean;
   externalUrl?: string;
@@ -35,6 +41,8 @@ export const EmbedPlayer = ({
   const [isReady, setIsReady] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
   const [, setEmbedBlocked] = useState(false);
+  const [embedUrl, setEmbedUrl] = useState<string>(stream.url);
+  const [isValidating, setIsValidating] = useState(false);
 
   // Reset state when stream URL changes
   useEffect(() => {
@@ -43,7 +51,51 @@ export const EmbedPlayer = ({
     setIsReady(false);
     setRetryCount(0);
     setEmbedBlocked(false);
+    setEmbedUrl(stream.url);
+    setIsValidating(false);
   }, [stream.url]);
+
+  // Validate and enhance social stream URLs
+  useEffect(() => {
+    const validateAndSetEmbed = async () => {
+      if (stream.type === "social-stream") {
+        setIsValidating(true);
+        try {
+          const validation = await SocialStreamService.validateSocialStreamUrl(
+            stream.url
+          );
+          if (validation.isValid && validation.metadata) {
+            setEmbedUrl(validation.metadata.embedUrl);
+          } else {
+            const embedError: EmbedError = {
+              type: "validation_failed",
+              message:
+                validation.error ?? "Failed to validate social stream URL",
+              canRetry: true,
+              externalUrl: stream.url,
+            };
+            setError(embedError);
+            setIsLoading(false);
+            onError?.(embedError.message);
+          }
+        } catch (error) {
+          const embedError: EmbedError = {
+            type: "validation_failed",
+            message: `Social stream validation failed: ${error instanceof Error ? error.message : String(error)}`,
+            canRetry: true,
+            externalUrl: stream.url,
+          };
+          setError(embedError);
+          setIsLoading(false);
+          onError?.(embedError.message);
+        } finally {
+          setIsValidating(false);
+        }
+      }
+    };
+
+    validateAndSetEmbed();
+  }, [stream.url, stream.type, onError]);
 
   // Detect iframe blocking and handle errors
   useEffect(() => {
@@ -463,39 +515,53 @@ export const EmbedPlayer = ({
         </div>
       </div>
 
-      {/* Iframe embed */}
-      {(() => {
-        const embedUrl = getEmbedUrl();
-        if (!embedUrl) {
-          // Handle case where embed URL generation failed
-          const embedError: EmbedError = {
-            type: "unsupported",
-            message: `Unable to generate embed URL for ${stream.type}`,
-            canRetry: false,
-            externalUrl: stream.url,
-          };
-          setTimeout(() => {
-            setError(embedError);
-            setIsLoading(false);
-            onError?.(embedError.message);
-          }, 0);
-          return null;
-        }
+      {/* Validation loading state */}
+      {isValidating && (
+        <div className="absolute inset-0 flex items-center justify-center bg-black/50 z-10">
+          <div className="flex items-center space-x-2 text-white">
+            <RefreshCw className="w-5 h-5 animate-spin" />
+            <span>Validating stream...</span>
+          </div>
+        </div>
+      )}
 
-        return (
-          <iframe
-            ref={iframeRef}
-            src={embedUrl}
-            className="w-full h-full border-0"
-            allow={getAllowedFeatures()}
-            allowFullScreen
-            onLoad={handleLoad}
-            onError={handleIframeError}
-            title={`${stream.title} - ${stream.type} stream`}
-            sandbox="allow-scripts allow-same-origin allow-presentation allow-forms"
-          />
-        );
-      })()}
+      {/* Iframe embed */}
+      {!isValidating &&
+        (() => {
+          // Use validated embed URL for social streams, or fallback to getEmbedUrl for other types
+          const finalEmbedUrl =
+            stream.type === "social-stream" ? embedUrl : getEmbedUrl();
+
+          if (!finalEmbedUrl) {
+            // Handle case where embed URL generation failed
+            const embedError: EmbedError = {
+              type: "unsupported",
+              message: `Unable to generate embed URL for ${stream.type}`,
+              canRetry: false,
+              externalUrl: stream.url,
+            };
+            setTimeout(() => {
+              setError(embedError);
+              setIsLoading(false);
+              onError?.(embedError.message);
+            }, 0);
+            return null;
+          }
+
+          return (
+            <iframe
+              ref={iframeRef}
+              src={finalEmbedUrl}
+              className="w-full h-full border-0"
+              allow={getAllowedFeatures()}
+              allowFullScreen
+              onLoad={handleLoad}
+              onError={handleIframeError}
+              title={`${stream.title} - ${stream.type} stream`}
+              sandbox="allow-scripts allow-same-origin allow-presentation allow-forms"
+            />
+          );
+        })()}
 
       {/* Click overlay for interaction (some platforms require user interaction) */}
       {!isReady && !isLoading && (

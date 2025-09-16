@@ -7,7 +7,11 @@ import { Stream, StreamType } from "@/types";
 import { SocialStreamService } from "@/lib/services/social-stream-service";
 
 // Test data for different intake types
-const testStreams: Array<{ url: string; expectedType: StreamType; description: string }> = [
+const testStreams: Array<{
+  url: string;
+  expectedType: StreamType;
+  description: string;
+}> = [
   // HLS/DASH (existing)
   {
     url: "https://example.com/stream.m3u8",
@@ -19,7 +23,7 @@ const testStreams: Array<{ url: string; expectedType: StreamType; description: s
     expectedType: "dash",
     description: "DASH stream",
   },
-  
+
   // Social Stream Intake (new)
   {
     url: "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
@@ -46,7 +50,7 @@ const testStreams: Array<{ url: string; expectedType: StreamType; description: s
     expectedType: "social-stream",
     description: "Facebook live stream",
   },
-  
+
   // File URL Player (new)
   {
     url: "https://example.com/video.mp4",
@@ -63,7 +67,7 @@ const testStreams: Array<{ url: string; expectedType: StreamType; description: s
     expectedType: "file-url",
     description: "AVI video file",
   },
-  
+
   // Stream Wall (new placeholder)
   {
     url: "stream-wall://composite",
@@ -73,9 +77,9 @@ const testStreams: Array<{ url: string; expectedType: StreamType; description: s
 ];
 
 // Test Social Stream Service
-export function testSocialStreamService(): void {
+export async function testSocialStreamService(): Promise<void> {
   console.log("Testing Social Stream Service...");
-  
+
   const socialUrls = [
     "https://www.youtube.com/watch?v=dQw4w9WgXcQ",
     "https://www.twitch.tv/ninja",
@@ -83,9 +87,9 @@ export function testSocialStreamService(): void {
     "https://www.facebook.com/page/live/123456789",
     "https://invalid-url",
   ];
-  
-  socialUrls.forEach(url => {
-    const result = SocialStreamService.validateSocialStreamUrl(url);
+
+  for (const url of socialUrls) {
+    const result = await SocialStreamService.validateSocialStreamUrl(url);
     console.log(`URL: ${url}`);
     console.log(`Valid: ${result.isValid}`);
     if (result.isValid && result.metadata) {
@@ -96,24 +100,24 @@ export function testSocialStreamService(): void {
       console.log(`Error: ${result.error}`);
     }
     console.log("---");
-  });
+  }
 }
 
 // Test stream creation
 export async function testStreamCreation(): Promise<void> {
   console.log("Testing Stream Creation...");
-  
+
   for (const testStream of testStreams) {
     console.log(`Testing: ${testStream.description}`);
     console.log(`URL: ${testStream.url}`);
     console.log(`Expected Type: ${testStream.expectedType}`);
-    
+
     if (testStream.expectedType === "social-stream") {
       const result = await SocialStreamService.createSocialStream(
         testStream.url,
         testStream.description
       );
-      
+
       if (result.success && result.stream) {
         console.log(`✅ Created stream: ${result.stream.id}`);
         console.log(`   Type: ${result.stream.type}`);
@@ -141,9 +145,9 @@ export async function testStreamCreation(): Promise<void> {
 // Test supported platforms
 export function testSupportedPlatforms(): void {
   console.log("Testing Supported Platforms...");
-  
+
   const platforms = SocialStreamService.getSupportedPlatforms();
-  platforms.forEach(platform => {
+  platforms.forEach((platform) => {
     console.log(`Platform: ${platform.name}`);
     console.log(`Type: ${platform.platform}`);
     console.log(`Description: ${platform.description}`);
@@ -156,16 +160,18 @@ export function testSupportedPlatforms(): void {
 export function runStreamingServicesTests(): void {
   console.log("🚀 Running Streaming Services Tests...");
   console.log("=====================================");
-  
+
   testSupportedPlatforms();
   testSocialStreamService();
-  
+
   // Async test
-  testStreamCreation().then(() => {
-    console.log("✅ All tests completed!");
-  }).catch(error => {
-    console.error("❌ Test failed:", error);
-  });
+  testStreamCreation()
+    .then(() => {
+      console.log("✅ All tests completed!");
+    })
+    .catch((error) => {
+      console.error("❌ Test failed:", error);
+    });
 }
 
 // Example usage of new intake types
@@ -181,7 +187,7 @@ export const exampleUsage = {
       "Channel/user information parsing",
     ],
   },
-  
+
   // File URL Player
   fileUrlPlayer: {
     type: "file-url" as StreamType,
@@ -194,7 +200,7 @@ export const exampleUsage = {
       "Fullscreen support",
     ],
   },
-  
+
   // Stream Wall (placeholder)
   streamWall: {
     type: "stream-wall" as StreamType,
@@ -210,7 +216,7 @@ export const exampleUsage = {
 
 // Export for testing in browser console
 if (typeof window !== "undefined") {
-  (window as any).streamingServicesTest = {
+  (window as unknown as Record<string, unknown>).streamingServicesTest = {
     runTests: runStreamingServicesTests,
     testSocialStream: testSocialStreamService,
     testPlatforms: testSupportedPlatforms,

@@ -71,10 +71,10 @@ export function getStreamPlatform(
   if (hostname.includes("twitch.tv")) {
     return "twitch";
   }
-  if (hostname.includes("youtube.com") ?? hostname.includes("youtu.be")) {
+  if (hostname.includes("youtube.com") || hostname.includes("youtu.be")) {
     return "youtube";
   }
-  if (hostname.includes("facebook.com") ?? hostname.includes("fb.com")) {
+  if (hostname.includes("facebook.com") || hostname.includes("fb.com")) {
     return "facebook";
   }
   if (hostname.includes("tiktok.com")) {
@@ -86,13 +86,13 @@ export function getStreamPlatform(
   if (hostname.includes("instagram.com")) {
     return "instagram";
   }
-  if (hostname.includes("twitter.com") ?? hostname.includes("x.com")) {
+  if (hostname.includes("twitter.com") || hostname.includes("x.com")) {
     return "twitter";
   }
   if (hostname.includes("threads.net")) {
     return "threads";
   }
-  if (url.includes(".m3u8") ?? url.includes("hls")) {
+  if (url.includes(".m3u8") || url.includes("hls")) {
     return "hls";
   }
 
@@ -145,4 +145,85 @@ function generateStreamId(url: string): string {
     hash = hash & hash; // Convert to 32-bit integer
   }
   return Math.abs(hash).toString(36);
+}
+
+/**
+ * Extract video ID from YouTube URLs
+ */
+export function extractVideoId(url: string): string | null {
+  if (!isValidUrl(url)) {
+    return null;
+  }
+
+  try {
+    const urlObj = new URL(url);
+    const hostname = urlObj.hostname.toLowerCase();
+
+    if (hostname.includes("youtu.be")) {
+      return urlObj.pathname.slice(1); // Remove leading slash
+    } else if (hostname.includes("youtube.com")) {
+      // Check for video parameter
+      const videoId = urlObj.searchParams.get("v");
+      if (videoId) {
+        return videoId;
+      }
+
+      // Check for live stream URLs
+      if (urlObj.pathname.includes("/live/")) {
+        const pathParts = urlObj.pathname.split("/live/");
+        return pathParts[1] ?? null;
+      }
+
+      // Check for embed URLs
+      if (urlObj.pathname.includes("/embed/")) {
+        const pathParts = urlObj.pathname.split("/embed/");
+        return pathParts[1] ?? null;
+      }
+    }
+  } catch {
+    return null;
+  }
+
+  return null;
+}
+
+/**
+ * Extract channel name from social media URLs
+ */
+export function extractChannelName(url: string): string | null {
+  if (!isValidUrl(url)) {
+    return null;
+  }
+
+  try {
+    const urlObj = new URL(url);
+    const hostname = urlObj.hostname.toLowerCase();
+    const pathParts = urlObj.pathname.split("/").filter(Boolean);
+
+    if (hostname.includes("twitch.tv")) {
+      // For Twitch: twitch.tv/channelname
+      return pathParts[0] ?? null;
+    } else if (hostname.includes("tiktok.com")) {
+      // For TikTok: tiktok.com/@username
+      const userMatch = urlObj.pathname.match(/@([^\/]+)/);
+      return userMatch?.[1] ?? null;
+    } else if (hostname.includes("youtube.com")) {
+      // For YouTube: youtube.com/c/channelname or youtube.com/@username
+      if (urlObj.pathname.includes("/c/")) {
+        return pathParts[pathParts.indexOf("c") + 1] ?? null;
+      } else if (urlObj.pathname.includes("/@")) {
+        const userMatch = urlObj.pathname.match(/@([^\/]+)/);
+        return userMatch?.[1] ?? null;
+      } else if (urlObj.pathname.includes("/channel/")) {
+        return pathParts[pathParts.indexOf("channel") + 1] ?? null;
+      }
+    } else if (hostname.includes("facebook.com")) {
+      // For Facebook: facebook.com/pagename
+      return pathParts[0] ?? null;
+    }
+  } catch {
+    return null;
+  }
+
+  return null;
 }
