@@ -1,5 +1,8 @@
 import { Stream, StreamType } from "@/types";
-import { isValidUrl } from "@/lib/utils";
+import { isValidUrl, extractVideoId, extractChannelName } from "@/lib/utils";
+import { YouTubeService } from "./youtube-service";
+import { TwitchService } from "./twitch-service";
+import { StreamScraperService } from "./stream-scraper-service";
 
 export interface SocialStreamMetadata {
   platform: "youtube" | "twitch" | "tiktok" | "facebook";
@@ -25,8 +28,11 @@ export interface SocialStreamValidationResult {
 export class SocialStreamService {
   /**
    * Validate and extract metadata from social media stream URLs
+   * Enhanced with API integration and fallback mechanisms
    */
-  static validateSocialStreamUrl(url: string): SocialStreamValidationResult {
+  static async validateSocialStreamUrl(
+    url: string
+  ): Promise<SocialStreamValidationResult> {
     if (!isValidUrl(url)) {
       return {
         isValid: false,
@@ -39,16 +45,16 @@ export class SocialStreamService {
       const hostname = parsedUrl.hostname.toLowerCase();
 
       if (hostname.includes("youtube.com") || hostname.includes("youtu.be")) {
-        return this.validateYouTubeUrl(parsedUrl);
+        return await this.validateYouTubeUrlEnhanced(parsedUrl);
       } else if (hostname.includes("twitch.tv")) {
-        return this.validateTwitchUrl(parsedUrl);
+        return await this.validateTwitchUrlEnhanced(parsedUrl);
       } else if (hostname.includes("tiktok.com")) {
-        return this.validateTikTokUrl(parsedUrl);
+        return this.validateTikTokUrlEnhanced(parsedUrl);
       } else if (
         hostname.includes("facebook.com") ||
         hostname.includes("fb.com")
       ) {
-        return this.validateFacebookUrl(parsedUrl);
+        return this.validateFacebookUrlEnhanced(parsedUrl);
       } else {
         return {
           isValid: false,
@@ -64,13 +70,109 @@ export class SocialStreamService {
   }
 
   /**
+   * Enhanced YouTube validation with API integration
+   */
+  private static async validateYouTubeUrlEnhanced(
+    parsedUrl: URL
+  ): Promise<SocialStreamValidationResult> {
+    try {
+      // Try API-enhanced validation first
+      if (YouTubeService.isApiAvailable()) {
+        return await YouTubeService.validateAndEnrichYouTubeUrl(parsedUrl);
+      }
+
+      // Fallback to basic validation
+      return this.validateYouTubeUrl(parsedUrl);
+    } catch (error) {
+      console.warn("YouTube API validation failed, using fallback:", error);
+      return this.validateYouTubeUrl(parsedUrl);
+    }
+  }
+
+  /**
+   * Enhanced Twitch validation with API integration
+   */
+  private static async validateTwitchUrlEnhanced(
+    parsedUrl: URL
+  ): Promise<SocialStreamValidationResult> {
+    try {
+      // Try API-enhanced validation first
+      if (TwitchService.isApiAvailable()) {
+        return await TwitchService.validateAndEnrichTwitchUrl(parsedUrl);
+      }
+
+      // Fallback to basic validation
+      return this.validateTwitchUrl(parsedUrl);
+    } catch (error) {
+      console.warn("Twitch API validation failed, using fallback:", error);
+      return this.validateTwitchUrl(parsedUrl);
+    }
+  }
+
+  /**
+   * Enhanced TikTok validation with scraping fallback
+   */
+  private static validateTikTokUrlEnhanced(
+    parsedUrl: URL
+  ): SocialStreamValidationResult {
+    try {
+      // Use basic validation for now, could be enhanced with scraping
+      const result = this.validateTikTokUrl(parsedUrl);
+
+      // If scraping is enabled and basic validation succeeds, could enhance with scraping
+      if (result.isValid && StreamScraperService.isScrapingEnabled()) {
+        // Note: In a full implementation, this would use scraping for additional metadata
+        console.log(
+          "TikTok scraping available but not implemented in basic validation"
+        );
+      }
+
+      return result;
+    } catch (error) {
+      console.warn("TikTok validation failed:", error);
+      return {
+        isValid: false,
+        error: "Failed to validate TikTok URL",
+      };
+    }
+  }
+
+  /**
+   * Enhanced Facebook validation with scraping fallback
+   */
+  private static validateFacebookUrlEnhanced(
+    parsedUrl: URL
+  ): SocialStreamValidationResult {
+    try {
+      // Use basic validation for now, could be enhanced with scraping
+      const result = this.validateFacebookUrl(parsedUrl);
+
+      // If scraping is enabled and basic validation succeeds, could enhance with scraping
+      if (result.isValid && StreamScraperService.isScrapingEnabled()) {
+        // Note: In a full implementation, this would use scraping for additional metadata
+        console.log(
+          "Facebook scraping available but not implemented in basic validation"
+        );
+      }
+
+      return result;
+    } catch (error) {
+      console.warn("Facebook validation failed:", error);
+      return {
+        isValid: false,
+        error: "Failed to validate Facebook URL",
+      };
+    }
+  }
+
+  /**
    * Create a social stream configuration from a validated URL
    */
   static async createSocialStream(
     url: string,
     title?: string
   ): Promise<{ success: boolean; stream?: Stream; error?: string }> {
-    const validation = this.validateSocialStreamUrl(url);
+    const validation = await this.validateSocialStreamUrl(url);
 
     if (!validation.isValid || !validation.metadata) {
       return {
@@ -101,34 +203,12 @@ export class SocialStreamService {
   }
 
   /**
-   * Validate YouTube URLs
+   * Validate YouTube URLs (basic fallback method)
    */
   private static validateYouTubeUrl(
     parsedUrl: URL
   ): SocialStreamValidationResult {
-    let videoId = "";
-    let isLive = false;
-
-    // Extract video ID from various YouTube URL formats
-    if (parsedUrl.hostname.includes("youtu.be")) {
-      videoId = parsedUrl.pathname.slice(1);
-    } else if (parsedUrl.hostname.includes("youtube.com")) {
-      videoId = parsedUrl.searchParams.get("v") ?? "";
-
-      // Handle live streams
-      if (!videoId && parsedUrl.pathname.includes("/live/")) {
-        videoId = parsedUrl.pathname.split("/live/")[1] ?? "";
-        isLive = true;
-      }
-
-      // Check if it's a live stream URL
-      if (
-        parsedUrl.pathname.includes("/live/") ||
-        parsedUrl.searchParams.has("live")
-      ) {
-        isLive = true;
-      }
-    }
+    const videoId = extractVideoId(parsedUrl.toString());
 
     if (!videoId) {
       return {
@@ -137,7 +217,12 @@ export class SocialStreamService {
       };
     }
 
-    const embedUrl = `https://www.youtube.com/embed/${videoId}`;
+    // Check if it's a live stream URL
+    const isLive =
+      parsedUrl.pathname.includes("/live/") ||
+      parsedUrl.searchParams.has("live");
+
+    const embedUrl = `https://www.youtube.com/embed/${videoId}?autoplay=1&mute=1&controls=1&rel=0`;
 
     const metadata: SocialStreamMetadata = {
       platform: "youtube",
@@ -156,25 +241,17 @@ export class SocialStreamService {
   }
 
   /**
-   * Validate Twitch URLs
+   * Validate Twitch URLs (basic fallback method)
    */
   private static validateTwitchUrl(
     parsedUrl: URL
   ): SocialStreamValidationResult {
-    const pathParts = parsedUrl.pathname.split("/").filter(Boolean);
+    const channelName = extractChannelName(parsedUrl.toString());
 
-    if (pathParts.length === 0) {
-      return {
-        isValid: false,
-        error: "Invalid Twitch URL - missing channel name",
-      };
-    }
-
-    const channelName = pathParts[0];
     if (!channelName) {
       return {
         isValid: false,
-        error: "Invalid Twitch URL - empty channel name",
+        error: "Invalid Twitch URL - missing channel name",
       };
     }
 
@@ -183,7 +260,7 @@ export class SocialStreamService {
       typeof window !== "undefined"
         ? window.location.hostname
         : "untelevised.live";
-    const embedUrl = `https://player.twitch.tv/?channel=${channelName}&parent=${hostname}`;
+    const embedUrl = `https://player.twitch.tv/?channel=${channelName}&parent=${hostname}&autoplay=true&muted=true`;
 
     const metadata: SocialStreamMetadata = {
       platform: "twitch",

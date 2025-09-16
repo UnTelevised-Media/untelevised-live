@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Stream, StreamType } from "@/types";
+import { Stream, StreamType, StreamMetadata } from "@/types";
 import { useStream } from "@/stores/stream-store";
 import { cn } from "@/lib/utils";
 import {
@@ -16,8 +16,6 @@ import {
   Play,
   Pause,
   Trash2,
-  Edit,
-  Eye,
   EyeOff,
   Activity,
   AlertTriangle,
@@ -25,7 +23,6 @@ import {
   Clock,
   Users,
   MessageSquare,
-  MoreVertical,
 } from "lucide-react";
 
 interface StreamManagementPanelProps {
@@ -78,7 +75,7 @@ const StreamManagementPanel = ({ className }: StreamManagementPanelProps) => {
     }
   };
 
-  const getPlatformIcon = (metadata: any) => {
+  const getPlatformIcon = (metadata: StreamMetadata | undefined) => {
     if (!metadata?.platform) {
       return null;
     }

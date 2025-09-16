@@ -1,8 +1,11 @@
 "use client";
 
 import { useState, useCallback, useEffect } from "react";
-import { PrimaryVideoConfig, StreamType, Stream } from "@/types";
-import { SocialStreamService } from "@/lib/services/social-stream-service";
+import { PrimaryVideoConfig, StreamType } from "@/types";
+import {
+  SocialStreamService,
+  SocialStreamMetadata,
+} from "@/lib/services/social-stream-service";
 import { cn } from "@/lib/utils";
 import {
   Monitor,
@@ -83,7 +86,8 @@ const PrimaryVideoControls = ({
   const [validationSuccess, setValidationSuccess] = useState<string | null>(
     null
   );
-  const [detectedMetadata, setDetectedMetadata] = useState<any>(null);
+  const [detectedMetadata, setDetectedMetadata] =
+    useState<SocialStreamMetadata | null>(null);
 
   // Auto-detect stream type based on URL
   useEffect(() => {
@@ -172,9 +176,9 @@ const PrimaryVideoControls = ({
       switch (selectedStreamType) {
         case "social-stream": {
           const result =
-            SocialStreamService.validateSocialStreamUrl(streamUrlInput);
+            await SocialStreamService.validateSocialStreamUrl(streamUrlInput);
           if (!result.isValid) {
-            throw new Error(result.error || "Invalid social media URL");
+            throw new Error(result.error ?? "Invalid social media URL");
           }
 
           if (result.metadata) {
@@ -386,7 +390,7 @@ const PrimaryVideoControls = ({
                 placeholder={
                   STREAM_TYPE_OPTIONS.find(
                     (opt) => opt.type === selectedStreamType
-                  )?.placeholder || "Enter stream URL"
+                  )?.placeholder ?? "Enter stream URL"
                 }
                 className={cn(
                   "w-full px-3 py-2 bg-dark-700 border rounded-lg text-white placeholder-gray-400",
@@ -624,7 +628,7 @@ const PrimaryVideoControls = ({
                       {detectedMetadata.isLive ? "Live Stream" : "Video"}
                     </p>
                     <p className="text-xs opacity-70 mt-1">
-                      {detectedMetadata.title ||
+                      {detectedMetadata.title ??
                         "Social media content detected"}
                     </p>
                   </div>
