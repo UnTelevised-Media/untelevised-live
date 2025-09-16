@@ -167,6 +167,23 @@ export function useVideoMode(): UseVideoModeReturn {
     currentModeRef.current = currentMode;
   }, [currentMode]);
 
+  // Broadcast mode changes to other tabs/windows using BroadcastChannel
+  const broadcastModeChange = useCallback((mode: VideoModeConfig) => {
+    if (typeof window !== "undefined" && "BroadcastChannel" in window) {
+      try {
+        const channel = new BroadcastChannel("video-mode-updates");
+        channel.postMessage({
+          type: "video.mode.changed",
+          payload: mode,
+          timestamp: new Date().toISOString(),
+        });
+        channel.close();
+      } catch (error) {
+        console.error("Failed to broadcast mode change:", error);
+      }
+    }
+  }, []);
+
   // Load current video mode configuration
   const loadCurrentMode = useCallback(async () => {
     try {
@@ -227,7 +244,11 @@ export function useVideoMode(): UseVideoModeReturn {
 
         const data: unknown = await response.json();
         if (isSuccessResponse(data) && (data as { mode?: unknown }).mode) {
-          setCurrentMode((data as unknown as { mode: VideoModeConfig }).mode);
+          const newMode = (data as unknown as { mode: VideoModeConfig }).mode;
+          setCurrentMode(newMode);
+
+          // Broadcast the change to other tabs/windows
+          broadcastModeChange(newMode);
         }
       } catch (err) {
         const errorMessage =
@@ -236,7 +257,7 @@ export function useVideoMode(): UseVideoModeReturn {
         throw err;
       }
     },
-    []
+    [broadcastModeChange]
   );
 
   // Update primary video configuration
@@ -272,6 +293,9 @@ export function useVideoMode(): UseVideoModeReturn {
         }
 
         setCurrentMode(updatedConfig);
+
+        // Broadcast the change to other tabs/windows
+        broadcastModeChange(updatedConfig);
       } catch (err) {
         const errorMessage =
           err instanceof Error ? err.message : "Failed to update primary video";
@@ -279,7 +303,7 @@ export function useVideoMode(): UseVideoModeReturn {
         throw err;
       }
     },
-    []
+    [broadcastModeChange]
   );
 
   // Update stream wall configuration
@@ -315,6 +339,9 @@ export function useVideoMode(): UseVideoModeReturn {
         }
 
         setCurrentMode(updatedConfig);
+
+        // Broadcast the change to other tabs/windows
+        broadcastModeChange(updatedConfig);
       } catch (err) {
         const errorMessage =
           err instanceof Error ? err.message : "Failed to update stream wall";
@@ -322,7 +349,7 @@ export function useVideoMode(): UseVideoModeReturn {
         throw err;
       }
     },
-    []
+    [broadcastModeChange]
   );
 
   // Get available layout templates
@@ -363,51 +390,131 @@ export function useVideoMode(): UseVideoModeReturn {
     loadCurrentMode();
   }, [loadCurrentMode]);
 
-  // Set up real-time updates via WebSocket or polling
+  // Set up real-time updates via WebSocket with polling fallback
   useEffect(() => {
     // Only run in browser environment
     if (typeof window === "undefined" || typeof document === "undefined") {
       return;
     }
 
+    let ws: WebSocket | null = null;
     let pollInterval: NodeJS.Timeout | null = null;
+    let reconnectTimeout: NodeJS.Timeout | null = null;
+    let broadcastChannel: BroadcastChannel | null = null;
 
-    // Only poll when explicitly needed - video mode changes are infrequent
+    const connectWebSocket = () => {
+      try {
+        const wsUrl = new URL(
+          "/api/realtime/websocket",
+          window.location.origin
+        );
+        wsUrl.protocol = wsUrl.protocol === "https:" ? "wss:" : "ws:";
+
+        ws = new WebSocket(wsUrl.toString());
+
+        ws.onopen = () => {
+          console.log("Video mode WebSocket connected");
+          // Subscribe to video mode updates
+          ws?.send(
+            JSON.stringify({
+              type: "subscribe",
+              topic: "video.mode",
+            })
+          );
+
+          // Clear polling interval if WebSocket is working
+          if (pollInterval) {
+            clearInterval(pollInterval);
+            pollInterval = null;
+          }
+        };
+
+        ws.onmessage = (event) => {
+          try {
+            const message = JSON.parse(event.data);
+            if (message.type === "video.mode.changed") {
+              // Update current mode from WebSocket message
+              setCurrentMode(message.payload);
+            }
+          } catch (error) {
+            console.error("Error parsing WebSocket message:", error);
+          }
+        };
+
+        ws.onclose = () => {
+          console.log("Video mode WebSocket disconnected");
+          ws = null;
+          // Fallback to polling after WebSocket disconnects
+          startPolling();
+
+          // Attempt to reconnect after 5 seconds
+          reconnectTimeout = setTimeout(connectWebSocket, 5000);
+        };
+
+        ws.onerror = (error) => {
+          console.error("Video mode WebSocket error:", error);
+        };
+      } catch (error) {
+        console.error("Failed to connect WebSocket:", error);
+        // Fallback to polling
+        startPolling();
+      }
+    };
+
+    // Fallback polling mechanism
     const startPolling = () => {
-      // Only poll if we don't have a current mode or if explicitly requested
-      if (!currentModeRef.current) {
+      if (!pollInterval && !ws) {
         pollInterval = setInterval(() => {
           if (!document.hidden) {
             loadCurrentMode();
           }
-        }, 60000); // Reduced to every 60 seconds for video mode
+        }, 30000); // Poll every 30 seconds as fallback
       }
     };
 
-    // Handle visibility change to pause/resume polling
+    // Handle visibility change
     const handleVisibilityChange = () => {
       if (document.hidden) {
+        // Pause updates when tab is hidden
         if (pollInterval) {
           clearInterval(pollInterval);
           pollInterval = null;
         }
       } else {
-        if (!pollInterval && !currentModeRef.current) {
+        // Resume updates when tab becomes visible
+        if (!ws && !pollInterval) {
           startPolling();
         }
       }
     };
 
-    // Only start polling if we don't have initial data
-    if (!currentModeRef.current) {
-      startPolling();
+    // Set up BroadcastChannel for cross-tab communication
+    if ("BroadcastChannel" in window) {
+      broadcastChannel = new BroadcastChannel("video-mode-updates");
+      broadcastChannel.onmessage = (event) => {
+        if (event.data.type === "video.mode.changed") {
+          setCurrentMode(event.data.payload);
+        }
+      };
     }
+
+    // Start with WebSocket, fallback to polling if needed
+    connectWebSocket();
 
     document.addEventListener("visibilitychange", handleVisibilityChange);
 
     return () => {
+      if (ws) {
+        ws.close();
+      }
       if (pollInterval) {
         clearInterval(pollInterval);
+      }
+      if (reconnectTimeout) {
+        clearTimeout(reconnectTimeout);
+      }
+      if (broadcastChannel) {
+        broadcastChannel.close();
       }
       document.removeEventListener("visibilitychange", handleVisibilityChange);
     };

@@ -242,7 +242,7 @@ export const DEFAULT_PRIMARY_CONFIG: PrimaryVideoConfig = {
   title: "UnTelevised Live",
   autoplay: true,
   controls: true,
-  muted: false,
+  muted: true, // Start muted to comply with browser autoplay policies
 };
 
 export const DEFAULT_STREAM_WALL_CONFIG: Partial<StreamWallConfig> = {

@@ -18,10 +18,10 @@ import {
   Grid3X3,
   Settings,
   RefreshCw,
-  Edit,
   Check,
   X,
   AlertTriangle,
+  WifiOff,
 } from "lucide-react";
 
 interface VideoModeControlsProps {
@@ -129,6 +129,30 @@ const VideoModeControls = ({
     setLocalConfig(currentMode);
     setIsEditing(false);
   }, [currentMode]);
+
+  const handleGoOffline = useCallback(async () => {
+    if (!currentMode) {
+      return;
+    }
+
+    try {
+      setIsSaving(true);
+
+      // Set stream URL to empty to trigger offline mode
+      if (currentMode.mode === "primary" && currentMode.primaryVideo) {
+        await updatePrimaryVideo({
+          ...currentMode.primaryVideo,
+          streamUrl: "",
+        });
+      }
+
+      onModeChange?.(currentMode.mode);
+    } catch (error) {
+      console.error("Failed to go offline:", error);
+    } finally {
+      setIsSaving(false);
+    }
+  }, [currentMode, updatePrimaryVideo, onModeChange]);
 
   const handlePrimaryVideoChange = useCallback(
     (updates: Partial<PrimaryVideoConfig>) => {
@@ -265,67 +289,108 @@ const VideoModeControls = ({
           <h3 className="text-lg font-semibold text-white">
             Video Display Mode
           </h3>
-          <div className="flex items-center space-x-2">
+          <div className="flex items-center space-x-4">
+            {/* Edit Mode Toggle */}
+            <div className="flex items-center space-x-2">
+              <span className="text-sm text-gray-300">Edit Mode</span>
+              <button
+                onClick={() => setIsEditing(!isEditing)}
+                disabled={isSaving}
+                className={cn(
+                  "relative inline-flex h-6 w-11 items-center rounded-full transition-colors disabled:opacity-50",
+                  isEditing ? "bg-primary-600" : "bg-gray-600"
+                )}
+              >
+                <span
+                  className={cn(
+                    "inline-block h-4 w-4 transform rounded-full bg-white transition-transform",
+                    isEditing ? "translate-x-6" : "translate-x-1"
+                  )}
+                />
+              </button>
+            </div>
+
+            {/* Action Buttons */}
             {isEditing && (
-              <>
+              <div className="flex items-center space-x-2">
                 <button
                   onClick={handleCancelEdit}
                   disabled={isSaving}
-                  className="p-2 text-gray-400 hover:text-white transition-colors disabled:opacity-50"
+                  className="flex items-center space-x-2 px-3 py-2 bg-gray-600 hover:bg-gray-700 text-white rounded-lg transition-colors disabled:opacity-50"
                 >
                   <X className="w-4 h-4" />
+                  <span className="text-sm font-medium">Cancel</span>
                 </button>
                 <button
                   onClick={handleSaveConfig}
                   disabled={isSaving}
-                  className="p-2 text-green-400 hover:text-green-300 transition-colors disabled:opacity-50"
+                  className="flex items-center space-x-2 px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg transition-colors disabled:opacity-50"
                 >
                   {isSaving ? (
                     <RefreshCw className="w-4 h-4 animate-spin" />
                   ) : (
                     <Check className="w-4 h-4" />
                   )}
+                  <span className="text-sm font-medium">
+                    {isSaving ? "Saving..." : "Save Changes"}
+                  </span>
                 </button>
-              </>
+              </div>
             )}
-            <button
-              onClick={() => setIsEditing(!isEditing)}
-              disabled={isSaving}
-              className="p-2 text-gray-400 hover:text-white transition-colors disabled:opacity-50"
-            >
-              <Edit className="w-4 h-4" />
-            </button>
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <button
-            onClick={() => handleModeSwitch("primary")}
-            disabled={isSaving}
-            className={cn(
-              "p-4 rounded-lg border transition-colors disabled:opacity-50",
-              currentMode.mode === "primary"
-                ? "bg-primary-600 border-primary-500 text-white"
-                : "bg-dark-700 border-dark-600 text-gray-300 hover:border-primary-500"
-            )}
-          >
-            <Monitor className="w-6 h-6 mx-auto mb-2" />
-            <span className="font-medium">Primary Video</span>
-          </button>
+        <div className="flex items-center justify-between">
+          <div className="flex items-center space-x-3">
+            <div
+              className={cn(
+                "p-3 rounded-lg border",
+                currentMode.mode === "primary"
+                  ? "bg-primary-600 border-primary-500 text-white"
+                  : "bg-dark-700 border-dark-600 text-gray-300"
+              )}
+            >
+              {currentMode.mode === "primary" ? (
+                <Monitor className="w-6 h-6" />
+              ) : (
+                <Grid3X3 className="w-6 h-6" />
+              )}
+            </div>
+            <div>
+              <h3 className="font-medium text-white">
+                {currentMode.mode === "primary"
+                  ? "Primary Video Mode"
+                  : "Stream Wall Mode"}
+              </h3>
+              <p className="text-sm text-gray-400">
+                {currentMode.mode === "primary"
+                  ? "Single main video feed"
+                  : "Multiple video feeds in a grid"}
+              </p>
+            </div>
+          </div>
 
-          <button
-            onClick={() => handleModeSwitch("stream-wall")}
-            disabled={isSaving}
-            className={cn(
-              "p-4 rounded-lg border transition-colors disabled:opacity-50",
-              currentMode.mode === "stream-wall"
-                ? "bg-primary-600 border-primary-500 text-white"
-                : "bg-dark-700 border-dark-600 text-gray-300 hover:border-primary-500"
+          <div className="flex items-center space-x-2">
+            {currentMode.mode === "primary" && (
+              <button
+                onClick={() => handleModeSwitch("stream-wall")}
+                disabled={isSaving}
+                className="flex items-center space-x-2 px-4 py-2 bg-dark-700 hover:bg-dark-600 border border-dark-600 hover:border-primary-500 text-gray-300 hover:text-white rounded-lg transition-colors disabled:opacity-50"
+              >
+                <Grid3X3 className="w-4 h-4" />
+                <span className="text-sm font-medium">Open Stream Wall</span>
+              </button>
             )}
-          >
-            <Grid3X3 className="w-6 h-6 mx-auto mb-2" />
-            <span className="font-medium">Stream Wall</span>
-          </button>
+
+            <button
+              onClick={handleGoOffline}
+              disabled={isSaving}
+              className="flex items-center space-x-2 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors disabled:opacity-50"
+            >
+              <WifiOff className="w-4 h-4" />
+              <span className="text-sm font-medium">Go Offline</span>
+            </button>
+          </div>
         </div>
       </div>
 

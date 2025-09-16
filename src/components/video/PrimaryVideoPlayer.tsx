@@ -18,6 +18,7 @@ import {
   AlertTriangle,
   Wifi,
   WifiOff,
+  X,
 } from "lucide-react";
 
 interface PrimaryVideoPlayerProps {
@@ -52,6 +53,7 @@ const PrimaryVideoPlayer = ({
   const [currentQuality, setCurrentQuality] = useState<StreamQuality | null>(
     null
   );
+  const [showSettings, setShowSettings] = useState(false);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const [analytics] = useState(() => new StreamAnalytics());
@@ -241,6 +243,10 @@ const PrimaryVideoPlayer = ({
     }
   }, [isFullscreen]);
 
+  const handleSettingsToggle = useCallback(() => {
+    setShowSettings(!showSettings);
+  }, [showSettings]);
+
   // Fullscreen event listener
   useEffect(() => {
     const handleFullscreenChange = () => {
@@ -402,7 +408,7 @@ const PrimaryVideoPlayer = ({
 
       {/* Health indicator */}
       {showHealthIndicator && (
-        <div className="absolute top-4 left-4 flex items-center space-x-2 z-20">
+        <div className="absolute top-4 left-4 flex items-center space-x-2 z-30">
           <div
             className={cn(
               "flex items-center space-x-1 px-3 py-1 rounded-full text-sm font-medium backdrop-blur-sm",
@@ -428,7 +434,7 @@ const PrimaryVideoPlayer = ({
       )}
 
       {/* Stream info overlay */}
-      <div className="absolute top-4 right-4 z-20">
+      <div className="absolute top-4 right-4 z-25">
         <div className="bg-black/60 text-white px-3 py-2 rounded-lg backdrop-blur-sm">
           <h3 className="font-semibold text-sm">{stream.title}</h3>
           {currentQuality && (
@@ -489,7 +495,10 @@ const PrimaryVideoPlayer = ({
             </div>
 
             <div className="flex items-center space-x-2">
-              <button className="p-2 hover:bg-white/20 rounded-full transition-colors">
+              <button
+                onClick={handleSettingsToggle}
+                className="p-2 hover:bg-white/20 rounded-full transition-colors"
+              >
                 <Settings className="w-5 h-5" />
               </button>
 
@@ -500,6 +509,70 @@ const PrimaryVideoPlayer = ({
                 <Maximize className="w-5 h-5" />
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Settings Panel */}
+      {showSettings && (
+        <div className="absolute top-4 right-4 z-40 bg-black/90 text-white p-4 rounded-lg backdrop-blur-sm min-w-64">
+          <div className="flex items-center justify-between mb-4">
+            <h3 className="font-semibold">Video Settings</h3>
+            <button
+              onClick={handleSettingsToggle}
+              className="p-1 hover:bg-white/20 rounded transition-colors"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-sm">Autoplay</span>
+              <button
+                onClick={() => onConfigChange?.({ autoplay: !config.autoplay })}
+                className={cn(
+                  "relative inline-flex h-5 w-9 items-center rounded-full transition-colors",
+                  config.autoplay ? "bg-primary-600" : "bg-gray-600"
+                )}
+              >
+                <span
+                  className={cn(
+                    "inline-block h-3 w-3 transform rounded-full bg-white transition-transform",
+                    config.autoplay ? "translate-x-5" : "translate-x-1"
+                  )}
+                />
+              </button>
+            </div>
+
+            <div className="flex items-center justify-between">
+              <span className="text-sm">Show Controls</span>
+              <button
+                onClick={() => onConfigChange?.({ controls: !config.controls })}
+                className={cn(
+                  "relative inline-flex h-5 w-9 items-center rounded-full transition-colors",
+                  config.controls ? "bg-primary-600" : "bg-gray-600"
+                )}
+              >
+                <span
+                  className={cn(
+                    "inline-block h-3 w-3 transform rounded-full bg-white transition-transform",
+                    config.controls ? "translate-x-5" : "translate-x-1"
+                  )}
+                />
+              </button>
+            </div>
+
+            {currentQuality && (
+              <div className="pt-2 border-t border-gray-600">
+                <div className="text-xs text-gray-400 mb-1">Stream Quality</div>
+                <div className="text-sm">
+                  {currentQuality.resolution} •{" "}
+                  {Math.round(currentQuality.bitrate / 1000)}k •{" "}
+                  {currentQuality.fps}fps
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}
