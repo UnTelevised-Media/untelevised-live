@@ -27,6 +27,18 @@ interface ModerationStats {
   errorStreams: number;
   totalViewers: number;
   streamsByType: Record<string, number>;
+  // Chat moderation stats
+  totalModerationActions: number;
+  actionsToday: number;
+  activeTimeouts: number;
+  activeBans: number;
+  pendingAppeals: number;
+  actionsByType: Record<string, number>;
+  topModerators: Array<{
+    userId: string;
+    username: string;
+    actionCount: number;
+  }>;
 }
 
 interface ActivityLog {
@@ -74,6 +86,72 @@ async function getModerationStats(
   const streamsData = await cache.get("streams:all");
   const streams = streamsData ? JSON.parse(streamsData) : [];
 
+  // Get moderation log data
+  const logData = await cache.get("moderation:log");
+  const moderationLog = logData ? JSON.parse(logData) : [];
+
+  // Calculate chat moderation stats
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const todayActions = moderationLog.filter(
+    (action: any) => new Date(action.timestamp) >= today
+  );
+
+  const actionsByType = moderationLog.reduce(
+    (acc: Record<string, number>, action: any) => {
+      acc[action.type] = (acc[action.type] ?? 0) + 1;
+      return acc;
+    },
+    {}
+  );
+
+  // Get active timeouts and bans
+  const now = new Date();
+  const activeTimeouts = moderationLog.filter(
+    (action: any) =>
+      action.type === "user.timeout" &&
+      action.expiresAt &&
+      new Date(action.expiresAt) > now
+  ).length;
+
+  const activeBans = moderationLog.filter(
+    (action: any) =>
+      action.type === "user.ban" &&
+      (!action.expiresAt || new Date(action.expiresAt) > now)
+  ).length;
+
+  // Get pending appeals
+  const appealsData = await cache.get("moderation:appeals");
+  const appeals = appealsData ? JSON.parse(appealsData) : [];
+  const pendingAppeals = appeals.filter(
+    (appeal: any) => appeal.status === "pending"
+  ).length;
+
+  // Calculate top moderators
+  const moderatorActions = moderationLog.reduce(
+    (acc: Record<string, any>, action: any) => {
+      const modId = action.moderatorId;
+      if (!acc[modId]) {
+        acc[modId] = {
+          userId: modId,
+          username: action.moderatorUsername ?? "Unknown",
+          actionCount: 0,
+        };
+      }
+      acc[modId].actionCount += 1;
+      return acc;
+    },
+    {}
+  );
+
+  const topModerators = Object.values(moderatorActions)
+    .sort((a: any, b: any) => b.actionCount - a.actionCount)
+    .slice(0, 5) as Array<{
+    userId: string;
+    username: string;
+    actionCount: number;
+  }>;
+
   return {
     totalStreams: streams.length,
     liveStreams: streams.filter((s: any) => s.status === "live").length,
@@ -87,6 +165,13 @@ async function getModerationStats(
       acc[s.type] = (acc[s.type] ?? 0) + 1;
       return acc;
     }, {}),
+    totalModerationActions: moderationLog.length,
+    actionsToday: todayActions.length,
+    activeTimeouts,
+    activeBans,
+    pendingAppeals,
+    actionsByType,
+    topModerators,
   };
 }
 
