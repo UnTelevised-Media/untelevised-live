@@ -36,8 +36,8 @@ export class YouTubeService {
     // Generate embed URL with proper parameters
     const embedUrl = this.generateEmbedUrl(videoId, {
       autoplay: true,
-      muted: true,
-      controls: true,
+      muted: false,
+      controls: false,
       rel: false,
       modestbranding: true,
       iv_load_policy: 3,
@@ -173,7 +173,9 @@ export class YouTubeService {
       );
     }
 
-    // Add origin parameter to help with embedding
+    // enablejsapi=1 required for postMessage volume/mute control
+    embedUrl.searchParams.set("enablejsapi", "1");
+
     if (typeof window !== "undefined") {
       embedUrl.searchParams.set("origin", window.location.origin);
     }

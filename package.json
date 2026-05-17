@@ -5,8 +5,10 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "preview": "pnpm run preview",
     "build": "next build",
-    "deploy": "npm run build && wrangler pages deploy dist",
+    "deploy": "pnpm run build && cross-env CLOUDFLARE_API_TOKEN= wrangler pages deploy dist",
+    "pages:deploy": "wrangler pages deploy dist",
     "lint": "eslint .",
     "type-check": "tsc --noEmit"
   },

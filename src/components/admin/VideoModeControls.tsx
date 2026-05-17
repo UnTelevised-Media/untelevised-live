@@ -382,6 +382,17 @@ const VideoModeControls = ({
               </button>
             )}
 
+            {currentMode.mode === "stream-wall" && (
+              <button
+                onClick={() => handleModeSwitch("primary")}
+                disabled={isSaving}
+                className="flex items-center space-x-2 px-4 py-2 bg-dark-700 hover:bg-dark-600 border border-dark-600 hover:border-primary-500 text-gray-300 hover:text-white rounded-lg transition-colors disabled:opacity-50"
+              >
+                <Monitor className="w-4 h-4" />
+                <span className="text-sm font-medium">Switch to Primary Video</span>
+              </button>
+            )}
+
             <button
               onClick={handleGoOffline}
               disabled={isSaving}

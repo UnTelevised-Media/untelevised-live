@@ -11,6 +11,7 @@ interface EmbedPlayerProps {
   className?: string;
   autoplay?: boolean;
   muted?: boolean;
+  volume?: number; // 0–1
   onLoad?: () => void;
   onError?: (error: string) => void;
 }
@@ -31,7 +32,8 @@ export const EmbedPlayer = ({
   stream,
   className,
   autoplay = true,
-  muted = true,
+  muted = false,
+  volume = 1,
   onLoad,
   onError,
 }: EmbedPlayerProps) => {
@@ -127,6 +129,33 @@ export const EmbedPlayer = ({
     };
   }, [isLoading, isReady, stream.type, stream.url, onError]);
 
+  // Track the last values we actually sent so we only postMessage on user-driven changes,
+  // not on the initial ready fire (embeds start with audio on at the URL level).
+  const sentMuted = useRef(muted);
+  const sentVolume = useRef(volume);
+
+  useEffect(() => {
+    if (!isReady || !iframeRef.current) {
+      return;
+    }
+    if (sentMuted.current === muted && sentVolume.current === volume) {
+      return;
+    }
+    sentMuted.current = muted;
+    sentVolume.current = volume;
+    const win = iframeRef.current.contentWindow;
+    if (!win) {
+      return;
+    }
+    const origin = "https://www.youtube.com";
+    if (muted) {
+      win.postMessage(JSON.stringify({ event: "command", func: "mute", args: [] }), origin);
+    } else {
+      win.postMessage(JSON.stringify({ event: "command", func: "unMute", args: [] }), origin);
+      win.postMessage(JSON.stringify({ event: "command", func: "setVolume", args: [Math.round(volume * 100)] }), origin);
+    }
+  }, [muted, volume, isReady]);
+
   const handleLoad = useCallback(() => {
     setIsLoading(false);
     setIsReady(true);
@@ -209,14 +238,11 @@ export const EmbedPlayer = ({
             if (autoplay) {
               embedUrl.searchParams.set("autoplay", "1");
             }
-            if (muted) {
-              embedUrl.searchParams.set("mute", "1");
-            }
-            embedUrl.searchParams.set("controls", "1");
+            embedUrl.searchParams.set("controls", "0");
             embedUrl.searchParams.set("rel", "0");
             embedUrl.searchParams.set("modestbranding", "1");
             embedUrl.searchParams.set("iv_load_policy", "3");
-            // Add origin parameter to help with embedding
+            embedUrl.searchParams.set("enablejsapi", "1");
             embedUrl.searchParams.set("origin", window.location.origin);
             return embedUrl.toString();
           }
@@ -314,11 +340,10 @@ export const EmbedPlayer = ({
       }
 
       case "rumble": {
-        // Rumble embed - extract video ID
-        const rumbleMatch = originalUrl.match(/rumble\.com\/([^\/\?]+)/);
+        // Rumble URL format: rumble.com/vXXXX-title.html — ID is the vXXXX part before the first hyphen
+        const rumbleMatch = originalUrl.match(/rumble\.com\/(v[a-zA-Z0-9]+)/);
         if (rumbleMatch) {
-          const videoId = rumbleMatch[1];
-          return `https://rumble.com/embed/${videoId}/`;
+          return `https://rumble.com/embed/${rumbleMatch[1]}/`;
         }
         break;
       }
@@ -491,18 +516,8 @@ export const EmbedPlayer = ({
         </div>
       )}
 
-      {/* Stream info overlay — bottom-left so it doesn't collide with health badge */}
-      <div className="absolute bottom-14 left-4 bg-black/70 rounded-lg px-3 py-2 z-20">
-        <h3 className="text-sm font-medium text-white">{stream.title}</h3>
-        {stream.metadata?.streamerName && (
-          <p className="text-xs text-gray-300">
-            {stream.metadata.streamerName}
-          </p>
-        )}
-      </div>
-
-      {/* Platform indicator — top-right */}
-      <div className="absolute top-4 right-4 z-20">
+      {/* Platform indicator — top-left */}
+      <div className="absolute top-4 left-4 z-20">
         <div className="flex items-center space-x-2">
           {stream.status === "live" && (
             <div className="bg-red-600 text-white px-2 py-1 rounded text-xs font-medium">
@@ -549,17 +564,23 @@ export const EmbedPlayer = ({
           }
 
           return (
-            <iframe
-              ref={iframeRef}
-              src={finalEmbedUrl}
-              className="w-full h-full border-0"
-              allow={getAllowedFeatures()}
-              allowFullScreen
-              onLoad={handleLoad}
-              onError={handleIframeError}
-              title={`${stream.title} - ${stream.type} stream`}
-              sandbox="allow-scripts allow-same-origin allow-presentation allow-forms"
-            />
+            <>
+              <iframe
+                ref={iframeRef}
+                src={finalEmbedUrl}
+                className="absolute inset-0 w-full h-full border-0 overflow-hidden"
+                allow={getAllowedFeatures()}
+                allowFullScreen
+                onLoad={handleLoad}
+                onError={handleIframeError}
+                title={`${stream.title} - ${stream.type} stream`}
+                sandbox="allow-scripts allow-same-origin allow-presentation allow-forms"
+              />
+              {/* Block YouTube hover UI only — other platforms need native controls accessible */}
+              {(stream.url.includes("youtube.com") || stream.url.includes("youtu.be")) && (
+                <div className="absolute inset-0 z-[1]" />
+              )}
+            </>
           );
         })()}
 
