@@ -16,8 +16,6 @@ import {
   Maximize,
   Settings,
   AlertTriangle,
-  Wifi,
-  WifiOff,
   X,
 } from "lucide-react";
 
@@ -405,46 +403,6 @@ const PrimaryVideoPlayer = ({
 
       {/* Main player */}
       <div className="w-full h-full">{renderPlayer()}</div>
-
-      {/* Health indicator */}
-      {showHealthIndicator && (
-        <div className="absolute top-4 left-4 flex items-center space-x-2 z-30">
-          <div
-            className={cn(
-              "flex items-center space-x-1 px-3 py-1 rounded-full text-sm font-medium backdrop-blur-sm",
-              isHealthy
-                ? "bg-green-600/80 text-white"
-                : "bg-red-600/80 text-white"
-            )}
-          >
-            {isHealthy ? (
-              <Wifi className="w-4 h-4" />
-            ) : (
-              <WifiOff className="w-4 h-4" />
-            )}
-            <span>{isHealthy ? "Live" : "Offline"}</span>
-          </div>
-
-          {latency !== null && isHealthy && (
-            <div className="bg-black/60 text-white px-3 py-1 rounded-full text-sm backdrop-blur-sm">
-              {latency}ms
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* Stream info overlay — sits below the platform badge (top-4 right-4) */}
-      <div className="absolute top-14 right-4 z-30">
-        <div className="bg-black/60 text-white px-3 py-2 rounded-lg backdrop-blur-sm">
-          <h3 className="font-semibold text-sm">{stream.title}</h3>
-          {currentQuality && (
-            <p className="text-xs text-gray-300">
-              {currentQuality.resolution} •{" "}
-              {Math.round(currentQuality.bitrate / 1000)}k
-            </p>
-          )}
-        </div>
-      </div>
 
       {/* Custom controls */}
       {showControls && config.controls && (
