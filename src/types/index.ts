@@ -239,6 +239,13 @@ export interface ChatMessage {
   edited?: boolean;
   editedAt?: Date;
   user?: User; // Full user object for display
+  // Moderation features
+  isDeleted?: boolean;
+  deletedBy?: string;
+  deletedAt?: Date;
+  deletionReason?: string;
+  moderationFlags?: string[];
+  isFiltered?: boolean;
 }
 
 export type MessageType = "message" | "system" | "announcement" | "moderation";
@@ -277,6 +284,15 @@ export interface User {
   lastActiveAt: Date;
   status?: "online" | "offline" | "away";
   isGuest?: boolean;
+  // Moderation fields
+  isBanned?: boolean;
+  banExpiresAt?: Date;
+  isTimedOut?: boolean;
+  timeoutExpiresAt?: Date;
+  isMuted?: boolean;
+  muteExpiresAt?: Date;
+  moderationScore?: number;
+  warningCount?: number;
 }
 
 export type UserRole =
@@ -291,6 +307,11 @@ export type UserRole =
 export type Permission =
   | "chat.send"
   | "chat.moderate"
+  | "chat.delete"
+  | "chat.timeout"
+  | "chat.ban"
+  | "chat.slowmode"
+  | "chat.filter.manage"
   | "stream.manage"
   | "stream.create"
   | "stream.suggest"
@@ -300,6 +321,10 @@ export type Permission =
   | "user.kick"
   | "user.timeout"
   | "user.role.assign"
+  | "user.profile.moderate"
+  | "user.history.view"
+  | "moderation.log.view"
+  | "moderation.appeals.manage"
   | "admin.access"
   | "video.mode.switch"
   | "video.layout.manage"
@@ -525,6 +550,152 @@ export type AdminActionType =
   | "composite.settings.updated"
   | "system.restart"
   | "user.permission.changed";
+
+// Chat Moderation types
+export interface ModerationAction {
+  id: string;
+  type: ModerationActionType;
+  targetType: "user" | "message" | "room";
+  targetId: string;
+  moderatorId: string;
+  moderatorUsername: string;
+  reason?: string;
+  duration?: number; // in minutes for timeouts
+  timestamp: Date;
+  expiresAt?: Date;
+  metadata?: Record<string, unknown>;
+}
+
+export type ModerationActionType =
+  | "message.delete"
+  | "user.timeout"
+  | "user.ban"
+  | "user.unban"
+  | "user.kick"
+  | "user.warn"
+  | "user.mute"
+  | "user.unmute"
+  | "room.slowmode.enable"
+  | "room.slowmode.disable"
+  | "filter.add"
+  | "filter.remove"
+  | "role.promote"
+  | "role.demote";
+
+export interface UserTimeout {
+  id: string;
+  userId: string;
+  moderatorId: string;
+  reason: string;
+  duration: number; // minutes
+  startTime: Date;
+  endTime: Date;
+  isActive: boolean;
+}
+
+export interface UserBan {
+  id: string;
+  userId: string;
+  moderatorId: string;
+  reason: string;
+  timestamp: Date;
+  isPermanent: boolean;
+  expiresAt?: Date;
+  isActive: boolean;
+  appealId?: string;
+}
+
+export interface ChatFilter {
+  id: string;
+  type: "word" | "regex" | "link" | "spam";
+  pattern: string;
+  action: "delete" | "timeout" | "warn" | "flag";
+  severity: "low" | "medium" | "high";
+  isActive: boolean;
+  createdBy: string;
+  createdAt: Date;
+  updatedAt: Date;
+  duration?: number; // Duration in minutes for timeout actions
+  reason: string; // Reason for the filter
+}
+
+export interface ModerationAppeal {
+  id: string;
+  userId: string;
+  username: string;
+  banId: string;
+  reason: string; // This is the ban reason
+  message: string;
+  status: "pending" | "approved" | "denied";
+  submittedAt: Date;
+
+  reviewedAt?: string;
+  reviewedBy?: string;
+  reviewerNotes?: string;
+  reviewNote?: string; // Alternative property name used in components
+  banReason?: string; // Alternative property name used in components
+}
+
+export interface ModerationLog {
+  id: string;
+  action: ModerationAction;
+  targetUser?: User;
+  targetUsername?: string; // For component compatibility
+  targetMessage?: ChatMessage;
+  moderator: User;
+  moderatorUsername: string; // For component compatibility
+  timestamp: Date;
+  reason?: string; // Reason for the action
+  duration?: number; // Duration in minutes for timeouts
+  details: Record<string, unknown>;
+}
+
+export interface ModerationStats {
+  totalActions: number;
+  actionsToday: number;
+  activeTimeouts: number;
+  activeBans: number;
+  pendingAppeals: number;
+  actionsByType: Record<ModerationActionType, number>;
+  topModerators: Array<{
+    userId: string;
+    username: string;
+    actionCount: number;
+  }>;
+}
+
+export interface ChatRoomModerationSettings {
+  slowMode: {
+    enabled: boolean;
+    delay: number; // seconds between messages
+  };
+  filters: ChatFilter[];
+  maxMessageLength: number;
+  allowLinks: boolean;
+  allowImages: boolean;
+  requireVerification: boolean;
+  autoModeration: {
+    enabled: boolean;
+    spamDetection: boolean;
+    toxicityFilter: boolean;
+  };
+}
+
+export interface UserModerationProfile {
+  userId: string;
+  warnings: number;
+  timeouts: UserTimeout[];
+  bans: UserBan[];
+  messageHistory: ChatMessage[];
+  moderationScore: number; // 0-100, lower is worse
+  lastModerated?: Date;
+  notes: Array<{
+    id: string;
+    moderatorId: string;
+    note: string;
+    timestamp: Date;
+  }>;
+}
 
 // Video Mode Management types
 export interface VideoModeManager {
