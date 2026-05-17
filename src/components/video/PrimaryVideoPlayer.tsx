@@ -433,8 +433,8 @@ const PrimaryVideoPlayer = ({
         </div>
       )}
 
-      {/* Stream info overlay */}
-      <div className="absolute top-4 right-4 z-25">
+      {/* Stream info overlay — sits below the platform badge (top-4 right-4) */}
+      <div className="absolute top-14 right-4 z-30">
         <div className="bg-black/60 text-white px-3 py-2 rounded-lg backdrop-blur-sm">
           <h3 className="font-semibold text-sm">{stream.title}</h3>
           {currentQuality && (
