@@ -222,7 +222,8 @@ export class SocialStreamService {
       parsedUrl.pathname.includes("/live/") ||
       parsedUrl.searchParams.has("live");
 
-    const embedUrl = `https://www.youtube.com/embed/${videoId}?autoplay=1&mute=1&controls=1&rel=0`;
+    const origin = typeof window !== "undefined" ? window.location.origin : "https://untelevised.live";
+    const embedUrl = `https://www.youtube.com/embed/${videoId}?autoplay=1&controls=0&rel=0&modestbranding=1&iv_load_policy=3&enablejsapi=1&origin=${encodeURIComponent(origin)}`;
 
     const metadata: SocialStreamMetadata = {
       platform: "youtube",
@@ -284,9 +285,11 @@ export class SocialStreamService {
   private static validateTikTokUrl(
     parsedUrl: URL
   ): SocialStreamValidationResult {
-    const isLiveUrl = parsedUrl.pathname.includes("/live/");
-    const userMatch = parsedUrl.pathname.match(/@([^\/]+)/);
-    const videoMatch = parsedUrl.pathname.match(/\/video\/(\d+)/);
+    const pathname = parsedUrl.pathname;
+    const isLiveUrl =
+      pathname.includes("/live/") || pathname.endsWith("/live");
+    const userMatch = pathname.match(/@([^\/]+)/);
+    const videoMatch = pathname.match(/\/video\/(\d+)/);
 
     if (!userMatch && !videoMatch) {
       return {
@@ -295,27 +298,30 @@ export class SocialStreamService {
       };
     }
 
-    let embedUrl = "";
-    let channelName = "";
-
-    if (videoMatch) {
-      const videoId = videoMatch[1];
-      embedUrl = `https://www.tiktok.com/embed/v2/${videoId}`;
-    } else {
-      // For live streams or user profiles
-      embedUrl = parsedUrl.toString();
+    // TikTok live streams cannot be embedded — return early with a useful error
+    if (isLiveUrl) {
+      return {
+        isValid: false,
+        error: "TikTok live streams cannot be embedded. Click 'Open in tiktok' to watch directly.",
+      };
     }
 
-    if (userMatch?.[1]) {
-      channelName = userMatch[1];
+    if (!videoMatch) {
+      return {
+        isValid: false,
+        error: "Only TikTok video posts can be embedded. Live streams must be opened on TikTok.",
+      };
     }
+
+    const videoId = videoMatch[1];
+    const channelName = userMatch?.[1] ?? "";
 
     const metadata: SocialStreamMetadata = {
       platform: "tiktok",
       originalUrl: parsedUrl.toString(),
-      embedUrl,
+      embedUrl: `https://www.tiktok.com/embed/v2/${videoId}`,
       channelName,
-      isLive: isLiveUrl,
+      isLive: false,
       extractedAt: new Date(),
     };
 
@@ -343,7 +349,7 @@ export class SocialStreamService {
       };
     }
 
-    const embedUrl = `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(parsedUrl.toString())}&width=560&show_text=false`;
+    const embedUrl = `https://www.facebook.com/plugins/video.php?href=${encodeURIComponent(parsedUrl.toString())}&show_text=false&autoplay=1`;
 
     const metadata: SocialStreamMetadata = {
       platform: "facebook",

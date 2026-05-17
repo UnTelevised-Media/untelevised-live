@@ -75,6 +75,11 @@ const PrimaryVideoPlayer = ({
     [config.title, config.streamUrl, isHealthy, currentQuality]
   );
 
+  // Our postMessage controls only work for YouTube; other social embeds need their native controls
+  const isYouTube =
+    config.streamUrl.includes("youtube.com") ||
+    config.streamUrl.includes("youtu.be");
+
   // Detect stream type from URL
   function detectStreamType(url: string): Stream["type"] {
     if (url.includes(".m3u8")) {
@@ -312,6 +317,7 @@ const PrimaryVideoPlayer = ({
             stream={stream}
             autoplay={config.autoplay}
             muted={isMuted}
+            volume={isMuted ? 0 : volume}
             controls={false} // We'll use custom controls
             onPlay={handlePlay}
             onPause={handlePause}
@@ -336,6 +342,7 @@ const PrimaryVideoPlayer = ({
             stream={stream}
             autoplay={config.autoplay}
             muted={isMuted}
+            volume={volume}
             onLoad={handlePlay}
             onError={handleError}
             className="w-full h-full"
@@ -390,13 +397,13 @@ const PrimaryVideoPlayer = ({
   }
 
   return (
+    <div className={cn("flex flex-col w-full", className)}>
     <div
       ref={containerRef}
       className={cn(
         "relative group bg-black rounded-lg overflow-hidden",
         "aspect-video w-full",
         isFullscreen && "fixed inset-0 z-50 rounded-none",
-        className
       )}
     >
       {/* No loading overlay - placeholder video serves as loading screen */}
@@ -404,27 +411,30 @@ const PrimaryVideoPlayer = ({
       {/* Main player */}
       <div className="w-full h-full">{renderPlayer()}</div>
 
-      {/* Custom controls */}
-      {showControls && config.controls && (
+      {/* Custom controls — only for YouTube (postMessage) and non-social streams.
+          Twitch/Facebook/Rumble etc. need their native controls accessible. */}
+      {showControls && config.controls && (stream.type !== "social-stream" || isYouTube) && (
         <div
           className={cn(
-            "absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent",
+            "absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent z-10",
             "p-4 transition-opacity duration-300",
             "opacity-0 group-hover:opacity-100"
           )}
         >
           <div className="flex items-center justify-between text-white">
             <div className="flex items-center space-x-4">
-              <button
-                onClick={isPlaying ? handlePause : handlePlay}
-                className="p-2 hover:bg-white/20 rounded-full transition-colors"
-              >
-                {isPlaying ? (
-                  <Pause className="w-6 h-6" />
-                ) : (
-                  <Play className="w-6 h-6" />
-                )}
-              </button>
+              {stream.type !== "social-stream" && (
+                <button
+                  onClick={isPlaying ? handlePause : handlePlay}
+                  className="p-2 hover:bg-white/20 rounded-full transition-colors"
+                >
+                  {isPlaying ? (
+                    <Pause className="w-6 h-6" />
+                  ) : (
+                    <Play className="w-6 h-6" />
+                  )}
+                </button>
+              )}
 
               <div className="flex items-center space-x-2">
                 <button
@@ -471,9 +481,9 @@ const PrimaryVideoPlayer = ({
         </div>
       )}
 
-      {/* Settings Panel */}
-      {showSettings && (
-        <div className="absolute top-4 right-4 z-40 bg-black/90 text-white p-4 rounded-lg backdrop-blur-sm min-w-64">
+      {/* Settings Panel — same gate as custom controls */}
+      {showSettings && (stream.type !== "social-stream" || isYouTube) && (
+        <div className="absolute top-4 right-4 z-40 bg-black/90 text-white p-4 rounded-lg backdrop-blur-sm w-64">
           <div className="flex items-center justify-between mb-4">
             <h3 className="font-semibold">Video Settings</h3>
             <button
@@ -484,56 +494,87 @@ const PrimaryVideoPlayer = ({
             </button>
           </div>
 
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-sm">Autoplay</span>
-              <button
-                onClick={() => onConfigChange?.({ autoplay: !config.autoplay })}
-                className={cn(
-                  "relative inline-flex h-5 w-9 items-center rounded-full transition-colors",
-                  config.autoplay ? "bg-primary-600" : "bg-gray-600"
-                )}
-              >
-                <span
-                  className={cn(
-                    "inline-block h-3 w-3 transform rounded-full bg-white transition-transform",
-                    config.autoplay ? "translate-x-5" : "translate-x-1"
-                  )}
-                />
-              </button>
-            </div>
-
-            <div className="flex items-center justify-between">
-              <span className="text-sm">Show Controls</span>
-              <button
-                onClick={() => onConfigChange?.({ controls: !config.controls })}
-                className={cn(
-                  "relative inline-flex h-5 w-9 items-center rounded-full transition-colors",
-                  config.controls ? "bg-primary-600" : "bg-gray-600"
-                )}
-              >
-                <span
-                  className={cn(
-                    "inline-block h-3 w-3 transform rounded-full bg-white transition-transform",
-                    config.controls ? "translate-x-5" : "translate-x-1"
-                  )}
-                />
-              </button>
-            </div>
-
-            {currentQuality && (
-              <div className="pt-2 border-t border-gray-600">
-                <div className="text-xs text-gray-400 mb-1">Stream Quality</div>
-                <div className="text-sm">
-                  {currentQuality.resolution} •{" "}
-                  {Math.round(currentQuality.bitrate / 1000)}k •{" "}
-                  {currentQuality.fps}fps
-                </div>
+          <div className="space-y-4">
+            {/* Volume */}
+            <div>
+              <div className="flex items-center justify-between mb-1">
+                <span className="text-sm">Volume</span>
+                <span className="text-xs text-gray-400">{isMuted ? "Muted" : `${Math.round(volume * 100)}%`}</span>
               </div>
+              <div className="flex items-center space-x-2">
+                <button
+                  onClick={handleMuteToggle}
+                  className="p-1 hover:bg-white/20 rounded transition-colors shrink-0"
+                >
+                  {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+                </button>
+                <input
+                  type="range"
+                  min="0"
+                  max="1"
+                  step="0.05"
+                  value={isMuted ? 0 : volume}
+                  onChange={(e) => handleVolumeChange(parseFloat(e.target.value))}
+                  className="flex-1 h-1 bg-white/30 rounded-lg appearance-none cursor-pointer"
+                />
+              </div>
+            </div>
+
+            {/* Non-live stream controls */}
+            {stream.type !== "social-stream" && (
+              <>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm">Autoplay</span>
+                  <button
+                    onClick={() => onConfigChange?.({ autoplay: !config.autoplay })}
+                    className={cn(
+                      "relative inline-flex h-5 w-9 items-center rounded-full transition-colors",
+                      config.autoplay ? "bg-primary-600" : "bg-gray-600"
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "inline-block h-3 w-3 transform rounded-full bg-white transition-transform",
+                        config.autoplay ? "translate-x-5" : "translate-x-1"
+                      )}
+                    />
+                  </button>
+                </div>
+
+                <div className="flex items-center justify-between">
+                  <span className="text-sm">Show Controls</span>
+                  <button
+                    onClick={() => onConfigChange?.({ controls: !config.controls })}
+                    className={cn(
+                      "relative inline-flex h-5 w-9 items-center rounded-full transition-colors",
+                      config.controls ? "bg-primary-600" : "bg-gray-600"
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "inline-block h-3 w-3 transform rounded-full bg-white transition-transform",
+                        config.controls ? "translate-x-5" : "translate-x-1"
+                      )}
+                    />
+                  </button>
+                </div>
+
+                {currentQuality && (
+                  <div className="pt-2 border-t border-gray-600">
+                    <div className="text-xs text-gray-400 mb-1">Stream Quality</div>
+                    <div className="text-sm">
+                      {currentQuality.resolution} •{" "}
+                      {Math.round(currentQuality.bitrate / 1000)}k •{" "}
+                      {currentQuality.fps}fps
+                    </div>
+                  </div>
+                )}
+              </>
             )}
           </div>
         </div>
       )}
+    </div>
     </div>
   );
 };

@@ -167,7 +167,7 @@ export const VideoDisplayManager = ({
   };
 
   return (
-    <div className={cn("relative", className)}>
+    <div className={cn("relative flex flex-col", className)}>
       {/* Mode indicator */}
       {showModeIndicator && (
         <div className="absolute top-4 left-4 z-30">
@@ -219,17 +219,15 @@ export const VideoDisplayManager = ({
       {/* Video display */}
       <div className="w-full h-full min-h-[400px]">{renderVideoDisplay()}</div>
 
-      {/* Configuration info — sits above the controls bar */}
+      {/* Updated timestamp — below the player */}
       {currentMode.lastUpdated && (
-        <div className="absolute bottom-16 right-4 z-30">
-          <div className="bg-black/60 text-white px-3 py-1 rounded-lg backdrop-blur-sm text-xs">
+        <div className="px-2 pt-2">
+          <span className="text-xs text-gray-400">
             Updated: {new Date(currentMode.lastUpdated).toLocaleTimeString()}
             {currentMode.updatedBy && (
-              <span className="ml-2 text-gray-300">
-                by {currentMode.updatedBy}
-              </span>
+              <span className="ml-1 text-gray-500">by {currentMode.updatedBy}</span>
             )}
-          </div>
+          </span>
         </div>
       )}
     </div>

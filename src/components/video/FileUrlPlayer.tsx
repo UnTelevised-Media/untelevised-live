@@ -21,6 +21,7 @@ interface FileUrlPlayerProps {
   className?: string;
   autoplay?: boolean;
   muted?: boolean;
+  volume?: number; // 0–1, controlled by parent overlay
   controls?: boolean;
   onPlay?: () => void;
   onPause?: () => void;
@@ -33,6 +34,7 @@ const FileUrlPlayer = ({
   className,
   autoplay = true,
   muted = true,
+  volume: volumeProp,
   controls = true,
   onPlay,
   onPause,
@@ -54,6 +56,19 @@ const FileUrlPlayer = ({
   const [retryCount, setRetryCount] = useState(0);
   const [corsError, setCorsError] = useState(false);
   const [networkError, setNetworkError] = useState(false);
+
+  // Sync muted/volume props from parent overlay controls to the video element
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video) { return; }
+    video.muted = muted;
+  }, [muted]);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (volumeProp === undefined || !video) { return; }
+    video.volume = volumeProp;
+  }, [volumeProp]);
 
   // Auto-hide controls after 3 seconds of inactivity
   const showControlsTemporarily = useCallback(() => {
@@ -245,7 +260,7 @@ const FileUrlPlayer = ({
   );
 
   // Retry mechanism for failed video loads
-  const handleRetry = useCallback(async () => {
+  const handleRetry = useCallback(() => {
     if (retryCount >= 3) {
       setError("Maximum retry attempts reached. Please check the video URL.");
       return;
@@ -257,120 +272,74 @@ const FileUrlPlayer = ({
     setCorsError(false);
     setNetworkError(false);
 
-    // Validate URL before retrying
-    const validation = await validateVideoUrl(stream.url);
-    if (!validation.isValid && validation.error) {
-      setError(`URL validation failed: ${validation.error}`);
-      setIsLoading(false);
-      return;
-    }
-
-    if (!validation.supportsCors) {
-      setCorsError(true);
-    }
-
-    // Force video reload
     const video = videoRef.current;
     if (video) {
-      video.load(); // Reload the video
+      video.load();
     }
-  }, [retryCount, stream.url, validateVideoUrl]);
+  }, [retryCount]);
 
-  // Attempt autoplay
-  const attemptAutoplay = useCallback(async () => {
-    const video = videoRef.current;
-    if (!video || !autoplay) {
-      return;
-    }
+  // Refs so event handlers always see current values without being deps
+  const autoplayRef = useRef(autoplay);
+  const onPlayRef = useRef(onPlay);
+  const onPauseRef = useRef(onPause);
+  const onErrorRef = useRef(onError);
+  const onQualityChangeRef = useRef(onQualityChange);
+  useEffect(() => { autoplayRef.current = autoplay; }, [autoplay]);
+  useEffect(() => { onPlayRef.current = onPlay; }, [onPlay]);
+  useEffect(() => { onPauseRef.current = onPause; }, [onPause]);
+  useEffect(() => { onErrorRef.current = onError; }, [onError]);
+  useEffect(() => { onQualityChangeRef.current = onQualityChange; }, [onQualityChange]);
 
-    try {
-      await video.play();
-      setAutoplayFailed(false);
-    } catch (error) {
-      console.warn("Autoplay failed:", error);
-      setAutoplayFailed(true);
-    }
-  }, [autoplay]);
-
-  // Initialize video player
+  // Initialize video player — only re-runs when the URL changes
   useEffect(() => {
     const video = videoRef.current;
-    if (!video) {
-      return;
-    }
+    if (!video) { return; }
 
     setIsLoading(true);
     setError(null);
     setRetryCount(0);
     setCorsError(false);
     setNetworkError(false);
+    setUserInteracted(false);
+    setAutoplayFailed(false);
 
-    // Validate URL before setting source
-    validateVideoUrl(stream.url)
-      .then((validation) => {
-        if (
-          !validation.isValid &&
-          validation.error &&
-          !validation.error.includes("CORS")
-        ) {
-          setError(`Invalid video URL: ${validation.error}`);
-          setIsLoading(false);
-          return;
-        }
+    // Set source immediately — let the video element report errors natively
+    video.src = stream.url;
+    video.load();
 
-        if (!validation.supportsCors) {
-          setCorsError(true);
-        }
-
-        // Set video source
-        video.src = stream.url;
-        video.muted = isMuted;
-        video.volume = volume;
-      })
-      .catch((error) => {
-        console.error("URL validation error:", error);
-        // Continue with video loading even if validation fails
-        video.src = stream.url;
-        video.muted = isMuted;
-        video.volume = volume;
-      });
-
-    // Video event handlers
     const handleLoadStart = () => setIsLoading(true);
+
     const handleCanPlay = () => {
       setIsLoading(false);
-      if (autoplay && !userInteracted) {
-        attemptAutoplay();
-      }
+      if (!autoplayRef.current) { return; }
+      // Try unmuted first; fall back to muted if the browser blocks it
+      video.play().catch(() => {
+        video.muted = true;
+        setIsMuted(true);
+        video.play().catch(() => setAutoplayFailed(true));
+      });
     };
+
     const handleLoadedMetadata = () => {
       setDuration(video.duration);
-
-      // Extract quality information
-      if (onQualityChange && video.videoWidth && video.videoHeight) {
-        const quality: StreamQuality = {
+      if (onQualityChangeRef.current && video.videoWidth && video.videoHeight) {
+        onQualityChangeRef.current({
           resolution: `${video.videoWidth}x${video.videoHeight}`,
-          bitrate: 0, // Not available for direct file playback
-          fps: 30, // Default assumption
-        };
-        onQualityChange(quality);
+          bitrate: 0,
+          fps: 30,
+        });
       }
     };
-    const handleTimeUpdate = () => setCurrentTime(video.currentTime);
-    const handlePlay = () => {
-      setIsPlaying(true);
-      onPlay?.();
-    };
-    const handlePause = () => {
-      setIsPlaying(false);
-      onPause?.();
-    };
-    const handleVideoError = (event: Event) => {
-      const video = event.target as HTMLVideoElement;
-      let errorMessage = "Failed to load video file";
 
-      if (video.error) {
-        switch (video.error.code) {
+    const handleTimeUpdate = () => setCurrentTime(video.currentTime);
+    const handlePlay = () => { setIsPlaying(true); onPlayRef.current?.(); };
+    const handlePause = () => { setIsPlaying(false); onPauseRef.current?.(); };
+
+    const handleVideoError = (event: Event) => {
+      const el = event.target as HTMLVideoElement;
+      let errorMessage = "Failed to load video file";
+      if (el.error) {
+        switch (el.error.code) {
           case MediaError.MEDIA_ERR_ABORTED:
             errorMessage = "Video loading was aborted";
             break;
@@ -385,24 +354,16 @@ const FileUrlPlayer = ({
             errorMessage = "Video format or source not supported";
             break;
           default:
-            errorMessage = `Video error: ${video.error.message || "Unknown error"}`;
+            errorMessage = `Video error: ${el.error.message || "Unknown error"}`;
         }
       }
-
-      // Add CORS information if detected
-      if (corsError) {
-        errorMessage += " (CORS restrictions may apply)";
-      }
-
       setError(errorMessage);
       setIsLoading(false);
-      onError?.(errorMessage);
-    };
-    const handleFullscreenChange = () => {
-      setIsFullscreen(!!document.fullscreenElement);
+      onErrorRef.current?.(errorMessage);
     };
 
-    // Add event listeners
+    const handleFullscreenChange = () => setIsFullscreen(!!document.fullscreenElement);
+
     video.addEventListener("loadstart", handleLoadStart);
     video.addEventListener("canplay", handleCanPlay);
     video.addEventListener("loadedmetadata", handleLoadedMetadata);
@@ -422,20 +383,7 @@ const FileUrlPlayer = ({
       video.removeEventListener("error", handleVideoError);
       document.removeEventListener("fullscreenchange", handleFullscreenChange);
     };
-  }, [
-    stream.url,
-    isMuted,
-    volume,
-    autoplay,
-    userInteracted,
-    attemptAutoplay,
-    onPlay,
-    onPause,
-    onError,
-    onQualityChange,
-    validateVideoUrl,
-    corsError,
-  ]);
+  }, [stream.url]);
 
   // Get file type from URL
   const getFileType = () => {
