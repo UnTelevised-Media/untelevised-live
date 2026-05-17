@@ -219,9 +219,9 @@ export const VideoDisplayManager = ({
       {/* Video display */}
       <div className="w-full h-full min-h-[400px]">{renderVideoDisplay()}</div>
 
-      {/* Configuration info */}
+      {/* Configuration info — sits above the controls bar */}
       {currentMode.lastUpdated && (
-        <div className="absolute bottom-4 right-4 z-30">
+        <div className="absolute bottom-16 right-4 z-30">
           <div className="bg-black/60 text-white px-3 py-1 rounded-lg backdrop-blur-sm text-xs">
             Updated: {new Date(currentMode.lastUpdated).toLocaleTimeString()}
             {currentMode.updatedBy && (

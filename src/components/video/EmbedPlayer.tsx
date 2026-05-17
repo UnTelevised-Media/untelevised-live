@@ -491,8 +491,8 @@ export const EmbedPlayer = ({
         </div>
       )}
 
-      {/* Stream info overlay */}
-      <div className="absolute top-4 left-4 bg-black/70 rounded-lg px-3 py-2 z-20">
+      {/* Stream info overlay — bottom-left so it doesn't collide with health badge */}
+      <div className="absolute bottom-14 left-4 bg-black/70 rounded-lg px-3 py-2 z-20">
         <h3 className="text-sm font-medium text-white">{stream.title}</h3>
         {stream.metadata?.streamerName && (
           <p className="text-xs text-gray-300">
@@ -501,7 +501,7 @@ export const EmbedPlayer = ({
         )}
       </div>
 
-      {/* Platform indicator */}
+      {/* Platform indicator — top-right */}
       <div className="absolute top-4 right-4 z-20">
         <div className="flex items-center space-x-2">
           {stream.status === "live" && (
