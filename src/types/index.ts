@@ -712,6 +712,29 @@ export interface VideoModeManager {
   deleteLayout(id: string): Promise<void>;
 }
 
+// Schedule types
+export type BroadcastType =
+  | "live-stream"
+  | "vod-replay"
+  | "documentary"
+  | "news"
+  | "radio"
+  | "community-event"
+  | "special-event"
+  | "off-air";
+
+export interface ScheduleSlot {
+  id: string;
+  title: string;
+  description?: string;
+  broadcastType: BroadcastType;
+  dayOfWeek: number;  // 0=Sunday … 6=Saturday
+  startHour: number;  // 0–23
+  endHour: number;    // 1–24 (24 = midnight / end of day)
+  streamId?: string;
+  tags?: string[];
+}
+
 // Electron Composition Engine types
 export interface CompositionEngine {
   start(): Promise<void>;

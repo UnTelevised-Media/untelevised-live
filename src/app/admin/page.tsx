@@ -25,9 +25,11 @@ import {
   Trash2,
   Eye,
   Shield,
+  CalendarDays,
 } from "lucide-react";
 import UserManagement from "@/components/admin/UserManagement";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 type StreamSubmission = {
   id: string;
@@ -237,11 +239,20 @@ const AdminDashboard = () => {
 
   return (
     <div className="container mx-auto p-6">
-      <div className="mb-6">
-        <h1 className="text-3xl font-black uppercase tracking-widest text-white">Admin Dashboard</h1>
-        <p className="text-slate-400">
-          Manage streams, users, and platform settings
-        </p>
+      <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-3xl font-black uppercase tracking-widest text-white">Admin Dashboard</h1>
+          <p className="text-slate-400">
+            Manage streams, users, and platform settings
+          </p>
+        </div>
+        <Link
+          href="/admin/schedule"
+          className="inline-flex items-center gap-2 px-4 py-2 rounded bg-slate-800 hover:bg-slate-700 text-sm font-semibold text-slate-300 hover:text-white transition-colors border border-slate-700"
+        >
+          <CalendarDays className="w-4 h-4" />
+          Schedule Manager
+        </Link>
       </div>
 
       <Tabs defaultValue="submissions" className="space-y-6">
