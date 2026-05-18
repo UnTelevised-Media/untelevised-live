@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useUser } from "@/stores/user-store";
@@ -184,13 +184,13 @@ const ChatComponent = ({
   const getRoleBadgeColor = (role: string) => {
     switch (role) {
       case "admin":
-        return "bg-red-500";
+        return "bg-untele";
       case "moderator":
         return "bg-blue-500";
       case "streamer":
         return "bg-purple-500";
       default:
-        return "bg-gray-500";
+        return "bg-slate-700";
     }
   };
 
@@ -204,7 +204,7 @@ const ChatComponent = ({
   if (!isAuthenticated) {
     return (
       <div className={`flex items-center justify-center p-4 ${className}`}>
-        <p className="text-muted-foreground">Please sign in to join the chat</p>
+        <p className="text-slate-400">Please sign in to join the chat</p>
       </div>
     );
   }
@@ -213,12 +213,12 @@ const ChatComponent = ({
     <div className={`flex flex-col h-full ${className}`}>
       {/* Chat Header */}
       <div className="flex items-center justify-between p-3 border-b">
-        <h3 className="font-semibold">Chat</h3>
+        <h3 className="font-black uppercase tracking-widest text-sm">Chat</h3>
         <div className="flex items-center gap-2">
           <Users className="w-4 h-4" />
-          <span className="text-sm text-muted-foreground">{users.length}</span>
+          <span className="text-sm text-slate-400">{users.length}</span>
           <div
-            className={`w-2 h-2 rounded-full ${isConnected ? "bg-green-500" : "bg-red-500"}`}
+            className={`w-2 h-2 ${isConnected ? "bg-green-500" : "bg-red-500"}`}
           />
         </div>
       </div>
@@ -249,7 +249,7 @@ const ChatComponent = ({
                           {message.role}
                         </Badge>
                       )}
-                      <span className="text-xs text-muted-foreground">
+                      <span className="text-xs text-slate-400">
                         {formatTime(message.timestamp)}
                       </span>
                     </div>
@@ -259,7 +259,7 @@ const ChatComponent = ({
               )}
               {(message.type === "join" || message.type === "leave") && (
                 <div className="flex-1">
-                  <p className="text-xs text-muted-foreground italic">
+                  <p className="text-xs text-slate-400 italic">
                     {message.content}
                   </p>
                 </div>

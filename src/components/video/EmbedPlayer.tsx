@@ -11,7 +11,7 @@ interface EmbedPlayerProps {
   className?: string;
   autoplay?: boolean;
   muted?: boolean;
-  volume?: number; // 0â€“1
+  volume?: number; // 0–1
   onLoad?: () => void;
   onError?: (error: string) => void;
 }
@@ -340,7 +340,7 @@ export const EmbedPlayer = ({
       }
 
       case "rumble": {
-        // Rumble URL format: rumble.com/vXXXX-title.html â€” ID is the vXXXX part before the first hyphen
+        // Rumble URL format: rumble.com/vXXXX-title.html — ID is the vXXXX part before the first hyphen
         const rumbleMatch = originalUrl.match(/rumble\.com\/(v[a-zA-Z0-9]+)/);
         if (rumbleMatch) {
           return `https://rumble.com/embed/${rumbleMatch[1]}/`;
@@ -443,7 +443,7 @@ export const EmbedPlayer = ({
     return (
       <div
         className={cn(
-          "flex items-center justify-center bg-dark-800 rounded-lg",
+          "flex items-center justify-center bg-slate-900 rounded-lg",
           className
         )}
       >
@@ -454,14 +454,14 @@ export const EmbedPlayer = ({
               ? "Embedding Blocked"
               : "Stream Unavailable"}
           </p>
-          <p className="text-sm text-gray-400 mt-1 mb-4">{error.message}</p>
+          <p className="text-sm text-slate-400 mt-1 mb-4">{error.message}</p>
 
           <div className="flex flex-col space-y-3">
             {error.canRetry && (
               <button
                 onClick={handleRetry}
                 disabled={retryCount >= 3}
-                className="flex items-center justify-center space-x-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-600 disabled:cursor-not-allowed rounded-md text-sm font-medium transition-colors"
+                className="flex items-center justify-center space-x-2 px-4 py-2 bg-untele hover:bg-red-700 disabled:bg-slate-800 disabled:cursor-not-allowed text-xs font-black uppercase tracking-widest transition-colors"
               >
                 <RefreshCw className="w-4 h-4" />
                 <span>Retry ({retryCount}/3)</span>
@@ -477,7 +477,7 @@ export const EmbedPlayer = ({
                     "noopener,noreferrer"
                   )
                 }
-                className="flex items-center justify-center space-x-2 px-4 py-2 bg-green-600 hover:bg-green-700 rounded-md text-sm font-medium transition-colors"
+                className="flex items-center justify-center space-x-2 px-4 py-2 bg-green-600 hover:bg-green-700 text-xs font-black uppercase tracking-widest transition-colors"
               >
                 <ExternalLink className="w-4 h-4" />
                 <span>Open in {stream.type}</span>
@@ -485,7 +485,7 @@ export const EmbedPlayer = ({
             )}
 
             {error.type === "iframe_blocked" && (
-              <div className="text-xs text-gray-500 mt-2 p-3 bg-gray-800 rounded-lg">
+              <div className="text-xs text-slate-500 mt-2 p-3 bg-slate-950 rounded-lg">
                 <p className="font-medium mb-1">Why is this blocked?</p>
                 <p>
                   {stream.type} prevents embedding on external sites for
@@ -506,17 +506,17 @@ export const EmbedPlayer = ({
     >
       {/* Loading state */}
       {isLoading && (
-        <div className="absolute inset-0 flex items-center justify-center bg-dark-800 z-10">
+        <div className="absolute inset-0 flex items-center justify-center bg-slate-900 z-10">
           <div className="text-center">
             <div className="loading-spinner w-8 h-8 mx-auto mb-4" />
-            <p className="text-sm text-gray-400">
+            <p className="text-sm text-slate-400">
               Loading {stream.type} stream...
             </p>
           </div>
         </div>
       )}
 
-      {/* Platform indicator â€” top-left */}
+      {/* Platform indicator — top-left */}
       <div className="absolute top-4 left-4 z-20">
         <div className="flex items-center space-x-2">
           {stream.status === "live" && (
@@ -576,7 +576,7 @@ export const EmbedPlayer = ({
                 title={`${stream.title} - ${stream.type} stream`}
                 sandbox="allow-scripts allow-same-origin allow-presentation allow-forms"
               />
-              {/* Block YouTube hover UI only â€” other platforms need native controls accessible */}
+              {/* Block YouTube hover UI only — other platforms need native controls accessible */}
               {(stream.url.includes("youtube.com") || stream.url.includes("youtu.be")) && (
                 <div className="absolute inset-0 z-[1]" />
               )}

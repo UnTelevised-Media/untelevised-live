@@ -4,60 +4,33 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
-    --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
-    --primary: 222.2 47.4% 11.2%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 222.2 84% 4.9%;
-    --chart-1: 12 76% 61%;
-    --chart-2: 173 58% 39%;
-    --chart-3: 197 37% 24%;
-    --chart-4: 43 74% 66%;
-    --chart-5: 27 87% 67%;
-    --radius: 0.5rem;
-  }
-  .dark {
-    --background: 222.2 84% 4.9%;
+    --background: 0 0% 0%;
     --foreground: 210 40% 98%;
-    --card: 222.2 84% 4.9%;
+    --card: 222 47% 4%;
     --card-foreground: 210 40% 98%;
-    --popover: 222.2 84% 4.9%;
+    --popover: 222 47% 4%;
     --popover-foreground: 210 40% 98%;
-    --primary: 210 40% 98%;
-    --primary-foreground: 222.2 47.4% 11.2%;
-    --secondary: 217.2 32.6% 17.5%;
+    --primary: 0 94% 43%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 217 19% 15%;
     --secondary-foreground: 210 40% 98%;
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 212.7 26.8% 83.9%;
-    --chart-1: 220 70% 50%;
+    --muted: 217 19% 11%;
+    --muted-foreground: 215 20% 55%;
+    --accent: 0 94% 43%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 217 19% 27%;
+    --input: 217 19% 16%;
+    --ring: 0 94% 43%;
+    --chart-1: 0 94% 43%;
     --chart-2: 160 60% 45%;
     --chart-3: 30 80% 55%;
     --chart-4: 280 65% 60%;
     --chart-5: 340 75% 55%;
+    --radius: 0.25rem;
   }
 
-  /* Ensure dark theme is applied by default */
   html {
     color-scheme: dark;
   }
@@ -69,41 +42,38 @@
   }
 
   body {
-    @apply bg-background text-foreground;
+    @apply bg-black text-slate-100;
   }
 
   html {
     scroll-behavior: smooth;
   }
 
-  /* Custom scrollbar */
   ::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
+    width: 6px;
+    height: 6px;
   }
 
   ::-webkit-scrollbar-track {
-    @apply bg-dark-900;
+    @apply bg-black;
   }
 
   ::-webkit-scrollbar-thumb {
-    @apply bg-dark-600 rounded-md;
+    @apply bg-slate-700 rounded-full;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    @apply bg-dark-500;
+    @apply bg-slate-600;
   }
 
-  /* Focus styles */
   :focus-visible {
-    @apply outline-none ring-2 ring-primary-500 ring-offset-2 ring-offset-dark-950;
+    @apply outline-none ring-2 ring-untele ring-offset-2 ring-offset-black;
   }
 }
 
 @layer components {
-  /* Video player styles */
   .video-container {
-    @apply relative w-full bg-black rounded-lg overflow-hidden shadow-2xl;
+    @apply relative w-full bg-black overflow-hidden shadow-2xl;
   }
 
   .video-controls {
@@ -115,24 +85,22 @@
     @apply opacity-100;
   }
 
-  /* Stream grid styles */
   .stream-grid {
-    @apply grid gap-4 w-full h-full;
+    @apply grid gap-2 w-full h-full;
     grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
   }
 
   .stream-grid-2x2 {
-    @apply grid grid-cols-1 md:grid-cols-2 gap-4 w-full h-full;
+    @apply grid grid-cols-1 md:grid-cols-2 gap-2 w-full h-full;
   }
 
   .stream-cell {
-    @apply relative aspect-video bg-dark-800 rounded-lg overflow-hidden;
-    @apply border border-dark-700 hover:border-primary-500 transition-colors;
+    @apply relative aspect-video bg-slate-950 overflow-hidden;
+    @apply border border-slate-700 hover:border-untele transition-colors;
   }
 
-  /* Chat styles */
   .chat-container {
-    @apply flex flex-col h-full bg-dark-900 rounded-lg border border-dark-700;
+    @apply flex flex-col h-full bg-slate-950 border border-slate-700;
   }
 
   .chat-messages {
@@ -144,32 +112,35 @@
   }
 
   .chat-input {
-    @apply border-t border-dark-700 p-4;
+    @apply border-t border-slate-700 p-4;
   }
 
-  /* Button variants */
   .btn-primary {
-    @apply bg-primary-600 hover:bg-primary-700 text-white px-4 py-2 rounded-md;
-    @apply transition-colors duration-200 font-medium;
+    @apply bg-untele hover:bg-red-700 text-white px-4 py-2;
+    @apply transition-all duration-200 font-black uppercase tracking-widest text-xs;
   }
 
   .btn-secondary {
-    @apply bg-dark-700 hover:bg-dark-600 text-white px-4 py-2 rounded-md;
-    @apply transition-colors duration-200 font-medium;
+    @apply bg-slate-900 hover:bg-slate-800 text-white px-4 py-2;
+    @apply transition-colors duration-200 font-black uppercase tracking-widest text-xs border border-slate-700;
   }
 
   .btn-ghost {
-    @apply hover:bg-dark-800 text-white px-4 py-2 rounded-md;
+    @apply hover:bg-slate-900 text-slate-100 px-4 py-2;
     @apply transition-colors duration-200 font-medium;
   }
 
-  /* Loading states */
   .loading-spinner {
-    @apply animate-spin rounded-full border-2 border-dark-600 border-t-primary-500;
+    @apply animate-spin rounded-full border-2 border-slate-700 border-t-untele;
   }
 
   .loading-pulse {
-    @apply animate-pulse bg-dark-800 rounded;
+    @apply animate-pulse bg-slate-900;
+  }
+
+  .live-badge {
+    @apply bg-untele/20 text-untele border border-untele/40 px-2 py-0.5 text-xs font-black uppercase tracking-widest;
+    box-shadow: 0 0 6px theme('colors.untele'), 0 0 12px theme('colors.untele' / 40%);
   }
 }
 
@@ -185,5 +156,19 @@
 
   .scrollbar-hide::-webkit-scrollbar {
     display: none;
+  }
+
+  .glass-dark {
+    background: rgba(0, 0, 0, 0.75);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  .glass-panel {
+    background: rgba(2, 6, 23, 0.6);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
   }
 }

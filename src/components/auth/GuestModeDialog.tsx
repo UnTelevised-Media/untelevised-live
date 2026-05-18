@@ -254,18 +254,18 @@ const GuestModeDialog = ({
                   </p>
                 </div>
 
-                <div className="bg-blue-50 dark:bg-blue-950 p-3 rounded-lg border border-blue-200 dark:border-blue-800">
+                <div className="bg-slate-900 p-3 rounded-lg border border-slate-700">
                   <div className="flex items-start gap-2">
-                    <CheckCircle className="w-4 h-4 text-blue-600 mt-0.5" />
+                    <CheckCircle className="w-4 h-4 text-untele mt-0.5" />
                     <div className="text-xs space-y-1">
-                      <p className="font-medium text-blue-900 dark:text-blue-100">
+                      <p className="font-medium text-white">
                         Guest Account Benefits:
                       </p>
-                      <ul className="text-blue-700 dark:text-blue-300 space-y-0.5">
-                        <li>â€¢ Participate in chat immediately</li>
-                        <li>â€¢ No registration required</li>
-                        <li>â€¢ 24-hour session duration</li>
-                        <li>â€¢ Upgrade to full account anytime</li>
+                      <ul className="text-slate-300 space-y-0.5">
+                        <li>• Participate in chat immediately</li>
+                        <li>• No registration required</li>
+                        <li>• 24-hour session duration</li>
+                        <li>• Upgrade to full account anytime</li>
                       </ul>
                     </div>
                   </div>
@@ -286,18 +286,18 @@ const GuestModeDialog = ({
           <TabsContent value="upgrade" className="space-y-4">
             {currentGuest && (
               <div className="space-y-4">
-                <div className="bg-green-50 dark:bg-green-950 p-3 rounded-lg border border-green-200 dark:border-green-800">
+                <div className="bg-slate-900 p-3 rounded-lg border border-slate-700">
                   <div className="flex items-start gap-2">
-                    <CheckCircle className="w-4 h-4 text-green-600 mt-0.5" />
+                    <CheckCircle className="w-4 h-4 text-emerald-400 mt-0.5" />
                     <div className="text-xs space-y-1">
-                      <p className="font-medium text-green-900 dark:text-green-100">
+                      <p className="font-medium text-white">
                         Full Account Benefits:
                       </p>
-                      <ul className="text-green-700 dark:text-green-300 space-y-0.5">
-                        <li>â€¢ Permanent account with no expiration</li>
-                        <li>â€¢ Custom profile and preferences</li>
-                        <li>â€¢ Access to additional features</li>
-                        <li>â€¢ Message history and favorites</li>
+                      <ul className="text-slate-300 space-y-0.5">
+                        <li>• Permanent account with no expiration</li>
+                        <li>• Custom profile and preferences</li>
+                        <li>• Access to additional features</li>
+                        <li>• Message history and favorites</li>
                       </ul>
                     </div>
                   </div>
@@ -323,8 +323,8 @@ const GuestModeDialog = ({
                         className={`text-xs ${availability.username ? "text-green-600" : "text-red-600"}`}
                       >
                         {availability.username
-                          ? "âœ“ Username available"
-                          : "âœ— Username taken"}
+                          ? "? Username available"
+                          : "? Username taken"}
                       </p>
                     )}
                   </div>
@@ -351,8 +351,8 @@ const GuestModeDialog = ({
                         className={`text-xs ${availability.email ? "text-green-600" : "text-red-600"}`}
                       >
                         {availability.email
-                          ? "âœ“ Email available"
-                          : "âœ— Email already registered"}
+                          ? "? Email available"
+                          : "? Email already registered"}
                       </p>
                     )}
                   </div>
@@ -405,7 +405,7 @@ const GuestModeDialog = ({
                     {upgradeData.confirmPassword &&
                       upgradeData.password !== upgradeData.confirmPassword && (
                         <p className="text-xs text-red-600">
-                          âœ— Passwords do not match
+                          ? Passwords do not match
                         </p>
                       )}
                   </div>
@@ -432,9 +432,9 @@ const GuestModeDialog = ({
         </Tabs>
 
         {error && (
-          <div className="flex items-center gap-2 p-3 bg-red-50 dark:bg-red-950 border border-red-200 dark:border-red-800 rounded-lg">
-            <AlertCircle className="w-4 h-4 text-red-600" />
-            <p className="text-sm text-red-700 dark:text-red-300">{error}</p>
+          <div className="flex items-center gap-2 p-3 bg-untele/10 border border-untele/30 rounded-lg">
+            <AlertCircle className="w-4 h-4 text-untele" />
+            <p className="text-sm text-untele">{error}</p>
           </div>
         )}
       </DialogContent>

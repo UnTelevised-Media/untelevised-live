@@ -232,7 +232,7 @@ const RichTextInput = ({
           <CardContent className="p-3">
             <div className="flex items-start justify-between">
               <div className="flex-1">
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                <div className="flex items-center gap-2 text-sm text-slate-400">
                   <FileText className="w-4 h-4" />
                   <span>Replying to @{replyingTo.username}</span>
                 </div>
@@ -255,9 +255,9 @@ const RichTextInput = ({
 
       {/* Input area */}
       <div className="relative">
-        <div className="border rounded-lg focus-within:ring-2 focus-within:ring-ring">
+        <div className="border border-slate-700 focus-within:ring-1 focus-within:ring-untele/40">
           {/* Formatting toolbar */}
-          <div className="flex items-center gap-1 p-2 border-b bg-muted/50">
+          <div className="flex items-center gap-1 p-2 border-b border-slate-800 bg-slate-900/50">
             <TooltipProvider>
               <Tooltip>
                 <TooltipTrigger asChild>
@@ -382,10 +382,10 @@ const RichTextInput = ({
                 {userSuggestions.map((user, index) => (
                   <div
                     key={user.id}
-                    className={`flex items-center gap-2 p-2 rounded cursor-pointer transition-colors ${
+                    className={`flex items-center gap-2 p-2 cursor-pointer transition-colors ${
                       index === selectedSuggestion
-                        ? "bg-primary text-primary-foreground"
-                        : "hover:bg-muted"
+                        ? "bg-untele text-white"
+                        : "hover:bg-slate-900"
                     }`}
                     onClick={() => insertMention(user)}
                   >
@@ -413,7 +413,7 @@ const RichTextInput = ({
       </div>
 
       {/* Formatting help */}
-      <div className="text-xs text-muted-foreground">
+      <div className="text-xs text-slate-400">
         <span>**bold** *italic* `code` ||spoiler|| @mention</span>
         <span className="ml-4">Enter to send, Shift+Enter for new line</span>
       </div>

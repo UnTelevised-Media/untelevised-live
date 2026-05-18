@@ -301,10 +301,10 @@ const PrimaryVideoControls = ({
   }, [onChange]);
 
   return (
-    <div className={cn("bg-dark-800 rounded-lg p-6", className)}>
+    <div className={cn("bg-slate-900 rounded-lg p-6", className)}>
       <div className="flex items-center mb-6">
-        <Monitor className="w-6 h-6 text-primary-500 mr-3" />
-        <h3 className="text-lg font-semibold text-white">
+        <Monitor className="w-6 h-6 text-untele mr-3" />
+        <h3 className="text-lg font-black text-white">
           Primary Video Configuration
         </h3>
       </div>
@@ -312,7 +312,7 @@ const PrimaryVideoControls = ({
       <div className="space-y-6">
         {/* Stream Type Selector */}
         <div>
-          <label className="block text-sm font-medium text-gray-300 mb-3">
+          <label className="block text-sm font-medium text-slate-300 mb-3">
             Stream Intake Type
           </label>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -332,8 +332,8 @@ const PrimaryVideoControls = ({
                     "p-3 rounded-lg border text-left transition-colors",
                     "disabled:opacity-50 disabled:cursor-not-allowed",
                     isSelected
-                      ? "bg-primary-600 border-primary-500 text-white"
-                      : "bg-dark-700 border-dark-600 text-gray-300 hover:border-primary-500",
+                      ? "bg-untele border-untele/40 text-white"
+                      : "bg-slate-800 border-slate-700 text-slate-300 hover:border-untele/40",
                     isDisabled && "opacity-40"
                   )}
                 >
@@ -341,7 +341,7 @@ const PrimaryVideoControls = ({
                     <Icon
                       className={cn(
                         "w-5 h-5 mt-0.5",
-                        isSelected ? "text-white" : "text-primary-500"
+                        isSelected ? "text-white" : "text-untele"
                       )}
                     />
                     <div className="flex-1 min-w-0">
@@ -356,13 +356,13 @@ const PrimaryVideoControls = ({
                         {option.supportedFormats.slice(0, 3).map((format) => (
                           <span
                             key={format}
-                            className="text-xs bg-dark-600 px-1.5 py-0.5 rounded"
+                            className="text-xs bg-slate-700 px-1.5 py-0.5 rounded"
                           >
                             {format}
                           </span>
                         ))}
                         {option.supportedFormats.length > 3 && (
-                          <span className="text-xs text-gray-400">
+                          <span className="text-xs text-slate-400">
                             +{option.supportedFormats.length - 3} more
                           </span>
                         )}
@@ -377,7 +377,7 @@ const PrimaryVideoControls = ({
 
         {/* Stream URL */}
         <div>
-          <label className="block text-sm font-medium text-gray-300 mb-2">
+          <label className="block text-sm font-medium text-slate-300 mb-2">
             Stream URL *
           </label>
           <div className="flex space-x-2">
@@ -393,14 +393,14 @@ const PrimaryVideoControls = ({
                   )?.placeholder ?? "Enter stream URL"
                 }
                 className={cn(
-                  "w-full px-3 py-2 bg-dark-700 border rounded-lg text-white placeholder-gray-400",
-                  "focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent",
+                  "w-full px-3 py-2 bg-slate-800 border rounded-lg text-white placeholder-gray-400",
+                  "focus:outline-none focus:ring-2 focus:ring-untele/40 focus:border-transparent",
                   "disabled:opacity-50 disabled:cursor-not-allowed",
                   validationError
                     ? "border-red-500"
                     : validationSuccess
                       ? "border-green-500"
-                      : "border-dark-600"
+                      : "border-slate-700"
                 )}
               />
               {validationError && (
@@ -421,7 +421,7 @@ const PrimaryVideoControls = ({
               <button
                 onClick={handleTestStream}
                 disabled={isValidating || !streamUrlInput.trim()}
-                className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center space-x-2"
+                className="px-4 py-2 bg-untele text-white rounded-lg hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center space-x-2"
               >
                 {isValidating ? (
                   <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
@@ -432,7 +432,7 @@ const PrimaryVideoControls = ({
               </button>
             )}
           </div>
-          <p className="mt-1 text-xs text-gray-400">
+          <p className="mt-1 text-xs text-slate-400">
             {
               STREAM_TYPE_OPTIONS.find((opt) => opt.type === selectedStreamType)
                 ?.description
@@ -442,14 +442,14 @@ const PrimaryVideoControls = ({
 
         {/* Detected Metadata */}
         {detectedMetadata && (
-          <div className="bg-dark-700 rounded-lg p-4">
-            <h4 className="text-sm font-medium text-gray-300 mb-3 flex items-center">
+          <div className="bg-slate-800 rounded-lg p-4">
+            <h4 className="text-sm font-medium text-slate-300 mb-3 flex items-center">
               <Settings className="w-4 h-4 mr-2" />
               Detected Stream Information
             </h4>
             <div className="grid grid-cols-2 gap-4 text-sm">
               <div>
-                <span className="text-gray-400">Platform:</span>
+                <span className="text-slate-400">Platform:</span>
                 <div className="flex items-center space-x-2 mt-1">
                   {detectedMetadata.platform === "youtube" && (
                     <Youtube className="w-4 h-4 text-red-500" />
@@ -469,20 +469,20 @@ const PrimaryVideoControls = ({
                 </div>
               </div>
               <div>
-                <span className="text-gray-400">Type:</span>
+                <span className="text-slate-400">Type:</span>
                 <p className="text-white mt-1">
                   {detectedMetadata.isLive ? "Live Stream" : "Video"}
                 </p>
               </div>
               {detectedMetadata.title && (
                 <div className="col-span-2">
-                  <span className="text-gray-400">Title:</span>
+                  <span className="text-slate-400">Title:</span>
                   <p className="text-white mt-1">{detectedMetadata.title}</p>
                 </div>
               )}
               {detectedMetadata.channelName && (
                 <div>
-                  <span className="text-gray-400">Channel:</span>
+                  <span className="text-slate-400">Channel:</span>
                   <p className="text-white mt-1">
                     {detectedMetadata.channelName}
                   </p>
@@ -490,7 +490,7 @@ const PrimaryVideoControls = ({
               )}
               {detectedMetadata.embedUrl && (
                 <div>
-                  <span className="text-gray-400">Embed URL:</span>
+                  <span className="text-slate-400">Embed URL:</span>
                   <p className="text-white mt-1 text-xs font-mono truncate">
                     {detectedMetadata.embedUrl}
                   </p>
@@ -502,7 +502,7 @@ const PrimaryVideoControls = ({
 
         {/* Stream Title */}
         <div>
-          <label className="block text-sm font-medium text-gray-300 mb-2">
+          <label className="block text-sm font-medium text-slate-300 mb-2">
             Stream Title
           </label>
           <input
@@ -511,21 +511,21 @@ const PrimaryVideoControls = ({
             onChange={(e) => handleTitleChange(e.target.value)}
             disabled={!isEditing}
             placeholder="Enter stream title"
-            className="w-full px-3 py-2 bg-dark-700 border border-dark-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-untele/40 focus:border-transparent disabled:opacity-50 disabled:cursor-not-allowed"
           />
         </div>
 
         {/* Playback Settings */}
         <div>
-          <h4 className="text-sm font-medium text-gray-300 mb-3">
+          <h4 className="text-sm font-medium text-slate-300 mb-3">
             Playback Settings
           </h4>
           <div className="space-y-3">
             {/* Autoplay */}
             <div className="flex items-center justify-between">
               <div className="flex items-center space-x-2">
-                <Play className="w-4 h-4 text-gray-400" />
-                <span className="text-sm text-gray-300">Autoplay</span>
+                <Play className="w-4 h-4 text-slate-400" />
+                <span className="text-sm text-slate-300">Autoplay</span>
               </div>
               <button
                 onClick={() => onChange({ autoplay: !config.autoplay })}
@@ -533,7 +533,7 @@ const PrimaryVideoControls = ({
                 className={cn(
                   "relative inline-flex h-6 w-11 items-center rounded-full transition-colors",
                   "disabled:opacity-50 disabled:cursor-not-allowed",
-                  config.autoplay ? "bg-primary-600" : "bg-dark-600"
+                  config.autoplay ? "bg-untele" : "bg-slate-700"
                 )}
               >
                 <span
@@ -548,8 +548,8 @@ const PrimaryVideoControls = ({
             {/* Controls */}
             <div className="flex items-center justify-between">
               <div className="flex items-center space-x-2">
-                <Settings className="w-4 h-4 text-gray-400" />
-                <span className="text-sm text-gray-300">Show Controls</span>
+                <Settings className="w-4 h-4 text-slate-400" />
+                <span className="text-sm text-slate-300">Show Controls</span>
               </div>
               <button
                 onClick={() => onChange({ controls: !config.controls })}
@@ -557,7 +557,7 @@ const PrimaryVideoControls = ({
                 className={cn(
                   "relative inline-flex h-6 w-11 items-center rounded-full transition-colors",
                   "disabled:opacity-50 disabled:cursor-not-allowed",
-                  config.controls ? "bg-primary-600" : "bg-dark-600"
+                  config.controls ? "bg-untele" : "bg-slate-700"
                 )}
               >
                 <span
@@ -573,11 +573,11 @@ const PrimaryVideoControls = ({
             <div className="flex items-center justify-between">
               <div className="flex items-center space-x-2">
                 {config.muted ? (
-                  <VolumeX className="w-4 h-4 text-gray-400" />
+                  <VolumeX className="w-4 h-4 text-slate-400" />
                 ) : (
-                  <Volume2 className="w-4 h-4 text-gray-400" />
+                  <Volume2 className="w-4 h-4 text-slate-400" />
                 )}
-                <span className="text-sm text-gray-300">Start Muted</span>
+                <span className="text-sm text-slate-300">Start Muted</span>
               </div>
               <button
                 onClick={() => onChange({ muted: !config.muted })}
@@ -585,7 +585,7 @@ const PrimaryVideoControls = ({
                 className={cn(
                   "relative inline-flex h-6 w-11 items-center rounded-full transition-colors",
                   "disabled:opacity-50 disabled:cursor-not-allowed",
-                  config.muted ? "bg-primary-600" : "bg-dark-600"
+                  config.muted ? "bg-untele" : "bg-slate-700"
                 )}
               >
                 <span
@@ -602,12 +602,12 @@ const PrimaryVideoControls = ({
         {/* Stream Preview */}
         {config.streamUrl && (
           <div>
-            <h4 className="text-sm font-medium text-gray-300 mb-3 flex items-center">
+            <h4 className="text-sm font-medium text-slate-300 mb-3 flex items-center">
               <Video className="w-4 h-4 mr-2" />
               Stream Preview
             </h4>
-            <div className="aspect-video bg-dark-900 rounded-lg border border-dark-600 flex items-center justify-center">
-              <div className="text-center text-gray-400">
+            <div className="aspect-video bg-slate-950 rounded-lg border border-slate-700 flex items-center justify-center">
+              <div className="text-center text-slate-400">
                 {selectedStreamType === "social-stream" && detectedMetadata ? (
                   <div>
                     {detectedMetadata.platform === "youtube" && (
@@ -657,7 +657,7 @@ const PrimaryVideoControls = ({
                     </p>
                   </div>
                 )}
-                <div className="mt-3 p-2 bg-dark-800 rounded text-xs font-mono">
+                <div className="mt-3 p-2 bg-slate-900 rounded text-xs font-mono">
                   {config.streamUrl.length > 60
                     ? `${config.streamUrl.substring(0, 60)}...`
                     : config.streamUrl}
@@ -669,16 +669,16 @@ const PrimaryVideoControls = ({
 
         {/* Quick Actions */}
         {isEditing && (
-          <div className="flex items-center justify-between pt-4 border-t border-dark-600">
+          <div className="flex items-center justify-between pt-4 border-t border-slate-700">
             <button
               onClick={resetToDefaults}
-              className="flex items-center space-x-2 px-4 py-2 text-gray-400 hover:text-white transition-colors"
+              className="flex items-center space-x-2 px-4 py-2 text-slate-400 hover:text-white transition-colors"
             >
               <RotateCcw className="w-4 h-4" />
               <span>Reset to Defaults</span>
             </button>
 
-            <div className="flex items-center space-x-2 text-sm text-gray-400">
+            <div className="flex items-center space-x-2 text-sm text-slate-400">
               <Check className="w-4 h-4 text-green-400" />
               <span>Changes will be saved automatically</span>
             </div>

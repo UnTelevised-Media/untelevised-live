@@ -13,7 +13,6 @@ const AdminRoleManager = () => {
     text: string;
   } | null>(null);
 
-  // Check if user is admin
   const isAdmin = () => user?.role === "admin";
 
   const handleSetAdminRole = async () => {
@@ -25,15 +24,10 @@ const AdminRoleManager = () => {
     setMessage(null);
 
     try {
-      // For development, we'll simulate role assignment based on username
-      // In production, this would make an API call to update the user's role
       const canSetAdminRole =
         user.username === "admin" || user.username.includes("admin");
 
       if (canSetAdminRole) {
-        // Simulate successful role assignment
-        // Note: In the current SimpleAuthProvider setup, the user object is read-only
-        // This is a limitation that would need to be addressed in a full implementation
         setMessage({
           type: "success",
           text: "Admin role assignment simulated! In production, this would update your role in the database.",
@@ -56,53 +50,49 @@ const AdminRoleManager = () => {
 
   if (!user) {
     return (
-      <div className="bg-gray-800 rounded-lg p-6">
-        <p className="text-gray-400">Please log in to manage admin roles.</p>
+      <div className="bg-slate-950 border border-slate-800  p-6">
+        <p className="text-slate-400">Please log in to manage admin roles.</p>
       </div>
     );
   }
 
   return (
-    <div className="bg-gray-800 rounded-lg p-6">
+    <div className="bg-slate-950 border border-slate-800  p-6">
       <div className="flex items-center space-x-3 mb-4">
-        <Shield className="w-6 h-6 text-primary-500" />
-        <h3 className="text-lg font-medium text-white">
-          Admin Role Management
-        </h3>
+        <Shield className="w-6 h-6 text-untele" />
+        <h3 className="text-lg font-medium text-white">Admin Role Management</h3>
       </div>
 
       <div className="space-y-4">
-        <div className="flex items-center justify-between p-4 bg-gray-700 rounded-lg">
+        <div className="flex items-center justify-between p-4 bg-slate-900 border border-slate-700 ">
           <div>
             <p className="text-white font-medium">Current Role</p>
-            <p className="text-sm text-gray-400">
+            <p className="text-sm text-slate-400">
               {user.username} - {user.role ?? "user"}
             </p>
           </div>
           <div className="flex items-center space-x-2">
             {isAdmin() ? (
               <>
-                <Check className="w-5 h-5 text-green-500" />
-                <span className="text-green-500 font-medium">Admin</span>
+                <Check className="w-5 h-5 text-emerald-400" />
+                <span className="text-emerald-400 font-medium">Admin</span>
               </>
             ) : (
-              <span className="text-gray-400">User</span>
+              <span className="text-slate-400">User</span>
             )}
           </div>
         </div>
 
         {!isAdmin() && (
           <div className="space-y-3">
-            <div className="p-4 bg-yellow-900/20 border border-yellow-600/30 rounded-lg">
+            <div className="p-4 bg-yellow-500/10 border border-yellow-500/30 ">
               <div className="flex items-start space-x-3">
-                <AlertTriangle className="w-5 h-5 text-yellow-500 mt-0.5" />
+                <AlertTriangle className="w-5 h-5 text-yellow-400 mt-0.5" />
                 <div>
-                  <p className="text-yellow-200 font-medium">
-                    Admin Access Required
-                  </p>
+                  <p className="text-yellow-200 font-medium">Admin Access Required</p>
                   <p className="text-yellow-300/80 text-sm mt-1">
-                    To access admin features, you need to set your account role
-                    to admin. This is only available for authorized users.
+                    To access admin features, you need to set your account role to admin.
+                    This is only available for authorized users.
                   </p>
                 </div>
               </div>
@@ -111,11 +101,11 @@ const AdminRoleManager = () => {
             <button
               onClick={handleSetAdminRole}
               disabled={isUpdating}
-              className="w-full px-4 py-3 bg-primary-600 hover:bg-primary-700 disabled:bg-gray-600 disabled:cursor-not-allowed text-white rounded-lg transition-colors flex items-center justify-center space-x-2"
+              className="w-full px-4 py-3 bg-untele hover:bg-red-700 disabled:bg-slate-800 disabled:cursor-not-allowed text-white rounded-lg transition-colors flex items-center justify-center space-x-2"
             >
               {isUpdating ? (
                 <>
-                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white" />
+                  <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
                   <span>Setting Admin Role...</span>
                 </>
               ) : (
@@ -130,15 +120,15 @@ const AdminRoleManager = () => {
 
         {message && (
           <div
-            className={`p-4 rounded-lg ${
+            className={`p-4  border ${
               message.type === "success"
-                ? "bg-green-900/20 border border-green-600/30"
-                : "bg-red-900/20 border border-red-600/30"
+                ? "bg-emerald-500/10 border-emerald-500/30"
+                : "bg-untele/10 border-untele/30"
             }`}
           >
             <p
               className={`text-sm ${
-                message.type === "success" ? "text-green-200" : "text-red-200"
+                message.type === "success" ? "text-emerald-400" : "text-untele"
               }`}
             >
               {message.text}
@@ -146,26 +136,20 @@ const AdminRoleManager = () => {
           </div>
         )}
 
-        <div className="text-xs text-gray-500 space-y-1">
+        <div className="text-xs text-slate-500 space-y-1">
           <p>
-            â€¢ Admin role allows access to video mode controls, stream
-            management, and system settings
+            • Admin role allows access to video mode controls, stream management, and system settings
           </p>
           <p>
-            â€¢ Only users with admin-compatible email addresses can set admin
-            role
+            • Only users with admin-compatible email addresses can set admin role
           </p>
-          <p>
-            â€¢ Changes take effect immediately after successful role assignment
-          </p>
+          <p>• Changes take effect immediately after successful role assignment</p>
         </div>
 
         {/* Debug Information */}
-        <div className="mt-4 p-3 bg-gray-900 rounded border border-gray-600">
-          <h4 className="text-xs font-medium text-gray-300 mb-2">
-            Debug Information:
-          </h4>
-          <div className="text-xs text-gray-400 space-y-1">
+        <div className="mt-4 p-3 bg-black border border-slate-800 rounded-lg">
+          <h4 className="text-xs font-medium text-slate-300 mb-2">Debug Information:</h4>
+          <div className="text-xs text-slate-400 space-y-1">
             <p>Username: {user.username}</p>
             <p>User ID: {user.id}</p>
             <p>Current Role: {user.role ?? "user"}</p>

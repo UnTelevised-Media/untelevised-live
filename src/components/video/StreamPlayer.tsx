@@ -232,12 +232,12 @@ export const StreamPlayer = ({
 
       case "stream-wall":
         return (
-          <div className="w-full h-full flex items-center justify-center bg-gray-900 text-white">
+          <div className="w-full h-full flex items-center justify-center bg-slate-950 text-white">
             <div className="text-center">
-              <div className="text-6xl mb-4">🚧</div>
+              <div className="text-6xl mb-4">??</div>
               <div className="text-xl font-medium mb-2">Stream Wall</div>
-              <div className="text-gray-400">Coming Soon</div>
-              <div className="text-sm text-gray-500 mt-2">
+              <div className="text-slate-400">Coming Soon</div>
+              <div className="text-sm text-slate-500 mt-2">
                 Server-side composite video with overlay metadata
               </div>
             </div>
@@ -246,7 +246,7 @@ export const StreamPlayer = ({
 
       default:
         return (
-          <div className="w-full h-full flex items-center justify-center bg-dark-800 text-gray-400">
+          <div className="w-full h-full flex items-center justify-center bg-slate-900 text-slate-400">
             <div className="text-center">
               <AlertTriangle className="w-12 h-12 mx-auto mb-4" />
               <p>Unsupported stream type: {stream.type}</p>

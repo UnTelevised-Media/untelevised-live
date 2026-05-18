@@ -264,8 +264,8 @@ const LayoutTemplateManager = ({
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-3">
-          <Layout className="w-6 h-6 text-primary-500" />
-          <h3 className="text-lg font-semibold text-white">Layout Templates</h3>
+          <Layout className="w-6 h-6 text-untele" />
+          <h3 className="text-lg font-black text-white">Layout Templates</h3>
         </div>
 
         <div className="flex items-center space-x-2">
@@ -279,15 +279,15 @@ const LayoutTemplateManager = ({
 
           <button
             onClick={() => fileInputRef.current?.click()}
-            className="p-2 bg-dark-700 hover:bg-dark-600 rounded-lg transition-colors"
+            className="p-2 bg-slate-800 hover:bg-slate-700 rounded-lg transition-colors"
             title="Import Layout"
           >
-            <Upload className="w-4 h-4 text-gray-400" />
+            <Upload className="w-4 h-4 text-slate-400" />
           </button>
 
           <button
             onClick={handleCreateNew}
-            className="flex items-center space-x-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
+            className="flex items-center space-x-2 px-4 py-2 bg-untele hover:bg-red-700 text-white rounded-lg transition-colors"
           >
             <Plus className="w-4 h-4" />
             <span>New Layout</span>
@@ -352,25 +352,25 @@ const LayoutTemplateCard = ({
   return (
     <div
       className={cn(
-        "bg-dark-800 rounded-lg border transition-colors cursor-pointer",
+        "bg-slate-900 rounded-lg border transition-colors cursor-pointer",
         isSelected
-          ? "border-primary-500 bg-primary-600/10"
-          : "border-dark-600 hover:border-dark-500",
-        isEditing && "ring-2 ring-primary-500"
+          ? "border-untele/50 bg-untele/10"
+          : "border-slate-700 hover:border-slate-600",
+        isEditing && "ring-2 ring-untele/50"
       )}
       onClick={onSelect}
     >
       <div className="p-4">
         {/* Preview */}
-        <div className="aspect-video bg-dark-900 rounded-lg mb-3 p-2">
+        <div className="aspect-video bg-slate-950 rounded-lg mb-3 p-2">
           <LayoutPreview layout={layout} />
         </div>
 
         {/* Info */}
         <div className="mb-3">
           <h4 className="font-medium text-white mb-1">{layout.name}</h4>
-          <p className="text-sm text-gray-400">
-            {layout.rows}Ã—{layout.cols} â€¢ {layout.cells.length} cells
+          <p className="text-sm text-slate-400">
+            {layout.rows}×{layout.cols} • {layout.cells.length} cells
           </p>
         </div>
 
@@ -382,7 +382,7 @@ const LayoutTemplateCard = ({
                 e.stopPropagation();
                 onEdit();
               }}
-              className="p-1 text-gray-400 hover:text-white transition-colors"
+              className="p-1 text-slate-400 hover:text-white transition-colors"
               title="Edit"
             >
               <Edit className="w-4 h-4" />
@@ -393,7 +393,7 @@ const LayoutTemplateCard = ({
                 e.stopPropagation();
                 onDuplicate();
               }}
-              className="p-1 text-gray-400 hover:text-white transition-colors"
+              className="p-1 text-slate-400 hover:text-white transition-colors"
               title="Duplicate"
             >
               <Copy className="w-4 h-4" />
@@ -404,7 +404,7 @@ const LayoutTemplateCard = ({
                 e.stopPropagation();
                 onExport();
               }}
-              className="p-1 text-gray-400 hover:text-white transition-colors"
+              className="p-1 text-slate-400 hover:text-white transition-colors"
               title="Export"
             >
               <Download className="w-4 h-4" />
@@ -416,7 +416,7 @@ const LayoutTemplateCard = ({
               e.stopPropagation();
               onDelete();
             }}
-            className="p-1 text-gray-400 hover:text-red-400 transition-colors"
+            className="p-1 text-slate-400 hover:text-red-400 transition-colors"
             title="Delete"
           >
             <Trash2 className="w-4 h-4" />
@@ -444,13 +444,13 @@ const LayoutPreview = ({ layout, className }: LayoutPreviewProps) => {
       {layout.cells.map((cell) => (
         <div
           key={cell.id}
-          className="bg-primary-500/30 border border-primary-500/50 rounded-sm flex items-center justify-center"
+          className="bg-untele/20 border border-untele/40 rounded-sm flex items-center justify-center"
           style={{
             gridColumn: `${cell.x + 1} / span ${cell.width}`,
             gridRow: `${cell.y + 1} / span ${cell.height}`,
           }}
         >
-          <Monitor className="w-3 h-3 text-primary-400" />
+          <Monitor className="w-3 h-3 text-untele/80" />
         </div>
       ))}
     </div>

@@ -154,7 +154,7 @@ const StreamWallCell = ({
 
           {stream.metadata?.quality && (
             <div className="text-xs opacity-70">
-              {stream.metadata.quality.resolution} â€¢{" "}
+              {stream.metadata.quality.resolution} •{" "}
               {Math.round(stream.metadata.quality.bitrate / 1000)}k
             </div>
           )}
@@ -216,9 +216,9 @@ const StreamWallCell = ({
   };
 
   const renderEmptyCell = () => (
-    <div className="w-full h-full bg-dark-800 border-2 border-dashed border-dark-600 rounded-lg flex items-center justify-center">
-      <div className="text-center text-gray-400">
-        <div className="w-12 h-12 mx-auto mb-2 bg-dark-700 rounded-lg flex items-center justify-center">
+    <div className="w-full h-full bg-slate-900 border-2 border-dashed border-slate-700 rounded-lg flex items-center justify-center">
+      <div className="text-center text-slate-400">
+        <div className="w-12 h-12 mx-auto mb-2 bg-slate-800 rounded-lg flex items-center justify-center">
           <Play className="w-6 h-6" />
         </div>
         <p className="text-sm">Drop stream here</p>
@@ -268,9 +268,9 @@ const StreamWallCell = ({
       className={cn(
         "relative w-full h-full rounded-lg overflow-hidden transition-all duration-200",
         "border-2",
-        isActive ? "border-primary-500" : "border-transparent",
+        isActive ? "border-untele/50" : "border-transparent",
         isDragging && "opacity-50 scale-95",
-        "hover:border-primary-400",
+        "hover:border-untele/40",
         isDraggable && "cursor-grab active:cursor-grabbing"
       )}
       onClick={onClick}

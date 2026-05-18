@@ -90,7 +90,7 @@ export const EnhancedAvatar = React.forwardRef<
           )}
           <AvatarFallback
             className={cn(
-              "bg-primary-600 text-white font-medium",
+              "bg-untele text-white font-medium",
               fallbackSizeClasses[size],
               imageError && showErrorIndicator && "bg-red-500"
             )}

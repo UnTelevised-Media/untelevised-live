@@ -9,7 +9,6 @@ import {
   CheckCircle,
   XCircle,
   Clock,
-  MessageSquare,
   User,
   Calendar,
   RefreshCw,
@@ -141,7 +140,7 @@ const AppealSystem = ({ className }: AppealSystemProps) => {
       case "denied":
         return "text-red-400 bg-red-900/20";
       default:
-        return "text-gray-400 bg-gray-900/20";
+        return "text-slate-400 bg-black/50";
     }
   };
 
@@ -160,13 +159,13 @@ const AppealSystem = ({ className }: AppealSystemProps) => {
 
   if (!canManageAppeals) {
     return (
-      <div className={cn("bg-gray-800 rounded-lg p-6", className)}>
+      <div className={cn("bg-slate-950 border border-slate-800 rounded-lg p-6", className)}>
         <div className="text-center">
           <AlertTriangle className="w-12 h-12 text-red-500 mx-auto mb-4" />
-          <h3 className="text-lg font-semibold text-white mb-2">
+          <h3 className="text-lg font-black text-white mb-2">
             Access Denied
           </h3>
-          <p className="text-gray-400">
+          <p className="text-slate-400">
             You don&apos;t have permission to manage appeals.
           </p>
         </div>
@@ -176,28 +175,28 @@ const AppealSystem = ({ className }: AppealSystemProps) => {
 
   if (isLoading) {
     return (
-      <div className={cn("bg-gray-800 rounded-lg p-6", className)}>
+      <div className={cn("bg-slate-950 border border-slate-800 rounded-lg p-6", className)}>
         <div className="text-center">
-          <RefreshCw className="w-8 h-8 mx-auto mb-4 animate-spin text-blue-500" />
-          <p className="text-gray-400">Loading appeals...</p>
+          <RefreshCw className="w-8 h-8 mx-auto mb-4 animate-spin text-untele" />
+          <p className="text-slate-400">Loading appeals...</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className={cn("bg-gray-800 rounded-lg", className)}>
+    <div className={cn("bg-slate-950 border border-slate-800 rounded-lg", className)}>
       {/* Header */}
-      <div className="flex items-center justify-between p-6 border-b border-gray-700">
+      <div className="flex items-center justify-between p-6 border-b border-slate-700">
         <div className="flex items-center gap-3">
-          <FileText className="w-6 h-6 text-blue-500" />
-          <h3 className="text-xl font-semibold text-white">
+          <FileText className="w-6 h-6 text-untele" />
+          <h3 className="text-xl font-black text-white">
             Appeal Management
           </h3>
         </div>
         <button
           onClick={fetchAppeals}
-          className="p-2 text-gray-400 hover:text-white transition-colors"
+          className="p-2 text-slate-400 hover:text-white transition-colors"
           title="Refresh Appeals"
         >
           <RefreshCw className="w-4 h-4" />
@@ -206,11 +205,11 @@ const AppealSystem = ({ className }: AppealSystemProps) => {
 
       {/* Error Display */}
       {error && (
-        <div className="p-6 border-b border-gray-700">
-          <div className="bg-red-900/20 border border-red-700 rounded p-3">
+        <div className="p-6 border-b border-slate-700">
+          <div className="bg-untele/10 border border-untele/30 rounded-lg p-3">
             <div className="flex items-center">
-              <AlertTriangle className="w-5 h-5 text-red-400 mr-2" />
-              <p className="text-red-400">{error}</p>
+              <AlertTriangle className="w-5 h-5 text-untele mr-2" />
+              <p className="text-untele">{error}</p>
             </div>
           </div>
         </div>
@@ -220,24 +219,24 @@ const AppealSystem = ({ className }: AppealSystemProps) => {
       <div className="p-6">
         {appeals.length === 0 ? (
           <div className="text-center py-8">
-            <FileText className="w-12 h-12 text-gray-600 mx-auto mb-4" />
-            <p className="text-gray-400">No appeals to review</p>
+            <FileText className="w-12 h-12 text-slate-600 mx-auto mb-4" />
+            <p className="text-slate-400">No appeals to review</p>
           </div>
         ) : (
           <div className="space-y-4">
             {appeals.map((appeal) => (
               <div
                 key={appeal.id}
-                className="bg-gray-700/50 rounded-lg p-4 border border-gray-600"
+                className="bg-slate-900/50 rounded-lg p-4 border border-slate-700"
               >
                 <div className="flex items-start justify-between mb-3">
                   <div className="flex items-center gap-3">
-                    <User className="w-5 h-5 text-gray-400" />
+                    <User className="w-5 h-5 text-slate-400" />
                     <div>
                       <p className="text-white font-medium">
                         {appeal.username}
                       </p>
-                      <p className="text-sm text-gray-400">
+                      <p className="text-sm text-slate-400">
                         User ID: {appeal.userId}
                       </p>
                     </div>
@@ -257,15 +256,15 @@ const AppealSystem = ({ className }: AppealSystemProps) => {
                 </div>
 
                 <div className="mb-3">
-                  <p className="text-sm text-gray-300 mb-1">
+                  <p className="text-sm text-slate-300 mb-1">
                     <strong>Ban Reason:</strong> {appeal.banReason}
                   </p>
-                  <p className="text-sm text-gray-300">
+                  <p className="text-sm text-slate-300">
                     <strong>Appeal Message:</strong> {appeal.message}
                   </p>
                 </div>
 
-                <div className="flex items-center justify-between text-xs text-gray-500">
+                <div className="flex items-center justify-between text-xs text-slate-500">
                   <div className="flex items-center gap-1">
                     <Calendar className="w-3 h-3" />
                     Submitted: {new Date(appeal.submittedAt).toLocaleString()}
@@ -273,7 +272,7 @@ const AppealSystem = ({ className }: AppealSystemProps) => {
                   {appeal.status === "pending" && (
                     <button
                       onClick={() => setSelectedAppeal(appeal)}
-                      className="flex items-center gap-1 text-blue-400 hover:text-blue-300 transition-colors"
+                      className="flex items-center gap-1 text-untele hover:text-untele/80 transition-colors"
                     >
                       <Eye className="w-3 h-3" />
                       Review
@@ -282,12 +281,12 @@ const AppealSystem = ({ className }: AppealSystemProps) => {
                 </div>
 
                 {appeal.reviewNote && (
-                  <div className="mt-3 p-3 bg-gray-600/50 rounded border-l-4 border-blue-500">
-                    <p className="text-sm text-gray-300">
+                  <div className="mt-3 p-3 bg-slate-900 rounded-lg border-l-4 border-untele/60">
+                    <p className="text-sm text-slate-300">
                       <strong>Review Note:</strong> {appeal.reviewNote}
                     </p>
                     {appeal.reviewedAt && (
-                      <p className="text-xs text-gray-500 mt-1">
+                      <p className="text-xs text-slate-500 mt-1">
                         Reviewed: {new Date(appeal.reviewedAt).toLocaleString()}
                       </p>
                     )}
@@ -302,48 +301,48 @@ const AppealSystem = ({ className }: AppealSystemProps) => {
       {/* Review Modal */}
       {selectedAppeal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
-          <div className="bg-gray-800 rounded-lg max-w-2xl w-full max-h-[80vh] overflow-y-auto">
-            <div className="p-6 border-b border-gray-700">
-              <h3 className="text-xl font-semibold text-white">
+          <div className="bg-slate-950 border border-slate-800  max-w-2xl w-full max-h-[80vh] overflow-y-auto">
+            <div className="p-6 border-b border-slate-700">
+              <h3 className="text-xl font-black text-white">
                 Review Appeal
               </h3>
             </div>
 
             <div className="p-6 space-y-4">
               <div>
-                <p className="text-sm text-gray-400 mb-1">User</p>
+                <p className="text-sm text-slate-400 mb-1">User</p>
                 <p className="text-white">{selectedAppeal.username}</p>
               </div>
 
               <div>
-                <p className="text-sm text-gray-400 mb-1">Ban Reason</p>
+                <p className="text-sm text-slate-400 mb-1">Ban Reason</p>
                 <p className="text-white">{selectedAppeal.banReason}</p>
               </div>
 
               <div>
-                <p className="text-sm text-gray-400 mb-1">Appeal Message</p>
+                <p className="text-sm text-slate-400 mb-1">Appeal Message</p>
                 <p className="text-white">{selectedAppeal.message}</p>
               </div>
 
               <div>
-                <label className="block text-sm text-gray-400 mb-2">
+                <label className="block text-sm text-slate-400 mb-2">
                   Review Note <span className="text-red-400">*</span>
                 </label>
                 <textarea
                   value={reviewNote}
                   onChange={(e) => setReviewNote(e.target.value)}
                   placeholder="Enter your review decision and reasoning..."
-                  className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded text-white placeholder-gray-400 focus:outline-none focus:border-blue-500"
+                  className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:border-untele/60 focus:ring-1 focus:ring-untele/40"
                   rows={4}
                 />
               </div>
             </div>
 
-            <div className="p-6 border-t border-gray-700 flex gap-3">
+            <div className="p-6 border-t border-slate-700 flex gap-3">
               <button
                 onClick={() => handleAppealAction(selectedAppeal.id, "approve")}
                 disabled={!reviewNote.trim() || isProcessing}
-                className="flex items-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-700 disabled:bg-gray-600 text-white rounded transition-colors"
+                className="flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-800 text-white rounded-lg transition-colors"
               >
                 <CheckCircle className="w-4 h-4" />
                 Approve
@@ -351,7 +350,7 @@ const AppealSystem = ({ className }: AppealSystemProps) => {
               <button
                 onClick={() => handleAppealAction(selectedAppeal.id, "deny")}
                 disabled={!reviewNote.trim() || isProcessing}
-                className="flex items-center gap-2 px-4 py-2 bg-red-600 hover:bg-red-700 disabled:bg-gray-600 text-white rounded transition-colors"
+                className="flex items-center gap-2 px-4 py-2 bg-red-600 hover:bg-red-700 disabled:bg-slate-800 text-white rounded-lg transition-colors"
               >
                 <XCircle className="w-4 h-4" />
                 Deny
@@ -361,7 +360,7 @@ const AppealSystem = ({ className }: AppealSystemProps) => {
                   setSelectedAppeal(null);
                   setReviewNote("");
                 }}
-                className="px-4 py-2 bg-gray-600 hover:bg-gray-700 text-white rounded transition-colors"
+                className="px-4 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 rounded-lg transition-colors"
               >
                 Cancel
               </button>

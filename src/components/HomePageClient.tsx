@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState, useEffect } from "react";
 import { VideoDisplayManager } from "@/components/video/VideoDisplayManager";
@@ -16,9 +16,7 @@ const HomePageClient = () => {
   >("checking");
   const [retryCount, setRetryCount] = useState(0);
 
-  // Monitor connection status
   useEffect(() => {
-    // Only run in browser environment
     if (typeof window === "undefined" || typeof navigator === "undefined") {
       return;
     }
@@ -37,41 +35,42 @@ const HomePageClient = () => {
     };
   }, []);
 
-  // Handle retry functionality
   const handleRetry = () => {
     setRetryCount((prev) => prev + 1);
     window.location.reload();
   };
 
-  // Only show critical error state for connection issues, not loading states
   if (videoModeError && connectionStatus === "offline") {
     return (
-      <div className="min-h-screen bg-gray-900 flex items-center justify-center">
+      <div className="min-h-screen bg-black flex items-center justify-center">
         <div className="text-center text-white max-w-md mx-4">
-          <AlertTriangle className="w-16 h-16 text-red-400 mx-auto mb-4" />
-          <h1 className="text-2xl font-bold mb-2">Connection Error</h1>
-          <p className="text-gray-400 mb-6">
+          <div className="w-20 h-20 bg-untele/10 border border-untele/30 flex items-center justify-center mx-auto mb-6">
+            <AlertTriangle className="w-10 h-10 text-untele" />
+          </div>
+          <h1 className="text-2xl font-black uppercase tracking-widest mb-3">
+            Connection Error
+          </h1>
+          <p className="text-slate-300 mb-8 leading-relaxed">
             Unable to connect to the video system. Please check your connection
             and try again.
           </p>
           <div className="space-y-3">
             <button
               onClick={handleRetry}
-              className="w-full px-6 py-3 bg-primary-600 hover:bg-primary-700 text-white rounded-lg transition-colors"
+              className="w-full px-6 py-3 bg-untele hover:bg-red-700 text-white transition-all font-black uppercase tracking-widest text-xs"
             >
               Retry Connection
             </button>
-            <p className="text-xs text-gray-500">Error: {videoModeError}</p>
+            <p className="text-xs text-slate-500">Error: {videoModeError}</p>
           </div>
         </div>
       </div>
     );
   }
 
-  // Offline state with enhanced fallback
   if (connectionStatus === "offline") {
     return (
-      <div className="min-h-screen bg-gray-900">
+      <div className="min-h-screen bg-black">
         <OfflineFallback
           className="w-full h-screen"
           overlayImagePath="/youtube.png"
@@ -84,27 +83,20 @@ const HomePageClient = () => {
     );
   }
 
-  // Determine layout based on video mode
   const isPrimaryMode = mode?.mode === "primary";
   const isStreamWallMode = mode?.mode === "stream-wall";
 
   return (
     <div
       className={cn(
-        "min-h-screen bg-gray-900 text-white transition-all duration-300",
-        isPrimaryMode ? "p-0" : "container mx-auto px-4 py-6"
+        "min-h-screen bg-black text-white transition-all duration-300",
+        isPrimaryMode ? "p-0" : "container mx-auto px-4 py-4"
       )}
     >
-      {/* No connection status indicator - placeholder video serves as loading screen */}
-
-      {/* Main layout - following anchor pattern */}
-      <div className="flex flex-col lg:flex-row h-full max-h-[calc(100vh-8rem)] min-h-[calc(100vh-8rem)]">
-        {/* Video content area */}
+      <div className="flex flex-col lg:flex-row h-full max-h-[calc(100vh-4rem)] min-h-[calc(100vh-4rem)]">
+        {/* Video content */}
         <div className="flex-1 flex flex-col min-w-0">
-          {/* Stream controls - only show in stream wall mode */}
           {isStreamWallMode && <StreamControls />}
-
-          {/* Video display - no loading skeleton, immediate fallback content */}
           <div className="flex-1 relative min-h-0">
             <VideoDisplayManager
               className="w-full h-full"
@@ -114,15 +106,14 @@ const HomePageClient = () => {
           </div>
         </div>
 
-        {/* Chat sidebar - always visible with fixed dimensions */}
-        <div className="w-full lg:w-80 flex-shrink-0 flex-grow-0 h-full max-h-[calc(100vh-8rem)] min-h-[calc(100vh-8rem)]">
+        {/* Chat sidebar */}
+        <div className="w-full lg:w-80 flex-shrink-0 flex-grow-0 h-full max-h-[calc(100vh-4rem)] min-h-[calc(100vh-4rem)]">
           <ChatPanel />
         </div>
       </div>
 
-      {/* Mode indicator (for debugging/admin) */}
       {process.env.NODE_ENV === "development" && (
-        <div className="fixed bottom-4 left-4 z-50 bg-black/80 text-white px-3 py-2 rounded-lg text-xs">
+        <div className="fixed bottom-4 left-4 z-50 glass-dark text-white px-3 py-2 text-xs border border-slate-700">
           Mode: {mode?.mode ?? "unknown"} | Retry: {retryCount}
         </div>
       )}

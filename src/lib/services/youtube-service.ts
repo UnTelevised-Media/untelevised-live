@@ -1,17 +1,15 @@
-import {
+import type {
   SocialStreamMetadata,
   SocialStreamValidationResult,
-} from "./social-stream-service";
-import { extractVideoId } from "@/lib/utils";
-import type {
   YouTube,
   YouTubeEmbedOptions,
 } from "@/lib/types/social-stream-types";
+import { extractVideoId } from "@/lib/utils";
 
 /**
  * YouTube service for API integration and stream validation
  */
-export class YouTubeService {
+export default class YouTubeService {
   private static readonly API_KEY = process.env.YOUTUBE_API_KEY;
   private static readonly API_BASE_URL =
     "https://www.googleapis.com/youtube/v3";

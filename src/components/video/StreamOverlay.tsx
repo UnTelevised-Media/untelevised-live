@@ -114,7 +114,7 @@ export const StreamOverlay = ({
       case "starting":
         return "text-yellow-400";
       default:
-        return "text-gray-400";
+        return "text-slate-400";
     }
   }, []);
 
@@ -316,7 +316,7 @@ export const EnhancedStreamOverlay = ({
       {showTechnicalDetails && (
         <button
           onClick={handleToggleExpanded}
-          className="absolute -bottom-1 -right-1 w-4 h-4 bg-primary-600 rounded-full flex items-center justify-center hover:bg-primary-700 transition-colors"
+          className="absolute -bottom-1 -right-1 w-4 h-4 bg-untele rounded-full flex items-center justify-center hover:bg-red-700 transition-colors"
         >
           <Monitor className="w-2.5 h-2.5 text-white" />
         </button>

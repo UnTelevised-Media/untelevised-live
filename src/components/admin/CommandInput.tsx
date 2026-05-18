@@ -196,7 +196,7 @@ const CommandInput = ({
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={handleKeyDown}
               placeholder={placeholder}
-              className={`font-mono ${isCommand ? "border-blue-500" : ""}`}
+              className={`font-mono ${isCommand ? "border-untele/60" : ""}`}
               disabled={isExecuting}
             />
 
@@ -234,7 +234,7 @@ const CommandInput = ({
                     key={suggestion}
                     className={`px-2 py-1 rounded text-sm font-mono cursor-pointer transition-colors ${
                       index === selectedSuggestion
-                        ? "bg-primary text-primary-foreground"
+                        ? "bg-untele text-white"
                         : "hover:bg-muted"
                     }`}
                     onClick={() => {

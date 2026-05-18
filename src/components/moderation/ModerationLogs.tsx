@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useUser } from "@/stores/user-store";
 import { ModerationLog } from "@/types";
 import { cn } from "@/lib/utils";
@@ -11,10 +11,8 @@ import {
   Clock,
   MessageSquareX,
   Shield,
-  User,
   Calendar,
   RefreshCw,
-  Filter,
   Search,
   Download,
   Eye,
@@ -37,13 +35,7 @@ const ModerationLogs = ({ className }: ModerationLogsProps) => {
 
   const canViewLogs = hasPermission("moderation.log.view");
 
-  useEffect(() => {
-    if (canViewLogs) {
-      fetchLogs();
-    }
-  }, [canViewLogs, filterType, timeRange]);
-
-  const fetchLogs = async () => {
+  const fetchLogs = useCallback(async () => {
     try {
       setIsLoading(true);
       const params = new URLSearchParams({
@@ -79,7 +71,13 @@ const ModerationLogs = ({ className }: ModerationLogsProps) => {
     } finally {
       setIsLoading(false);
     }
-  };
+  }, [filterType, timeRange]);
+
+  useEffect(() => {
+    if (canViewLogs) {
+      fetchLogs();
+    }
+  }, [canViewLogs, fetchLogs]);
 
   const getActionIcon = (action: string) => {
     switch (action) {
@@ -94,7 +92,7 @@ const ModerationLogs = ({ className }: ModerationLogsProps) => {
       case "user.unban":
         return <Shield className="w-4 h-4 text-green-400" />;
       default:
-        return <Activity className="w-4 h-4 text-gray-400" />;
+        return <Activity className="w-4 h-4 text-slate-400" />;
     }
   };
 
@@ -111,7 +109,7 @@ const ModerationLogs = ({ className }: ModerationLogsProps) => {
       case "user.unban":
         return "text-green-400";
       default:
-        return "text-gray-400";
+        return "text-slate-400";
     }
   };
 
@@ -126,9 +124,9 @@ const ModerationLogs = ({ className }: ModerationLogsProps) => {
     if (searchTerm) {
       const searchLower = searchTerm.toLowerCase();
       return (
-        log.targetUsername?.toLowerCase().includes(searchLower) ||
+        (log.targetUsername?.toLowerCase().includes(searchLower) ?? false) ||
         log.moderatorUsername.toLowerCase().includes(searchLower) ||
-        log.reason?.toLowerCase().includes(searchLower)
+        (log.reason?.toLowerCase().includes(searchLower) ?? false)
       );
     }
     return true;
@@ -166,13 +164,13 @@ const ModerationLogs = ({ className }: ModerationLogsProps) => {
 
   if (!canViewLogs) {
     return (
-      <div className={cn("bg-gray-800 rounded-lg p-6", className)}>
+      <div className={cn("bg-slate-950 border border-slate-800 rounded-lg p-6", className)}>
         <div className="text-center">
           <AlertTriangle className="w-12 h-12 text-red-500 mx-auto mb-4" />
-          <h3 className="text-lg font-semibold text-white mb-2">
+          <h3 className="text-lg font-black text-white mb-2">
             Access Denied
           </h3>
-          <p className="text-gray-400">
+          <p className="text-slate-400">
             You don&apos;t have permission to view moderation logs.
           </p>
         </div>
@@ -182,27 +180,27 @@ const ModerationLogs = ({ className }: ModerationLogsProps) => {
 
   if (isLoading) {
     return (
-      <div className={cn("bg-gray-800 rounded-lg p-6", className)}>
+      <div className={cn("bg-slate-950 border border-slate-800 rounded-lg p-6", className)}>
         <div className="text-center">
-          <RefreshCw className="w-8 h-8 mx-auto mb-4 animate-spin text-blue-500" />
-          <p className="text-gray-400">Loading moderation logs...</p>
+          <RefreshCw className="w-8 h-8 mx-auto mb-4 animate-spin text-untele" />
+          <p className="text-slate-400">Loading moderation logs...</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className={cn("bg-gray-800 rounded-lg", className)}>
+    <div className={cn("bg-slate-950 border border-slate-800 rounded-lg", className)}>
       {/* Header */}
-      <div className="flex items-center justify-between p-6 border-b border-gray-700">
+      <div className="flex items-center justify-between p-6 border-b border-slate-700">
         <div className="flex items-center gap-3">
-          <Eye className="w-6 h-6 text-blue-500" />
-          <h3 className="text-xl font-semibold text-white">Moderation Logs</h3>
+          <Eye className="w-6 h-6 text-untele" />
+          <h3 className="text-xl font-black text-white">Moderation Logs</h3>
         </div>
         <div className="flex items-center gap-2">
           <button
             onClick={exportLogs}
-            className="flex items-center gap-2 px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white text-sm rounded transition-colors"
+            className="flex items-center gap-2 px-3 py-1 bg-untele hover:bg-red-700 text-white text-sm rounded-lg transition-colors"
             title="Export Logs"
           >
             <Download className="w-4 h-4" />
@@ -210,7 +208,7 @@ const ModerationLogs = ({ className }: ModerationLogsProps) => {
           </button>
           <button
             onClick={fetchLogs}
-            className="p-2 text-gray-400 hover:text-white transition-colors"
+            className="p-2 text-slate-400 hover:text-white transition-colors"
             title="Refresh Logs"
           >
             <RefreshCw className="w-4 h-4" />
@@ -219,23 +217,23 @@ const ModerationLogs = ({ className }: ModerationLogsProps) => {
       </div>
 
       {/* Filters */}
-      <div className="p-6 border-b border-gray-700">
+      <div className="p-6 border-b border-slate-700">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-slate-400" />
             <input
               type="text"
               placeholder="Search logs..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-10 pr-3 py-2 bg-gray-700 border border-gray-600 rounded text-white placeholder-gray-400 focus:outline-none focus:border-blue-500"
+              className="w-full pl-10 pr-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-white placeholder-slate-500 focus:outline-none focus:border-untele/60 focus:ring-1 focus:ring-untele/40"
             />
           </div>
 
           <select
             value={filterType}
             onChange={(e) => setFilterType(e.target.value)}
-            className="px-3 py-2 bg-gray-700 border border-gray-600 rounded text-white focus:outline-none focus:border-blue-500"
+            className="px-3 py-2 bg-slate-900 border border-slate-700 rounded text-white focus:outline-none focus:border-untele/60"
           >
             <option value="all">All Actions</option>
             <option value="user.ban">Bans</option>
@@ -248,7 +246,7 @@ const ModerationLogs = ({ className }: ModerationLogsProps) => {
           <select
             value={timeRange}
             onChange={(e) => setTimeRange(e.target.value as typeof timeRange)}
-            className="px-3 py-2 bg-gray-700 border border-gray-600 rounded text-white focus:outline-none focus:border-blue-500"
+            className="px-3 py-2 bg-slate-900 border border-slate-700 rounded text-white focus:outline-none focus:border-untele/60"
           >
             <option value="today">Today</option>
             <option value="week">This Week</option>
@@ -259,11 +257,11 @@ const ModerationLogs = ({ className }: ModerationLogsProps) => {
 
       {/* Error Display */}
       {error && (
-        <div className="p-6 border-b border-gray-700">
-          <div className="bg-red-900/20 border border-red-700 rounded p-3">
+        <div className="p-6 border-b border-slate-700">
+          <div className="bg-untele/10 border border-untele/30 rounded-lg p-3">
             <div className="flex items-center">
-              <AlertTriangle className="w-5 h-5 text-red-400 mr-2" />
-              <p className="text-red-400">{error}</p>
+              <AlertTriangle className="w-5 h-5 text-untele mr-2" />
+              <p className="text-untele">{error}</p>
             </div>
           </div>
         </div>
@@ -273,19 +271,19 @@ const ModerationLogs = ({ className }: ModerationLogsProps) => {
       <div className="p-6">
         {filteredLogs.length === 0 ? (
           <div className="text-center py-8">
-            <Eye className="w-12 h-12 text-gray-600 mx-auto mb-4" />
-            <p className="text-gray-400">No moderation logs found</p>
+            <Eye className="w-12 h-12 text-slate-600 mx-auto mb-4" />
+            <p className="text-slate-400">No moderation logs found</p>
           </div>
         ) : (
           <div className="space-y-3">
             {filteredLogs.map((log) => (
               <div
                 key={log.id}
-                className="bg-gray-700/50 rounded-lg p-4 border border-gray-600"
+                className="bg-slate-900/50 rounded-lg p-4 border border-slate-700"
               >
                 <div className="flex items-start justify-between">
                   <div className="flex items-start gap-3">
-                    <div className="flex items-center justify-center w-8 h-8 bg-gray-600 rounded-full flex-shrink-0">
+                    <div className="flex items-center justify-center w-8 h-8 bg-slate-800 rounded-full flex-shrink-0">
                       {getActionIcon(log.action.type)}
                     </div>
                     <div className="flex-1">
@@ -299,12 +297,12 @@ const ModerationLogs = ({ className }: ModerationLogsProps) => {
                           {formatActionType(log.action.type)}
                         </span>
                         {log.duration && (
-                          <span className="text-xs bg-gray-600 px-2 py-1 rounded">
+                          <span className="text-xs bg-slate-800 px-2 py-1 rounded">
                             {log.duration}m
                           </span>
                         )}
                       </div>
-                      <p className="text-sm text-gray-300">
+                      <p className="text-sm text-slate-300">
                         <span className="text-blue-400">
                           {log.moderatorUsername}
                         </span>
@@ -319,13 +317,13 @@ const ModerationLogs = ({ className }: ModerationLogsProps) => {
                         )}
                       </p>
                       {log.reason && (
-                        <p className="text-sm text-gray-400 mt-1">
+                        <p className="text-sm text-slate-400 mt-1">
                           Reason: {log.reason}
                         </p>
                       )}
                     </div>
                   </div>
-                  <div className="text-xs text-gray-500 flex items-center gap-1">
+                  <div className="text-xs text-slate-500 flex items-center gap-1">
                     <Calendar className="w-3 h-3" />
                     {new Date(log.timestamp).toLocaleString()}
                   </div>

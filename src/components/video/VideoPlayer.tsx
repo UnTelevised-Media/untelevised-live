@@ -523,7 +523,7 @@ const VideoPlayer = ({
       >
         <div className="text-center text-red-400">
           <p className="text-lg font-medium">Stream Error</p>
-          <p className="text-sm text-gray-400 mt-1">{error}</p>
+          <p className="text-sm text-slate-400 mt-1">{error}</p>
         </div>
       </div>
     );
@@ -561,7 +561,7 @@ const VideoPlayer = ({
           </button>
           <div className="absolute bottom-20 text-center text-white">
             <p className="text-sm">Click to start video</p>
-            <p className="text-xs text-gray-300 mt-1">
+            <p className="text-xs text-slate-300 mt-1">
               Autoplay was blocked by your browser
             </p>
           </div>
@@ -610,7 +610,7 @@ const VideoPlayer = ({
                   onChange={(e) =>
                     handleVolumeChange(parseFloat(e.target.value))
                   }
-                  className="w-20 h-1 bg-gray-600 rounded-lg appearance-none cursor-pointer"
+                  className="w-20 h-1 bg-slate-800 rounded-lg appearance-none cursor-pointer"
                 />
               </div>
             </div>
@@ -641,7 +641,7 @@ const VideoPlayer = ({
       <div className="absolute top-4 left-4 bg-black/70 rounded-lg px-3 py-2">
         <h3 className="text-sm font-medium text-white">{stream.title}</h3>
         {stream.metadata?.streamerName && (
-          <p className="text-xs text-gray-300">
+          <p className="text-xs text-slate-300">
             {stream.metadata.streamerName}
           </p>
         )}

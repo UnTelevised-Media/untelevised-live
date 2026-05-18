@@ -99,13 +99,13 @@ const StreamManagementPanel = ({ className }: StreamManagementPanelProps) => {
       case "live":
         return "text-green-400";
       case "offline":
-        return "text-gray-400";
+        return "text-slate-400";
       case "error":
         return "text-red-400";
       case "starting":
         return "text-yellow-400";
       default:
-        return "text-gray-400";
+        return "text-slate-400";
     }
   };
 
@@ -165,10 +165,10 @@ const StreamManagementPanel = ({ className }: StreamManagementPanelProps) => {
   };
 
   return (
-    <div className={cn("bg-dark-800 rounded-lg p-6", className)}>
+    <div className={cn("bg-slate-900 rounded-lg p-6", className)}>
       <div className="flex items-center justify-between mb-6">
-        <h3 className="text-lg font-semibold text-white flex items-center">
-          <Activity className="w-5 h-5 mr-2 text-primary-500" />
+        <h3 className="text-lg font-black text-white flex items-center">
+          <Activity className="w-5 h-5 mr-2 text-untele" />
           Stream Management
         </h3>
         <div className="flex items-center space-x-2">
@@ -177,8 +177,8 @@ const StreamManagementPanel = ({ className }: StreamManagementPanelProps) => {
             className={cn(
               "px-3 py-1 rounded text-sm transition-colors",
               showInactive
-                ? "bg-primary-600 text-white"
-                : "bg-dark-700 text-gray-300 hover:bg-dark-600"
+                ? "bg-untele text-white"
+                : "bg-slate-800 text-slate-300 hover:bg-slate-700"
             )}
           >
             {showInactive ? "Hide Inactive" : "Show All"}
@@ -188,11 +188,11 @@ const StreamManagementPanel = ({ className }: StreamManagementPanelProps) => {
 
       {filteredStreams.length === 0 ? (
         <div className="text-center py-8">
-          <Monitor className="w-12 h-12 mx-auto mb-4 text-gray-400" />
+          <Monitor className="w-12 h-12 mx-auto mb-4 text-slate-400" />
           <h4 className="text-lg font-medium text-white mb-2">
             No Active Streams
           </h4>
-          <p className="text-gray-400">
+          <p className="text-slate-400">
             {showInactive
               ? "No streams have been configured yet."
               : "No active streams found. Toggle 'Show All' to see inactive streams."}
@@ -210,15 +210,15 @@ const StreamManagementPanel = ({ className }: StreamManagementPanelProps) => {
                 className={cn(
                   "p-4 rounded-lg border transition-colors cursor-pointer",
                   isSelected
-                    ? "bg-primary-600/20 border-primary-500"
-                    : "bg-dark-700 border-dark-600 hover:border-dark-500"
+                    ? "bg-untele/10 border-untele/40"
+                    : "bg-slate-800 border-slate-700 hover:border-slate-600"
                 )}
                 onClick={() => setSelectedStream(isSelected ? null : stream.id)}
               >
                 <div className="flex items-center justify-between">
                   <div className="flex items-center space-x-3 flex-1 min-w-0">
                     <div className="flex items-center space-x-2">
-                      <StreamIcon className="w-5 h-5 text-primary-500" />
+                      <StreamIcon className="w-5 h-5 text-untele" />
                       {getPlatformIcon(stream.metadata)}
                     </div>
 
@@ -227,11 +227,11 @@ const StreamManagementPanel = ({ className }: StreamManagementPanelProps) => {
                         <h4 className="font-medium text-white truncate">
                           {stream.title}
                         </h4>
-                        <span className="text-xs bg-dark-600 text-gray-300 px-2 py-0.5 rounded">
+                        <span className="text-xs bg-slate-700 text-slate-300 px-2 py-0.5 rounded">
                           {getStreamTypeLabel(stream.type)}
                         </span>
                       </div>
-                      <p className="text-sm text-gray-400 truncate">
+                      <p className="text-sm text-slate-400 truncate">
                         {stream.url}
                       </p>
                     </div>
@@ -239,7 +239,7 @@ const StreamManagementPanel = ({ className }: StreamManagementPanelProps) => {
 
                   <div className="flex items-center space-x-3">
                     {/* Stream Stats */}
-                    <div className="flex items-center space-x-4 text-sm text-gray-400">
+                    <div className="flex items-center space-x-4 text-sm text-slate-400">
                       {stream.viewerCount !== undefined && (
                         <div className="flex items-center space-x-1">
                           <Users className="w-4 h-4" />
@@ -277,7 +277,7 @@ const StreamManagementPanel = ({ className }: StreamManagementPanelProps) => {
                             e.stopPropagation();
                             handleStreamAction(stream.id, "stop");
                           }}
-                          className="p-1 text-gray-400 hover:text-red-400 transition-colors"
+                          className="p-1 text-slate-400 hover:text-red-400 transition-colors"
                           title="Stop Stream"
                         >
                           <Pause className="w-4 h-4" />
@@ -288,7 +288,7 @@ const StreamManagementPanel = ({ className }: StreamManagementPanelProps) => {
                             e.stopPropagation();
                             handleStreamAction(stream.id, "start");
                           }}
-                          className="p-1 text-gray-400 hover:text-green-400 transition-colors"
+                          className="p-1 text-slate-400 hover:text-green-400 transition-colors"
                           title="Start Stream"
                         >
                           <Play className="w-4 h-4" />
@@ -300,7 +300,7 @@ const StreamManagementPanel = ({ className }: StreamManagementPanelProps) => {
                           e.stopPropagation();
                           handleStreamAction(stream.id, "delete");
                         }}
-                        className="p-1 text-gray-400 hover:text-red-400 transition-colors"
+                        className="p-1 text-slate-400 hover:text-red-400 transition-colors"
                         title="Delete Stream"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -311,10 +311,10 @@ const StreamManagementPanel = ({ className }: StreamManagementPanelProps) => {
 
                 {/* Expanded Details */}
                 {isSelected && (
-                  <div className="mt-4 pt-4 border-t border-dark-600">
+                  <div className="mt-4 pt-4 border-t border-slate-700">
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
                       <div>
-                        <span className="text-gray-400">Type:</span>
+                        <span className="text-slate-400">Type:</span>
                         <p className="text-white mt-1">
                           {getStreamTypeLabel(stream.type)}
                         </p>
@@ -322,7 +322,7 @@ const StreamManagementPanel = ({ className }: StreamManagementPanelProps) => {
 
                       {stream.metadata?.platform && (
                         <div>
-                          <span className="text-gray-400">Platform:</span>
+                          <span className="text-slate-400">Platform:</span>
                           <p className="text-white mt-1 capitalize">
                             {String(stream.metadata.platform)}
                           </p>
@@ -331,7 +331,7 @@ const StreamManagementPanel = ({ className }: StreamManagementPanelProps) => {
 
                       {stream.startedAt && (
                         <div>
-                          <span className="text-gray-400">Started:</span>
+                          <span className="text-slate-400">Started:</span>
                           <p className="text-white mt-1">
                             {new Date(stream.startedAt).toLocaleTimeString()}
                           </p>
@@ -339,7 +339,7 @@ const StreamManagementPanel = ({ className }: StreamManagementPanelProps) => {
                       )}
 
                       <div>
-                        <span className="text-gray-400">Status:</span>
+                        <span className="text-slate-400">Status:</span>
                         <p
                           className={cn(
                             "mt-1 capitalize",
@@ -354,10 +354,10 @@ const StreamManagementPanel = ({ className }: StreamManagementPanelProps) => {
                     {stream.metadata &&
                       Object.keys(stream.metadata).length > 0 && (
                         <div className="mt-4">
-                          <span className="text-gray-400 text-sm">
+                          <span className="text-slate-400 text-sm">
                             Metadata:
                           </span>
-                          <div className="mt-2 p-3 bg-dark-900 rounded text-xs font-mono text-gray-300">
+                          <div className="mt-2 p-3 bg-slate-950 rounded text-xs font-mono text-slate-300">
                             {JSON.stringify(stream.metadata, null, 2)}
                           </div>
                         </div>
