@@ -214,7 +214,7 @@ const ChatFilterManager = ({ className }: ChatFilterManagerProps) => {
       case "flag":
         return <Flag className="w-4 h-4 text-blue-400" />;
       default:
-        return <Shield className="w-4 h-4 text-gray-400" />;
+        return <Shield className="w-4 h-4 text-slate-400" />;
     }
   };
 
@@ -229,19 +229,19 @@ const ChatFilterManager = ({ className }: ChatFilterManagerProps) => {
       case "spam":
         return "bg-red-900/20 text-red-400";
       default:
-        return "bg-gray-900/20 text-gray-400";
+        return "bg-black/50 text-slate-400";
     }
   };
 
   if (!canManageFilters) {
     return (
-      <div className={cn("bg-gray-800 rounded-lg p-6", className)}>
+      <div className={cn("bg-slate-950 border border-slate-800 rounded-lg p-6", className)}>
         <div className="text-center">
           <AlertTriangle className="w-12 h-12 text-red-500 mx-auto mb-4" />
-          <h3 className="text-lg font-semibold text-white mb-2">
+          <h3 className="text-lg font-black text-white mb-2">
             Access Denied
           </h3>
-          <p className="text-gray-400">
+          <p className="text-slate-400">
             You don&apos;t have permission to manage chat filters.
           </p>
         </div>
@@ -251,36 +251,36 @@ const ChatFilterManager = ({ className }: ChatFilterManagerProps) => {
 
   if (isLoading) {
     return (
-      <div className={cn("bg-gray-800 rounded-lg p-6", className)}>
+      <div className={cn("bg-slate-950 border border-slate-800 rounded-lg p-6", className)}>
         <div className="text-center">
-          <RefreshCw className="w-8 h-8 mx-auto mb-4 animate-spin text-blue-500" />
-          <p className="text-gray-400">Loading chat filters...</p>
+          <RefreshCw className="w-8 h-8 mx-auto mb-4 animate-spin text-untele" />
+          <p className="text-slate-400">Loading chat filters...</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className={cn("bg-gray-800 rounded-lg", className)}>
+    <div className={cn("bg-slate-950 border border-slate-800 rounded-lg", className)}>
       {/* Header */}
-      <div className="flex items-center justify-between p-6 border-b border-gray-700">
+      <div className="flex items-center justify-between p-6 border-b border-slate-700">
         <div className="flex items-center gap-3">
-          <Filter className="w-6 h-6 text-blue-500" />
-          <h3 className="text-xl font-semibold text-white">
+          <Filter className="w-6 h-6 text-untele" />
+          <h3 className="text-xl font-black text-white">
             Chat Filter Management
           </h3>
         </div>
         <div className="flex items-center gap-2">
           <button
             onClick={() => setShowAddForm(true)}
-            className="flex items-center gap-2 px-3 py-1 bg-blue-600 hover:bg-blue-700 text-white text-sm rounded transition-colors"
+            className="flex items-center gap-2 px-3 py-1 bg-untele hover:bg-red-700 text-white text-sm rounded-lg transition-colors"
           >
             <Plus className="w-4 h-4" />
             Add Filter
           </button>
           <button
             onClick={fetchFilters}
-            className="p-2 text-gray-400 hover:text-white transition-colors"
+            className="p-2 text-slate-400 hover:text-white transition-colors"
             title="Refresh Filters"
           >
             <RefreshCw className="w-4 h-4" />
@@ -290,11 +290,11 @@ const ChatFilterManager = ({ className }: ChatFilterManagerProps) => {
 
       {/* Error Display */}
       {error && (
-        <div className="p-6 border-b border-gray-700">
-          <div className="bg-red-900/20 border border-red-700 rounded p-3">
+        <div className="p-6 border-b border-slate-700">
+          <div className="bg-untele/10 border border-untele/30 rounded-lg p-3">
             <div className="flex items-center">
-              <AlertTriangle className="w-5 h-5 text-red-400 mr-2" />
-              <p className="text-red-400">{error}</p>
+              <AlertTriangle className="w-5 h-5 text-untele mr-2" />
+              <p className="text-untele">{error}</p>
             </div>
           </div>
         </div>
@@ -302,14 +302,14 @@ const ChatFilterManager = ({ className }: ChatFilterManagerProps) => {
 
       {/* Add/Edit Form */}
       {showAddForm && (
-        <div className="p-6 border-b border-gray-700 bg-gray-700/30">
-          <h4 className="text-lg font-semibold text-white mb-4">
+        <div className="p-6 border-b border-slate-700 bg-slate-900/30">
+          <h4 className="text-lg font-black text-white mb-4">
             {isEditing ? "Edit Filter" : "Add New Filter"}
           </h4>
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm text-gray-400 mb-2">
+                <label className="block text-sm text-slate-400 mb-2">
                   Pattern <span className="text-red-400">*</span>
                 </label>
                 <input
@@ -322,13 +322,13 @@ const ChatFilterManager = ({ className }: ChatFilterManagerProps) => {
                     }))
                   }
                   placeholder="Enter word, phrase, or regex pattern"
-                  className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded text-white placeholder-gray-400 focus:outline-none focus:border-blue-500"
+                  className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded text-white placeholder-gray-400 focus:outline-none focus:border-untele/60"
                   required
                 />
               </div>
 
               <div>
-                <label className="block text-sm text-gray-400 mb-2">Type</label>
+                <label className="block text-sm text-slate-400 mb-2">Type</label>
                 <select
                   value={formData.type}
                   onChange={(e) =>
@@ -337,7 +337,7 @@ const ChatFilterManager = ({ className }: ChatFilterManagerProps) => {
                       type: e.target.value as FilterForm["type"],
                     }))
                   }
-                  className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded text-white focus:outline-none focus:border-blue-500"
+                  className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded text-white focus:outline-none focus:border-untele/60"
                 >
                   <option value="word">Word/Phrase</option>
                   <option value="regex">Regex Pattern</option>
@@ -347,7 +347,7 @@ const ChatFilterManager = ({ className }: ChatFilterManagerProps) => {
               </div>
 
               <div>
-                <label className="block text-sm text-gray-400 mb-2">
+                <label className="block text-sm text-slate-400 mb-2">
                   Action
                 </label>
                 <select
@@ -358,7 +358,7 @@ const ChatFilterManager = ({ className }: ChatFilterManagerProps) => {
                       action: e.target.value as FilterForm["action"],
                     }))
                   }
-                  className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded text-white focus:outline-none focus:border-blue-500"
+                  className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded text-white focus:outline-none focus:border-untele/60"
                 >
                   <option value="delete">Delete Message</option>
                   <option value="timeout">Timeout User</option>
@@ -369,7 +369,7 @@ const ChatFilterManager = ({ className }: ChatFilterManagerProps) => {
 
               {formData.action === "timeout" && (
                 <div>
-                  <label className="block text-sm text-gray-400 mb-2">
+                  <label className="block text-sm text-slate-400 mb-2">
                     Duration (minutes)
                   </label>
                   <input
@@ -384,14 +384,14 @@ const ChatFilterManager = ({ className }: ChatFilterManagerProps) => {
                     placeholder="5"
                     min="1"
                     max="1440"
-                    className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded text-white placeholder-gray-400 focus:outline-none focus:border-blue-500"
+                    className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded text-white placeholder-gray-400 focus:outline-none focus:border-untele/60"
                   />
                 </div>
               )}
             </div>
 
             <div>
-              <label className="block text-sm text-gray-400 mb-2">Reason</label>
+              <label className="block text-sm text-slate-400 mb-2">Reason</label>
               <input
                 type="text"
                 value={formData.reason}
@@ -399,7 +399,7 @@ const ChatFilterManager = ({ className }: ChatFilterManagerProps) => {
                   setFormData((prev) => ({ ...prev, reason: e.target.value }))
                 }
                 placeholder="Reason for this filter"
-                className="w-full px-3 py-2 bg-gray-700 border border-gray-600 rounded text-white placeholder-gray-400 focus:outline-none focus:border-blue-500"
+                className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded text-white placeholder-gray-400 focus:outline-none focus:border-untele/60"
               />
             </div>
 
@@ -414,9 +414,9 @@ const ChatFilterManager = ({ className }: ChatFilterManagerProps) => {
                     isActive: e.target.checked,
                   }))
                 }
-                className="w-4 h-4 text-blue-600 bg-gray-700 border-gray-600 rounded focus:ring-blue-500"
+                className="w-4 h-4 accent-untele bg-slate-900 border-slate-700 rounded"
               />
-              <label htmlFor="isActive" className="text-sm text-gray-400">
+              <label htmlFor="isActive" className="text-sm text-slate-400">
                 Filter is active
               </label>
             </div>
@@ -424,7 +424,7 @@ const ChatFilterManager = ({ className }: ChatFilterManagerProps) => {
             <div className="flex gap-3">
               <button
                 type="submit"
-                className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded transition-colors"
+                className="flex items-center gap-2 px-4 py-2 bg-untele hover:bg-red-700 text-white rounded-lg transition-colors"
               >
                 <Save className="w-4 h-4" />
                 {isEditing ? "Update" : "Create"} Filter
@@ -432,7 +432,7 @@ const ChatFilterManager = ({ className }: ChatFilterManagerProps) => {
               <button
                 type="button"
                 onClick={resetForm}
-                className="flex items-center gap-2 px-4 py-2 bg-gray-600 hover:bg-gray-700 text-white rounded transition-colors"
+                className="flex items-center gap-2 px-4 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 rounded-lg transition-colors"
               >
                 <X className="w-4 h-4" />
                 Cancel
@@ -446,9 +446,9 @@ const ChatFilterManager = ({ className }: ChatFilterManagerProps) => {
       <div className="p-6">
         {filters.length === 0 ? (
           <div className="text-center py-8">
-            <Filter className="w-12 h-12 text-gray-600 mx-auto mb-4" />
-            <p className="text-gray-400">No chat filters configured</p>
-            <p className="text-sm text-gray-500 mt-2">
+            <Filter className="w-12 h-12 text-slate-600 mx-auto mb-4" />
+            <p className="text-slate-400">No chat filters configured</p>
+            <p className="text-sm text-slate-500 mt-2">
               Add filters to automatically moderate chat messages
             </p>
           </div>
@@ -457,12 +457,12 @@ const ChatFilterManager = ({ className }: ChatFilterManagerProps) => {
             {filters.map((filter) => (
               <div
                 key={filter.id}
-                className="bg-gray-700/50 rounded-lg p-4 border border-gray-600"
+                className="bg-slate-900/50 rounded-lg p-4 border border-slate-700"
               >
                 <div className="flex items-start justify-between">
                   <div className="flex-1">
                     <div className="flex items-center gap-2 mb-2">
-                      <span className="font-mono text-white bg-gray-600 px-2 py-1 rounded text-sm">
+                      <span className="font-mono text-white bg-slate-800 px-2 py-1 rounded text-sm">
                         {filter.pattern}
                       </span>
                       <span
@@ -475,32 +475,32 @@ const ChatFilterManager = ({ className }: ChatFilterManagerProps) => {
                       </span>
                       <div className="flex items-center gap-1">
                         {getActionIcon(filter.action)}
-                        <span className="text-sm text-gray-400">
+                        <span className="text-sm text-slate-400">
                           {filter.action}
                           {filter.duration && ` (${filter.duration}m)`}
                         </span>
                       </div>
                       {!filter.isActive && (
-                        <span className="px-2 py-1 bg-gray-600 text-gray-300 rounded text-xs">
+                        <span className="px-2 py-1 bg-slate-800 text-slate-300 rounded text-xs">
                           Inactive
                         </span>
                       )}
                     </div>
                     {filter.reason && (
-                      <p className="text-sm text-gray-400">{filter.reason}</p>
+                      <p className="text-sm text-slate-400">{filter.reason}</p>
                     )}
                   </div>
                   <div className="flex items-center gap-2">
                     <button
                       onClick={() => handleEdit(filter)}
-                      className="p-1 text-gray-400 hover:text-blue-400 transition-colors"
+                      className="p-1 text-slate-400 hover:text-blue-400 transition-colors"
                       title="Edit Filter"
                     >
                       <Edit className="w-4 h-4" />
                     </button>
                     <button
                       onClick={() => handleDelete(filter.id)}
-                      className="p-1 text-gray-400 hover:text-red-400 transition-colors"
+                      className="p-1 text-slate-400 hover:text-red-400 transition-colors"
                       title="Delete Filter"
                     >
                       <Trash2 className="w-4 h-4" />

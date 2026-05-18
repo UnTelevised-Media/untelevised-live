@@ -9,23 +9,23 @@ export const metadata: Metadata = {
 
 const DMCAPage = () => {
   return (
-    <div className="min-h-screen bg-dark-900 text-white">
+    <div className="min-h-screen bg-black text-white">
       <div className="container mx-auto px-4 py-8">
         {/* Header */}
         <div className="text-center mb-12">
-          <h1 className="text-4xl font-bold mb-4">DMCA Policy</h1>
-          <p className="text-gray-400 text-lg max-w-2xl mx-auto">
+          <h1 className="text-4xl font-black uppercase tracking-widest mb-4">DMCA Policy</h1>
+          <p className="text-slate-300 text-lg max-w-2xl mx-auto">
             Digital Millennium Copyright Act compliance and takedown procedures
           </p>
         </div>
 
         {/* Overview */}
-        <div className="bg-dark-800 rounded-lg p-8 mb-8">
+        <div className="bg-slate-900 rounded-lg border border-slate-700 p-8 mb-8">
           <div className="flex items-center mb-4">
             <FileText className="w-6 h-6 mr-3 text-blue-500" />
-            <h2 className="text-2xl font-bold">Copyright Policy</h2>
+            <h2 className="text-2xl font-black">Copyright Policy</h2>
           </div>
-          <p className="text-gray-300 leading-relaxed">
+          <p className="text-slate-200 leading-relaxed">
             UnTelevised Live respects the intellectual property rights of others
             and expects our users to do the same. We respond to notices of
             alleged copyright infringement that comply with the Digital
@@ -35,12 +35,12 @@ const DMCAPage = () => {
 
         {/* DMCA Process */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
-          <div className="bg-dark-800 rounded-lg p-6">
+          <div className="bg-slate-900 rounded-lg border border-slate-700 p-6">
             <div className="flex items-center mb-4">
               <AlertTriangle className="w-5 h-5 mr-2 text-red-500" />
-              <h3 className="text-xl font-bold">Filing a DMCA Notice</h3>
+              <h3 className="text-xl font-black">Filing a DMCA Notice</h3>
             </div>
-            <div className="space-y-4 text-gray-300">
+            <div className="space-y-4 text-slate-200">
               <p className="text-sm">
                 If you believe your copyrighted work has been infringed, you may
                 submit a DMCA takedown notice containing the following
@@ -51,30 +51,30 @@ const DMCAPage = () => {
                   Required Information
                 </h4>
                 <ul className="text-sm space-y-1 ml-4">
-                  <li>â€¢ Your physical or electronic signature</li>
-                  <li>â€¢ Description of the copyrighted work</li>
-                  <li>â€¢ Location of the infringing material</li>
-                  <li>â€¢ Your contact information</li>
-                  <li>â€¢ Statement of good faith belief</li>
-                  <li>â€¢ Statement of accuracy under penalty of perjury</li>
+                  <li>• Your physical or electronic signature</li>
+                  <li>• Description of the copyrighted work</li>
+                  <li>• Location of the infringing material</li>
+                  <li>• Your contact information</li>
+                  <li>• Statement of good faith belief</li>
+                  <li>• Statement of accuracy under penalty of perjury</li>
                 </ul>
               </div>
             </div>
           </div>
 
-          <div className="bg-dark-800 rounded-lg p-6">
+          <div className="bg-slate-900 rounded-lg border border-slate-700 p-6">
             <div className="flex items-center mb-4">
               <Clock className="w-5 h-5 mr-2 text-green-500" />
-              <h3 className="text-xl font-bold">Our Response Process</h3>
+              <h3 className="text-xl font-black">Our Response Process</h3>
             </div>
-            <div className="space-y-4 text-gray-300">
+            <div className="space-y-4 text-slate-200">
               <div>
                 <h4 className="font-semibold text-blue-400 mb-2">Timeline</h4>
                 <ul className="text-sm space-y-1 ml-4">
-                  <li>â€¢ Review notice within 24-48 hours</li>
-                  <li>â€¢ Remove or disable access if valid</li>
-                  <li>â€¢ Notify the user who posted content</li>
-                  <li>â€¢ Process counter-notices if received</li>
+                  <li>• Review notice within 24-48 hours</li>
+                  <li>• Remove or disable access if valid</li>
+                  <li>• Notify the user who posted content</li>
+                  <li>• Process counter-notices if received</li>
                 </ul>
               </div>
               <div>
@@ -82,10 +82,10 @@ const DMCAPage = () => {
                   Actions Taken
                 </h4>
                 <ul className="text-sm space-y-1 ml-4">
-                  <li>â€¢ Content removal or access blocking</li>
-                  <li>â€¢ User notification of takedown</li>
-                  <li>â€¢ Account warnings or restrictions</li>
-                  <li>â€¢ Repeat offender account termination</li>
+                  <li>• Content removal or access blocking</li>
+                  <li>• User notification of takedown</li>
+                  <li>• Account warnings or restrictions</li>
+                  <li>• Repeat offender account termination</li>
                 </ul>
               </div>
             </div>
@@ -93,9 +93,9 @@ const DMCAPage = () => {
         </div>
 
         {/* Counter-Notice */}
-        <div className="bg-dark-800 rounded-lg p-8 mb-8">
-          <h2 className="text-2xl font-bold mb-4">Counter-Notice Procedure</h2>
-          <p className="text-gray-300 mb-4">
+        <div className="bg-slate-900 rounded-lg border border-slate-700 p-8 mb-8">
+          <h2 className="text-2xl font-black mb-4">Counter-Notice Procedure</h2>
+          <p className="text-slate-200 mb-4">
             If you believe your content was removed in error, you may file a
             counter-notice. Your counter-notice must include:
           </p>
@@ -104,35 +104,35 @@ const DMCAPage = () => {
               <h3 className="font-bold mb-3 text-blue-400">
                 Required Elements
               </h3>
-              <ul className="text-gray-300 text-sm space-y-2">
-                <li>â€¢ Your physical or electronic signature</li>
-                <li>â€¢ Identification of removed content and its location</li>
-                <li>â€¢ Statement under penalty of perjury</li>
-                <li>â€¢ Consent to jurisdiction of federal court</li>
+              <ul className="text-slate-200 text-sm space-y-2">
+                <li>• Your physical or electronic signature</li>
+                <li>• Identification of removed content and its location</li>
+                <li>• Statement under penalty of perjury</li>
+                <li>• Consent to jurisdiction of federal court</li>
               </ul>
             </div>
             <div>
               <h3 className="font-bold mb-3 text-green-400">Process</h3>
-              <ul className="text-gray-300 text-sm space-y-2">
-                <li>â€¢ We forward counter-notice to complainant</li>
-                <li>â€¢ 10-14 business day waiting period</li>
-                <li>â€¢ Content restored if no court action filed</li>
-                <li>â€¢ Notification sent to all parties</li>
+              <ul className="text-slate-200 text-sm space-y-2">
+                <li>• We forward counter-notice to complainant</li>
+                <li>• 10-14 business day waiting period</li>
+                <li>• Content restored if no court action filed</li>
+                <li>• Notification sent to all parties</li>
               </ul>
             </div>
           </div>
         </div>
 
         {/* Contact Information */}
-        <div className="bg-dark-800 rounded-lg p-8 mb-8">
+        <div className="bg-slate-900 rounded-lg border border-slate-700 p-8 mb-8">
           <div className="flex items-center mb-4">
             <Mail className="w-6 h-6 mr-3 text-purple-500" />
-            <h2 className="text-2xl font-bold">DMCA Contact Information</h2>
+            <h2 className="text-2xl font-black">DMCA Contact Information</h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
               <h3 className="font-bold mb-3 text-blue-400">Designated Agent</h3>
-              <div className="text-gray-300 text-sm space-y-2">
+              <div className="text-slate-200 text-sm space-y-2">
                 <p>
                   <strong>Name:</strong> DMCA Agent
                 </p>
@@ -151,7 +151,7 @@ const DMCAPage = () => {
               <h3 className="font-bold mb-3 text-green-400">
                 Submission Methods
               </h3>
-              <div className="text-gray-300 text-sm space-y-2">
+              <div className="text-slate-200 text-sm space-y-2">
                 <p>
                   <strong>Email:</strong> dmca@untelevised.live
                 </p>
@@ -172,9 +172,9 @@ const DMCAPage = () => {
         </div>
 
         {/* Important Notes */}
-        <div className="bg-dark-800 rounded-lg p-8 mb-8">
-          <h2 className="text-2xl font-bold mb-4">Important Information</h2>
-          <div className="space-y-4 text-gray-300">
+        <div className="bg-slate-900 rounded-lg border border-slate-700 p-8 mb-8">
+          <h2 className="text-2xl font-black mb-4">Important Information</h2>
+          <div className="space-y-4 text-slate-200">
             <div className="bg-yellow-900/20 border border-yellow-500/30 rounded-lg p-4">
               <h3 className="font-bold text-yellow-400 mb-2">
                 Legal Consequences
@@ -205,22 +205,22 @@ const DMCAPage = () => {
         </div>
 
         {/* Contact */}
-        <div className="bg-dark-800 rounded-lg p-8 text-center">
-          <h2 className="text-2xl font-bold mb-4">Questions About DMCA?</h2>
-          <p className="text-gray-400 mb-6">
+        <div className="bg-slate-900 rounded-lg border border-untele/30 p-8 text-center">
+          <h2 className="text-2xl font-black mb-4">Questions About DMCA?</h2>
+          <p className="text-slate-300 mb-6">
             If you have questions about our DMCA policy or need assistance with
             copyright issues, please contact us.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <a
               href="mailto:dmca@untelevised.live"
-              className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg transition-colors"
+              className="bg-untele hover:bg-red-700 text-white px-6 py-3 transition-colors font-black uppercase tracking-widest text-xs"
             >
               Email DMCA Agent
             </a>
             <a
               href="/contact"
-              className="bg-green-600 hover:bg-green-700 text-white px-6 py-3 rounded-lg transition-colors"
+              className="bg-slate-900 hover:bg-slate-800 border border-slate-700 text-white px-6 py-3 rounded-lg transition-colors"
             >
               General Contact
             </a>

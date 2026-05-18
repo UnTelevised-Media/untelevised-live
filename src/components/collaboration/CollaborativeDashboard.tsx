@@ -186,7 +186,7 @@ const CollaborativeDashboard = ({
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-bold">Collaborative Dashboard</h2>
+          <h2 className="text-2xl font-black">Collaborative Dashboard</h2>
           <p className="text-muted-foreground">
             Manage streams and collaborate with the community
           </p>
@@ -301,7 +301,7 @@ const CollaborativeDashboard = ({
               <Clock className="w-4 h-4 text-yellow-500" />
               <div>
                 <p className="text-sm text-muted-foreground">Pending</p>
-                <p className="text-2xl font-bold">
+                <p className="text-2xl font-black">
                   {metrics.pendingSuggestions}
                 </p>
               </div>
@@ -315,7 +315,7 @@ const CollaborativeDashboard = ({
               <CheckCircle className="w-4 h-4 text-green-500" />
               <div>
                 <p className="text-sm text-muted-foreground">Approved</p>
-                <p className="text-2xl font-bold">
+                <p className="text-2xl font-black">
                   {metrics.approvedSuggestions}
                 </p>
               </div>
@@ -329,7 +329,7 @@ const CollaborativeDashboard = ({
               <TrendingUp className="w-4 h-4 text-blue-500" />
               <div>
                 <p className="text-sm text-muted-foreground">Avg Score</p>
-                <p className="text-2xl font-bold">
+                <p className="text-2xl font-black">
                   {metrics.averageVoteScore.toFixed(1)}
                 </p>
               </div>
@@ -343,7 +343,7 @@ const CollaborativeDashboard = ({
               <Users className="w-4 h-4 text-purple-500" />
               <div>
                 <p className="text-sm text-muted-foreground">Total</p>
-                <p className="text-2xl font-bold">{metrics.totalSuggestions}</p>
+                <p className="text-2xl font-black">{metrics.totalSuggestions}</p>
               </div>
             </div>
           </CardContent>

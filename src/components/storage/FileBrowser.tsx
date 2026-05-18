@@ -210,10 +210,10 @@ const FileBrowser = ({
 
   if (!canRead) {
     return (
-      <div className="bg-dark-800 rounded-lg p-8 text-center">
-        <File className="w-16 h-16 text-gray-400 mx-auto mb-4" />
+      <div className="bg-slate-900 rounded-lg p-8 text-center">
+        <File className="w-16 h-16 text-slate-400 mx-auto mb-4" />
         <h2 className="text-xl font-medium text-white mb-2">Access Denied</h2>
-        <p className="text-gray-400">
+        <p className="text-slate-400">
           You need storage read permissions to browse files.
         </p>
       </div>
@@ -221,7 +221,7 @@ const FileBrowser = ({
   }
 
   return (
-    <div className={cn("bg-dark-800 rounded-lg p-6", className)}>
+    <div className={cn("bg-slate-900 rounded-lg p-6", className)}>
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <h2 className="text-xl font-medium text-white">File Browser</h2>
@@ -229,20 +229,20 @@ const FileBrowser = ({
         <div className="flex items-center space-x-2">
           <button
             onClick={fetchFiles}
-            className="p-2 bg-dark-700 hover:bg-dark-600 rounded-lg transition-colors"
+            className="p-2 bg-slate-800 hover:bg-slate-700 rounded-lg transition-colors"
             title="Refresh"
           >
-            <RefreshCw className="w-4 h-4 text-gray-400" />
+            <RefreshCw className="w-4 h-4 text-slate-400" />
           </button>
 
-          <div className="flex bg-dark-700 rounded-lg p-1">
+          <div className="flex bg-slate-800 rounded-lg p-1">
             <button
               onClick={() => setViewMode("list")}
               className={cn(
                 "p-2 rounded transition-colors",
                 viewMode === "list"
-                  ? "bg-primary-600 text-white"
-                  : "text-gray-400 hover:text-white"
+                  ? "bg-untele text-white"
+                  : "text-slate-400 hover:text-white"
               )}
             >
               <List className="w-4 h-4" />
@@ -252,8 +252,8 @@ const FileBrowser = ({
               className={cn(
                 "p-2 rounded transition-colors",
                 viewMode === "grid"
-                  ? "bg-primary-600 text-white"
-                  : "text-gray-400 hover:text-white"
+                  ? "bg-untele text-white"
+                  : "text-slate-400 hover:text-white"
               )}
             >
               <Grid className="w-4 h-4" />
@@ -265,20 +265,20 @@ const FileBrowser = ({
       {/* Filters */}
       <div className="flex items-center space-x-4 mb-6">
         <div className="flex-1 relative">
-          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-slate-400" />
           <input
             type="text"
             placeholder="Search files..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full pl-10 pr-4 py-2 bg-dark-700 border border-dark-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-500"
+            className="w-full pl-10 pr-4 py-2 bg-slate-800 border border-slate-700 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-untele/40"
           />
         </div>
 
         <select
           value={typeFilter}
           onChange={(e) => setTypeFilter(e.target.value)}
-          className="px-3 py-2 bg-dark-700 border border-dark-600 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-primary-500"
+          className="px-3 py-2 bg-slate-800 border border-slate-700 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-untele/40"
         >
           <option value="all">All Types</option>
           {fileTypes.map((type) => (
@@ -298,15 +298,15 @@ const FileBrowser = ({
       {loading ? (
         <div className="flex items-center justify-center py-12">
           <div className="loading-spinner w-8 h-8" />
-          <span className="ml-3 text-gray-400">Loading files...</span>
+          <span className="ml-3 text-slate-400">Loading files...</span>
         </div>
       ) : filteredFiles.length === 0 ? (
         <div className="text-center py-12">
-          <File className="w-16 h-16 text-gray-400 mx-auto mb-4" />
+          <File className="w-16 h-16 text-slate-400 mx-auto mb-4" />
           <h3 className="text-lg font-medium text-white mb-2">
             No Files Found
           </h3>
-          <p className="text-gray-400">
+          <p className="text-slate-400">
             {(searchQuery ?? typeFilter !== "all")
               ? "Try adjusting your search or filter criteria"
               : "Upload some files to get started"}
@@ -328,16 +328,16 @@ const FileBrowser = ({
                 <div
                   key={file.key}
                   className={cn(
-                    "p-4 bg-dark-700 rounded-lg cursor-pointer transition-colors hover:bg-dark-600",
-                    selectable && "hover:ring-2 hover:ring-primary-500"
+                    "p-4 bg-slate-800 rounded-lg cursor-pointer transition-colors hover:bg-slate-700",
+                    selectable && "hover:ring-2 hover:ring-untele/50"
                   )}
                   onClick={() => handleFileSelect(file)}
                 >
-                  <FileIcon className="w-8 h-8 text-primary-400 mx-auto mb-2" />
+                  <FileIcon className="w-8 h-8 text-untele/80 mx-auto mb-2" />
                   <p className="text-white text-sm font-medium text-center truncate mb-1">
                     {file.filename}
                   </p>
-                  <p className="text-gray-400 text-xs text-center">
+                  <p className="text-slate-400 text-xs text-center">
                     {formatFileSize(file.size)}
                   </p>
                 </div>
@@ -348,22 +348,22 @@ const FileBrowser = ({
               <div
                 key={file.key}
                 className={cn(
-                  "flex items-center space-x-4 p-3 bg-dark-700 rounded-lg transition-colors",
-                  selectable ? "cursor-pointer hover:bg-dark-600" : ""
+                  "flex items-center space-x-4 p-3 bg-slate-800 rounded-lg transition-colors",
+                  selectable ? "cursor-pointer hover:bg-slate-700" : ""
                 )}
                 onClick={selectable ? () => handleFileSelect(file) : undefined}
               >
-                <FileIcon className="w-5 h-5 text-primary-400 flex-shrink-0" />
+                <FileIcon className="w-5 h-5 text-untele/80 flex-shrink-0" />
 
                 <div className="flex-1 min-w-0">
                   <p className="text-white font-medium truncate">
                     {file.filename}
                   </p>
-                  <div className="flex items-center space-x-2 text-sm text-gray-400">
+                  <div className="flex items-center space-x-2 text-sm text-slate-400">
                     <span>{formatFileSize(file.size)}</span>
-                    <span>â€¢</span>
+                    <span>•</span>
                     <span className="capitalize">{file.type}</span>
-                    <span>â€¢</span>
+                    <span>•</span>
                     <span>{formatDate(file.lastModified)}</span>
                   </div>
                 </div>
@@ -374,7 +374,7 @@ const FileBrowser = ({
                       e.stopPropagation();
                       window.open(file.url, "_blank");
                     }}
-                    className="p-2 text-gray-400 hover:text-white transition-colors"
+                    className="p-2 text-slate-400 hover:text-white transition-colors"
                     title="Open"
                   >
                     <ExternalLink className="w-4 h-4" />
@@ -385,7 +385,7 @@ const FileBrowser = ({
                       e.stopPropagation();
                       handleFileAction("download", file.key);
                     }}
-                    className="p-2 text-gray-400 hover:text-white transition-colors"
+                    className="p-2 text-slate-400 hover:text-white transition-colors"
                     title="Download"
                   >
                     <Download className="w-4 h-4" />
@@ -396,7 +396,7 @@ const FileBrowser = ({
                       e.stopPropagation();
                       handleFileAction("copy_url", file.key);
                     }}
-                    className="p-2 text-gray-400 hover:text-white transition-colors"
+                    className="p-2 text-slate-400 hover:text-white transition-colors"
                     title="Copy URL"
                   >
                     <Copy className="w-4 h-4" />
@@ -412,7 +412,7 @@ const FileBrowser = ({
                           handleFileAction("delete", file.key);
                         }
                       }}
-                      className="p-2 text-gray-400 hover:text-red-400 transition-colors"
+                      className="p-2 text-slate-400 hover:text-red-400 transition-colors"
                       title="Delete"
                     >
                       <Trash2 className="w-4 h-4" />

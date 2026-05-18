@@ -35,7 +35,6 @@ export const VideoDisplayManager = ({
         await updatePrimaryVideo(config);
       } catch (err) {
         console.error("Failed to update primary video config:", err);
-        // Don't show error UI, just log it
       }
     },
     [updatePrimaryVideo]
@@ -47,7 +46,6 @@ export const VideoDisplayManager = ({
         await updateStreamWall(config);
       } catch (err) {
         console.error("Failed to update stream wall config:", err);
-        // Don't show error UI, just log it
       }
     },
     [updateStreamWall]
@@ -59,7 +57,6 @@ export const VideoDisplayManager = ({
         await switchMode(mode);
       } catch (err) {
         console.error("Failed to switch video mode:", err);
-        // Don't show error UI, just log it
       }
     },
     [switchMode]
@@ -67,19 +64,9 @@ export const VideoDisplayManager = ({
 
   const handleError = useCallback((errorMessage: string) => {
     console.error("Video display error:", errorMessage);
-    // Don't show error UI, just log it
   }, []);
 
-  // Remove loading skeleton - always show content immediately
-  // The useVideoMode hook now provides immediate fallback content
-
-  // Only show error state for critical errors, not configuration issues
-  // Most errors should fall through to show fallback content instead
-
-  // The useVideoMode hook now always provides a fallback mode
-  // so currentMode should never be null. If it is, show fallback content.
   if (!currentMode) {
-    // This should rarely happen now, but provide a fallback just in case
     return (
       <div className={cn("relative w-full h-full", className)}>
         <OfflineFallback
@@ -97,21 +84,21 @@ export const VideoDisplayManager = ({
       case "primary":
         if (!currentMode.primaryVideo) {
           return (
-            <div className="flex items-center justify-center h-full bg-dark-800 text-gray-400">
+            <div className="flex items-center justify-center h-full bg-black text-slate-500">
               <div className="text-center">
-                <Monitor className="w-16 h-16 mx-auto mb-4" />
-                <h3 className="text-xl font-semibold mb-2">
-                  Primary Video Not Configured
+                <div className="w-16 h-16 bg-slate-900 border border-slate-700 flex items-center justify-center mx-auto mb-4">
+                  <Monitor className="w-8 h-8 opacity-40" />
+                </div>
+                <h3 className="text-base font-black uppercase tracking-widest text-slate-300 mb-1">
+                  No Stream Configured
                 </h3>
-                <p>
-                  Please configure the primary video stream in the admin
-                  dashboard
+                <p className="text-sm text-slate-600">
+                  Configure the primary video in the admin dashboard
                 </p>
               </div>
             </div>
           );
         }
-
         return (
           <PrimaryVideoPlayer
             config={currentMode.primaryVideo}
@@ -124,20 +111,21 @@ export const VideoDisplayManager = ({
       case "stream-wall":
         if (!currentMode.streamWall) {
           return (
-            <div className="flex items-center justify-center h-full bg-dark-800 text-gray-400">
+            <div className="flex items-center justify-center h-full bg-black text-slate-500">
               <div className="text-center">
-                <Grid3X3 className="w-16 h-16 mx-auto mb-4" />
-                <h3 className="text-xl font-semibold mb-2">
+                <div className="w-16 h-16 bg-slate-900 border border-slate-700 flex items-center justify-center mx-auto mb-4">
+                  <Grid3X3 className="w-8 h-8 opacity-40" />
+                </div>
+                <h3 className="text-base font-black uppercase tracking-widest text-slate-300 mb-1">
                   Stream Wall Not Configured
                 </h3>
-                <p>
-                  Please configure the stream wall layout in the admin dashboard
+                <p className="text-sm text-slate-600">
+                  Configure the stream wall in the admin dashboard
                 </p>
               </div>
             </div>
           );
         }
-
         return (
           <StreamGrid
             layout={currentMode.streamWall.layoutTemplate}
@@ -146,20 +134,20 @@ export const VideoDisplayManager = ({
             allowDragDrop={false}
             className="w-full h-full"
             onLayoutChange={(layout: GridLayout | LayoutTemplate) => {
-              handleStreamWallConfigChange({
-                layoutTemplate: layout,
-              });
+              handleStreamWallConfigChange({ layoutTemplate: layout });
             }}
           />
         );
 
       default:
         return (
-          <div className="flex items-center justify-center h-full bg-dark-800 text-gray-400">
+          <div className="flex items-center justify-center h-full bg-black text-slate-500">
             <div className="text-center">
-              <AlertTriangle className="w-16 h-16 mx-auto mb-4" />
-              <h3 className="text-xl font-semibold mb-2">Unknown Video Mode</h3>
-              <p>Mode: {currentMode.mode}</p>
+              <AlertTriangle className="w-10 h-10 mx-auto mb-3 text-untele/40" />
+              <h3 className="text-base font-black uppercase tracking-widest text-slate-300 mb-1">
+                Unknown Mode
+              </h3>
+              <p className="text-sm text-slate-600">{currentMode.mode}</p>
             </div>
           </div>
         );
@@ -170,62 +158,58 @@ export const VideoDisplayManager = ({
     <div className={cn("relative flex flex-col", className)}>
       {/* Mode indicator */}
       {showModeIndicator && (
-        <div className="absolute top-4 left-4 z-30">
-          <div className="flex items-center space-x-2 bg-black/60 text-white px-3 py-2 rounded-lg backdrop-blur-sm">
+        <div className="absolute top-3 left-3 z-30">
+          <div className="glass-dark flex items-center gap-2 px-3 py-1.5 text-xs font-black uppercase tracking-widest text-slate-300 border border-slate-700/50">
             {currentMode.mode === "primary" ? (
-              <Monitor className="w-4 h-4" />
+              <Monitor className="w-3.5 h-3.5 text-untele" />
             ) : (
-              <Grid3X3 className="w-4 h-4" />
+              <Grid3X3 className="w-3.5 h-3.5 text-untele" />
             )}
-            <span className="text-sm font-medium">
-              {currentMode.mode === "primary" ? "Primary Video" : "Stream Wall"}
-            </span>
+            {currentMode.mode === "primary" ? "Primary" : "Stream Wall"}
           </div>
         </div>
       )}
 
-      {/* Mode switch controls (for admin users) */}
+      {/* Mode switch (admin) */}
       {allowModeSwitch && (
-        <div className="absolute top-4 right-4 z-30">
-          <div className="flex items-center space-x-2">
-            <button
-              onClick={() => handleModeSwitch("primary")}
-              className={cn(
-                "p-2 rounded-lg transition-colors",
-                currentMode.mode === "primary"
-                  ? "bg-primary-600 text-white"
-                  : "bg-black/60 text-gray-300 hover:bg-black/80"
-              )}
-              title="Switch to Primary Video"
-            >
-              <Monitor className="w-5 h-5" />
-            </button>
-            <button
-              onClick={() => handleModeSwitch("stream-wall")}
-              className={cn(
-                "p-2 rounded-lg transition-colors",
-                currentMode.mode === "stream-wall"
-                  ? "bg-primary-600 text-white"
-                  : "bg-black/60 text-gray-300 hover:bg-black/80"
-              )}
-              title="Switch to Stream Wall"
-            >
-              <Grid3X3 className="w-5 h-5" />
-            </button>
-          </div>
+        <div className="absolute top-3 right-3 z-30 flex gap-1">
+          <button
+            onClick={() => handleModeSwitch("primary")}
+            className={cn(
+              "p-2 rounded-lg transition-all text-sm",
+              currentMode.mode === "primary"
+                ? "bg-untele text-white shadow-[0_0_12px_theme(colors.untele/50%)]"
+                : "glass-dark text-slate-400 hover:text-white border border-slate-700/50"
+            )}
+            title="Primary Video"
+          >
+            <Monitor className="w-4 h-4" />
+          </button>
+          <button
+            onClick={() => handleModeSwitch("stream-wall")}
+            className={cn(
+              "p-2 rounded-lg transition-all",
+              currentMode.mode === "stream-wall"
+                ? "bg-untele text-white shadow-[0_0_12px_theme(colors.untele/50%)]"
+                : "glass-dark text-slate-400 hover:text-white border border-slate-700/50"
+            )}
+            title="Stream Wall"
+          >
+            <Grid3X3 className="w-4 h-4" />
+          </button>
         </div>
       )}
 
-      {/* Video display */}
+      {/* Display */}
       <div className="w-full h-full min-h-[400px]">{renderVideoDisplay()}</div>
 
-      {/* Updated timestamp — below the player */}
+      {/* Updated timestamp */}
       {currentMode.lastUpdated && (
-        <div className="px-2 pt-2">
-          <span className="text-xs text-gray-400">
-            Updated: {new Date(currentMode.lastUpdated).toLocaleTimeString()}
+        <div className="px-3 pt-1.5">
+          <span className="text-[10px] text-slate-700">
+            Updated {new Date(currentMode.lastUpdated).toLocaleTimeString()}
             {currentMode.updatedBy && (
-              <span className="ml-1 text-gray-500">by {currentMode.updatedBy}</span>
+              <span className="ml-1">by {currentMode.updatedBy}</span>
             )}
           </span>
         </div>
@@ -234,13 +218,12 @@ export const VideoDisplayManager = ({
   );
 };
 
-// Default configurations for new modes
 export const DEFAULT_PRIMARY_CONFIG: PrimaryVideoConfig = {
   streamUrl: process.env.NEXT_PUBLIC_DEFAULT_HLS_URL ?? "",
   title: "UnTelevised Live",
   autoplay: true,
   controls: true,
-  muted: true, // Start muted to comply with browser autoplay policies
+  muted: true,
 };
 
 export const DEFAULT_STREAM_WALL_CONFIG: Partial<StreamWallConfig> = {

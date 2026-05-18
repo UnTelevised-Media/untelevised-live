@@ -219,20 +219,20 @@ const SubmitPage = () => {
   );
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white">
+    <div className="min-h-screen bg-black text-white">
       <div className="container mx-auto px-4 py-8">
         {/* Header */}
         <div className="mb-8">
           <button
             onClick={() => router.back()}
-            className="flex items-center space-x-2 text-gray-400 hover:text-white transition-colors mb-4"
+            className="flex items-center space-x-2 text-slate-300 hover:text-white transition-colors mb-4"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Back</span>
           </button>
 
-          <h1 className="text-3xl font-bold mb-2">Submit a Stream</h1>
-          <p className="text-gray-400">
+          <h1 className="text-3xl font-black uppercase tracking-widest mb-2">Submit a Stream</h1>
+          <p className="text-slate-300">
             Share live streams and videos from social media platforms to be
             featured on UnTelevised Live
           </p>
@@ -248,21 +248,21 @@ const SubmitPage = () => {
                   Stream URL *
                 </label>
                 <div className="relative">
-                  <LinkIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
+                  <LinkIcon className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-slate-300" />
                   <input
                     type="url"
                     id="url"
                     value={formData.url}
                     onChange={(e) => handleUrlChange(e.target.value)}
                     placeholder="https://youtube.com/watch?v=..."
-                    className="w-full pl-10 pr-4 py-3 bg-dark-800 border border-dark-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                    className="w-full pl-10 pr-4 py-3 bg-slate-900 border border-slate-700 rounded-lg focus:outline-none focus:border-untele/60 focus:ring-1 focus:ring-untele/40"
                     required
                   />
                 </div>
                 {selectedPlatform && (
                   <div className="mt-2 flex items-center space-x-2">
                     <selectedPlatform.icon className="w-4 h-4" />
-                    <span className="text-sm text-gray-400">
+                    <span className="text-sm text-slate-300">
                       Detected platform: {selectedPlatform.name}
                     </span>
                   </div>
@@ -288,8 +288,8 @@ const SubmitPage = () => {
                       className={cn(
                         "flex flex-col items-center p-3 rounded-lg border-2 transition-all",
                         formData.platform === platform.id
-                          ? "border-primary-500 bg-primary-500/10"
-                          : "border-dark-600 hover:border-dark-500"
+                          ? "border-untele bg-untele/10"
+                          : "border-slate-700 hover:border-slate-600"
                       )}
                     >
                       <platform.icon className="w-6 h-6 mb-1" />
@@ -317,7 +317,7 @@ const SubmitPage = () => {
                     setFormData((prev) => ({ ...prev, title: e.target.value }))
                   }
                   placeholder="Enter a descriptive title for the stream"
-                  className="w-full px-4 py-3 bg-dark-800 border border-dark-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                  className="w-full px-4 py-3 bg-slate-900 border border-slate-700 rounded-lg focus:outline-none focus:border-untele/60 focus:ring-1 focus:ring-untele/40"
                   required
                 />
               </div>
@@ -341,7 +341,7 @@ const SubmitPage = () => {
                   }
                   placeholder="Optional description or context for the stream"
                   rows={3}
-                  className="w-full px-4 py-3 bg-dark-800 border border-dark-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                  className="w-full px-4 py-3 bg-slate-900 border border-slate-700 rounded-lg focus:outline-none focus:border-untele/60 focus:ring-1 focus:ring-untele/40"
                 />
               </div>
 
@@ -362,7 +362,7 @@ const SubmitPage = () => {
                       category: e.target.value,
                     }))
                   }
-                  className="w-full px-4 py-3 bg-dark-800 border border-dark-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                  className="w-full px-4 py-3 bg-slate-900 border border-slate-700 rounded-lg focus:outline-none focus:border-untele/60 focus:ring-1 focus:ring-untele/40"
                   required
                 >
                   <option value="">Select a category</option>
@@ -381,15 +381,15 @@ const SubmitPage = () => {
                   {formData.tags.map((tag) => (
                     <span
                       key={tag}
-                      className="inline-flex items-center px-3 py-1 bg-primary-600 text-white rounded-full text-sm"
+                      className="inline-flex items-center px-3 py-1 bg-untele text-white rounded-full text-sm"
                     >
                       {tag}
                       <button
                         type="button"
                         onClick={() => handleRemoveTag(tag)}
-                        className="ml-2 text-primary-200 hover:text-white"
+                        className="ml-2 text-white/70 hover:text-white"
                       >
-                        ×
+                        �
                       </button>
                     </span>
                   ))}
@@ -403,12 +403,12 @@ const SubmitPage = () => {
                       e.key === "Enter" && (e.preventDefault(), handleAddTag())
                     }
                     placeholder="Add tags (press Enter)"
-                    className="flex-1 px-4 py-2 bg-dark-800 border border-dark-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                    className="flex-1 px-4 py-2 bg-slate-900 border border-slate-700 rounded-lg focus:outline-none focus:border-untele/60 focus:ring-1 focus:ring-untele/40"
                   />
                   <button
                     type="button"
                     onClick={handleAddTag}
-                    className="px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white rounded-lg transition-colors"
+                    className="px-4 py-2 bg-untele hover:bg-red-700 text-white rounded-lg transition-colors"
                   >
                     Add
                   </button>
@@ -416,7 +416,7 @@ const SubmitPage = () => {
               </div>
 
               {/* Submitter Information */}
-              <div className="border-t border-dark-600 pt-6">
+              <div className="border-t border-slate-700 pt-6">
                 <h3 className="text-lg font-medium mb-4">
                   Submitter Information (Optional)
                 </h3>
@@ -440,7 +440,7 @@ const SubmitPage = () => {
                         }))
                       }
                       placeholder="Your name (optional)"
-                      className="w-full px-4 py-3 bg-dark-800 border border-dark-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                      className="w-full px-4 py-3 bg-slate-900 border border-slate-700 rounded-lg focus:outline-none focus:border-untele/60 focus:ring-1 focus:ring-untele/40"
                     />
                   </div>
 
@@ -462,7 +462,7 @@ const SubmitPage = () => {
                         }))
                       }
                       placeholder="your@email.com (optional)"
-                      className="w-full px-4 py-3 bg-dark-800 border border-dark-600 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                      className="w-full px-4 py-3 bg-slate-900 border border-slate-700 rounded-lg focus:outline-none focus:border-untele/60 focus:ring-1 focus:ring-untele/40"
                     />
                   </div>
                 </div>
@@ -493,10 +493,10 @@ const SubmitPage = () => {
                   type="submit"
                   disabled={isSubmitting}
                   className={cn(
-                    "flex items-center space-x-2 px-6 py-3 rounded-lg font-medium transition-colors",
+                    "flex items-center space-x-2 px-6 py-3 font-black uppercase tracking-widest text-xs transition-colors",
                     isSubmitting
-                      ? "bg-gray-600 cursor-not-allowed"
-                      : "bg-primary-600 hover:bg-primary-700 text-white"
+                      ? "bg-slate-800 cursor-not-allowed"
+                      : "bg-untele hover:bg-red-700 text-white"
                   )}
                 >
                   {isSubmitting ? (
@@ -515,38 +515,38 @@ const SubmitPage = () => {
           {/* Sidebar */}
           <div className="space-y-6">
             {/* Guidelines */}
-            <div className="bg-dark-800 rounded-lg p-6">
+            <div className="bg-slate-900 rounded-lg border border-slate-700 p-6">
               <h3 className="text-lg font-medium mb-4">
                 Submission Guidelines
               </h3>
-              <ul className="space-y-2 text-sm text-gray-400">
+              <ul className="space-y-2 text-sm text-slate-300">
                 <li className="flex items-start space-x-2">
-                  <span className="text-primary-400 mt-1">•</span>
+                  <span className="text-untele mt-1">�</span>
                   <span>
                     Only submit publicly accessible streams and videos
                   </span>
                 </li>
                 <li className="flex items-start space-x-2">
-                  <span className="text-primary-400 mt-1">•</span>
+                  <span className="text-untele mt-1">�</span>
                   <span>
                     Content should be appropriate for a general audience
                   </span>
                 </li>
                 <li className="flex items-start space-x-2">
-                  <span className="text-primary-400 mt-1">•</span>
+                  <span className="text-untele mt-1">�</span>
                   <span>
                     Live streams are preferred but archived videos are also
                     accepted
                   </span>
                 </li>
                 <li className="flex items-start space-x-2">
-                  <span className="text-primary-400 mt-1">•</span>
+                  <span className="text-untele mt-1">�</span>
                   <span>
                     Submissions are reviewed before appearing on the platform
                   </span>
                 </li>
                 <li className="flex items-start space-x-2">
-                  <span className="text-primary-400 mt-1">•</span>
+                  <span className="text-untele mt-1">�</span>
                   <span>
                     Duplicate submissions will be automatically filtered
                   </span>
@@ -555,7 +555,7 @@ const SubmitPage = () => {
             </div>
 
             {/* Supported Platforms */}
-            <div className="bg-dark-800 rounded-lg p-6">
+            <div className="bg-slate-900 rounded-lg border border-slate-700 p-6">
               <h3 className="text-lg font-medium mb-4">Supported Platforms</h3>
               <div className="space-y-3">
                 {SUPPORTED_PLATFORMS.slice(0, -1).map((platform) => (
@@ -573,23 +573,23 @@ const SubmitPage = () => {
             </div>
 
             {/* Help */}
-            <div className="bg-dark-800 rounded-lg p-6">
+            <div className="bg-slate-900 rounded-lg border border-slate-700 p-6">
               <h3 className="text-lg font-medium mb-4">Need Help?</h3>
-              <p className="text-sm text-gray-400 mb-4">
+              <p className="text-sm text-slate-300 mb-4">
                 Having trouble submitting a stream? Check our help resources or
                 contact support.
               </p>
               <div className="space-y-2">
                 <a
                   href="/help"
-                  className="flex items-center space-x-2 text-primary-400 hover:text-primary-300 text-sm transition-colors"
+                  className="flex items-center space-x-2 text-untele hover:text-untele/80 text-sm transition-colors"
                 >
                   <ExternalLink className="w-4 h-4" />
                   <span>Help Documentation</span>
                 </a>
                 <a
                   href="mailto:support@untelevised.live"
-                  className="flex items-center space-x-2 text-primary-400 hover:text-primary-300 text-sm transition-colors"
+                  className="flex items-center space-x-2 text-untele hover:text-untele/80 text-sm transition-colors"
                 >
                   <Send className="w-4 h-4" />
                   <span>Contact Support</span>

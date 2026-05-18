@@ -38,7 +38,7 @@ const PrimaryVideoPlayer = ({
   onStreamStart,
   onStreamEnd,
   showControls = true,
-  showHealthIndicator = true,
+  showHealthIndicator: _showHealthIndicator = true,
 }: PrimaryVideoPlayerProps) => {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(config.muted);
@@ -47,7 +47,7 @@ const PrimaryVideoPlayer = ({
   // Removed isLoading state - placeholder video serves as loading screen
   const [error, setError] = useState<string | null>(null);
   const [isHealthy, setIsHealthy] = useState(true);
-  const [latency, setLatency] = useState<number | null>(null);
+  const [, setLatency] = useState<number | null>(null);
   const [currentQuality, setCurrentQuality] = useState<StreamQuality | null>(
     null
   );
@@ -264,10 +264,10 @@ const PrimaryVideoPlayer = ({
   const renderPlayer = () => {
     if (!config.streamUrl) {
       return (
-        <div className="w-full h-full flex items-center justify-center bg-dark-800 text-gray-400">
+        <div className="w-full h-full flex items-center justify-center bg-slate-900 text-slate-400">
           <div className="text-center">
             <AlertTriangle className="w-16 h-16 mx-auto mb-4" />
-            <h3 className="text-xl font-semibold mb-2">No Stream Configured</h3>
+            <h3 className="text-xl font-black mb-2">No Stream Configured</h3>
             <p>Please configure a stream URL in the admin dashboard</p>
           </div>
         </div>
@@ -276,16 +276,16 @@ const PrimaryVideoPlayer = ({
 
     if (error) {
       return (
-        <div className="w-full h-full flex items-center justify-center bg-dark-800 text-gray-400">
+        <div className="w-full h-full flex items-center justify-center bg-slate-900 text-slate-400">
           <div className="text-center">
             <AlertTriangle className="w-16 h-16 mx-auto mb-4 text-red-500" />
-            <h3 className="text-xl font-semibold mb-2 text-red-400">
+            <h3 className="text-xl font-black mb-2 text-red-400">
               Stream Error
             </h3>
             <p className="mb-4">{error}</p>
             <button
               onClick={() => window.location.reload()}
-              className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
+              className="px-4 py-2 bg-untele hover:bg-red-700 text-white rounded-lg transition-colors"
             >
               Retry
             </button>
@@ -351,12 +351,12 @@ const PrimaryVideoPlayer = ({
 
       case "stream-wall":
         return (
-          <div className="w-full h-full flex items-center justify-center bg-dark-800 text-white">
+          <div className="w-full h-full flex items-center justify-center bg-slate-900 text-white">
             <div className="text-center">
-              <div className="text-6xl mb-4">ðŸš§</div>
+              <div className="text-6xl mb-4">??</div>
               <div className="text-xl font-medium mb-2">Stream Wall</div>
-              <div className="text-gray-400">Coming Soon</div>
-              <div className="text-sm text-gray-500 mt-2">
+              <div className="text-slate-400">Coming Soon</div>
+              <div className="text-sm text-slate-500 mt-2">
                 Server-side composite video with overlay metadata
               </div>
             </div>
@@ -365,10 +365,10 @@ const PrimaryVideoPlayer = ({
 
       default:
         return (
-          <div className="w-full h-full flex items-center justify-center bg-dark-800 text-gray-400">
+          <div className="w-full h-full flex items-center justify-center bg-slate-900 text-slate-400">
             <div className="text-center">
               <AlertTriangle className="w-16 h-16 mx-auto mb-4" />
-              <h3 className="text-xl font-semibold mb-2">
+              <h3 className="text-xl font-black mb-2">
                 Unsupported Stream Type
               </h3>
               <p>Stream type: {stream.type}</p>
@@ -411,7 +411,7 @@ const PrimaryVideoPlayer = ({
       {/* Main player */}
       <div className="w-full h-full">{renderPlayer()}</div>
 
-      {/* Custom controls â€” only for YouTube (postMessage) and non-social streams.
+      {/* Custom controls — only for YouTube (postMessage) and non-social streams.
           Twitch/Facebook/Rumble etc. need their native controls accessible. */}
       {showControls && config.controls && (stream.type !== "social-stream" || isYouTube) && (
         <div
@@ -481,7 +481,7 @@ const PrimaryVideoPlayer = ({
         </div>
       )}
 
-      {/* Settings Panel â€” same gate as custom controls */}
+      {/* Settings Panel — same gate as custom controls */}
       {showSettings && (stream.type !== "social-stream" || isYouTube) && (
         <div className="absolute top-4 right-4 z-40 bg-black/90 text-white p-4 rounded-lg backdrop-blur-sm w-64">
           <div className="flex items-center justify-between mb-4">
@@ -499,7 +499,7 @@ const PrimaryVideoPlayer = ({
             <div>
               <div className="flex items-center justify-between mb-1">
                 <span className="text-sm">Volume</span>
-                <span className="text-xs text-gray-400">{isMuted ? "Muted" : `${Math.round(volume * 100)}%`}</span>
+                <span className="text-xs text-slate-400">{isMuted ? "Muted" : `${Math.round(volume * 100)}%`}</span>
               </div>
               <div className="flex items-center space-x-2">
                 <button
@@ -529,7 +529,7 @@ const PrimaryVideoPlayer = ({
                     onClick={() => onConfigChange?.({ autoplay: !config.autoplay })}
                     className={cn(
                       "relative inline-flex h-5 w-9 items-center rounded-full transition-colors",
-                      config.autoplay ? "bg-primary-600" : "bg-gray-600"
+                      config.autoplay ? "bg-untele" : "bg-slate-800"
                     )}
                   >
                     <span
@@ -547,7 +547,7 @@ const PrimaryVideoPlayer = ({
                     onClick={() => onConfigChange?.({ controls: !config.controls })}
                     className={cn(
                       "relative inline-flex h-5 w-9 items-center rounded-full transition-colors",
-                      config.controls ? "bg-primary-600" : "bg-gray-600"
+                      config.controls ? "bg-untele" : "bg-slate-800"
                     )}
                   >
                     <span
@@ -560,11 +560,11 @@ const PrimaryVideoPlayer = ({
                 </div>
 
                 {currentQuality && (
-                  <div className="pt-2 border-t border-gray-600">
-                    <div className="text-xs text-gray-400 mb-1">Stream Quality</div>
+                  <div className="pt-2 border-t border-slate-700">
+                    <div className="text-xs text-slate-400 mb-1">Stream Quality</div>
                     <div className="text-sm">
-                      {currentQuality.resolution} â€¢{" "}
-                      {Math.round(currentQuality.bitrate / 1000)}k â€¢{" "}
+                      {currentQuality.resolution} •{" "}
+                      {Math.round(currentQuality.bitrate / 1000)}k •{" "}
                       {currentQuality.fps}fps
                     </div>
                   </div>

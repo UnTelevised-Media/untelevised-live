@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState } from "react";
 import useUnTelevised from "@/hooks/useUnTelevised";
@@ -499,7 +499,7 @@ const UnTelevisedDemo = () => {
               </CardHeader>
               <CardContent className="space-y-4">
                 {announcement ? (
-                  <div className="p-3 bg-blue-50 dark:bg-blue-950 rounded-lg border border-blue-200 dark:border-blue-800">
+                  <div className="p-3 bg-slate-900 rounded-lg border border-slate-700">
                     <p className="text-sm">{announcement}</p>
                   </div>
                 ) : (
@@ -560,7 +560,7 @@ const UnTelevisedDemo = () => {
                         .map((message: ChatMessage, index: number) => (
                           <div
                             key={index}
-                            className="text-sm p-2 bg-gray-50 dark:bg-gray-900 rounded"
+                            className="text-sm p-2 bg-slate-900 rounded"
                           >
                             <div className="flex justify-between items-start">
                               <span className="font-medium">

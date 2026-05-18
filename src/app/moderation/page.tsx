@@ -5,11 +5,9 @@ import { useUser } from "@/stores/user-store";
 import {
   Shield,
   Users,
-  Activity,
   BarChart3,
   AlertTriangle,
   Settings,
-  Grid3X3,
 } from "lucide-react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import ModerationDashboard from "@/components/moderation/ModerationDashboard";
@@ -18,7 +16,7 @@ import UserManagement from "@/components/admin/UserManagement";
 
 const ModerationPage = () => {
   const { hasPermission, state } = useUser();
-  const [error, setError] = useState<string | null>(null);
+  const [error] = useState<string | null>(null);
 
   const isAuthenticated = !!state.currentUser;
 
@@ -28,19 +26,19 @@ const ModerationPage = () => {
 
   if (!isAuthenticated) {
     return (
-      <div className="min-h-screen bg-dark-900 flex items-center justify-center">
-        <div className="bg-dark-800 rounded-lg p-8 max-w-md w-full mx-4">
+      <div className="min-h-screen bg-black flex items-center justify-center">
+        <div className="bg-slate-950 border border-slate-800  p-8 max-w-md w-full mx-4">
           <div className="text-center">
-            <Shield className="w-16 h-16 text-red-400 mx-auto mb-4" />
-            <h1 className="text-2xl font-bold text-white mb-2">
-              Access Denied
-            </h1>
-            <p className="text-gray-400 mb-6">
+            <div className="w-16 h-16 bg-untele/10 border border-untele/30 rounded-full flex items-center justify-center mx-auto mb-4">
+              <Shield className="w-8 h-8 text-untele" />
+            </div>
+            <h1 className="text-2xl font-black text-white mb-2">Access Denied</h1>
+            <p className="text-slate-400 mb-6">
               You need moderator permissions to access this dashboard.
             </p>
             <a
               href="/login"
-              className="w-full bg-primary-600 hover:bg-primary-700 text-white font-medium py-2 px-4 rounded-lg transition-colors inline-block text-center"
+              className="w-full bg-untele hover:bg-red-700 text-white font-black uppercase tracking-widest text-xs py-2 px-4 transition-colors inline-block text-center"
             >
               Login as Moderator
             </a>
@@ -50,48 +48,57 @@ const ModerationPage = () => {
     );
   }
 
+  const AccessDeniedCard = ({ icon: Icon, label }: { icon: React.ElementType; label: string }) => (
+    <div className="bg-slate-950 border border-slate-800  p-6">
+      <div className="text-center">
+        <div className="w-12 h-12 bg-slate-900 rounded-full flex items-center justify-center mx-auto mb-4">
+          <Icon className="w-6 h-6 text-slate-500" />
+        </div>
+        <h3 className="text-lg font-semibold text-white mb-2">Access Denied</h3>
+        <p className="text-slate-400">You don&apos;t have permission to {label}.</p>
+      </div>
+    </div>
+  );
+
   return (
-    <div className="min-h-screen bg-dark-900 p-6">
+    <div className="min-h-screen bg-black p-6">
       <div className="max-w-7xl mx-auto">
         {/* Header */}
         <div className="mb-8">
-          <h1 className="text-3xl font-bold text-white mb-2">
-            Moderation Dashboard
-          </h1>
-          <p className="text-gray-400">
-            Comprehensive moderation tools for chat, users, and community
-            management
+          <h1 className="text-3xl font-black uppercase tracking-widest text-white mb-2">Moderation Dashboard</h1>
+          <p className="text-slate-400">
+            Comprehensive moderation tools for chat, users, and community management
           </p>
         </div>
 
         {/* Error Display */}
         {error && (
-          <div className="mb-6 p-4 bg-red-900/20 border border-red-700 rounded-lg">
-            <div className="flex items-center">
-              <AlertTriangle className="w-5 h-5 text-red-400 mr-2" />
-              <p className="text-red-400">{error}</p>
+          <div className="mb-6 p-4 bg-untele/10 border border-untele/30 ">
+            <div className="flex items-center gap-2">
+              <AlertTriangle className="w-5 h-5 text-untele flex-shrink-0" />
+              <p className="text-untele">{error}</p>
             </div>
           </div>
         )}
 
         {/* Moderation Tabs */}
         <Tabs defaultValue="dashboard" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-4">
-            <TabsTrigger value="dashboard" className="flex items-center gap-2">
+          <TabsList className="grid w-full grid-cols-4 bg-slate-950 border border-slate-800">
+            <TabsTrigger value="dashboard" className="data-[state=active]:bg-untele data-[state=active]:text-white flex items-center gap-2">
               <BarChart3 className="w-4 h-4" />
-              Dashboard
+              <span className="hidden sm:inline">Dashboard</span>
             </TabsTrigger>
-            <TabsTrigger value="moderation" className="flex items-center gap-2">
+            <TabsTrigger value="moderation" className="data-[state=active]:bg-untele data-[state=active]:text-white flex items-center gap-2">
               <Shield className="w-4 h-4" />
-              Moderation
+              <span className="hidden sm:inline">Moderation</span>
             </TabsTrigger>
-            <TabsTrigger value="users" className="flex items-center gap-2">
+            <TabsTrigger value="users" className="data-[state=active]:bg-untele data-[state=active]:text-white flex items-center gap-2">
               <Users className="w-4 h-4" />
-              Users
+              <span className="hidden sm:inline">Users</span>
             </TabsTrigger>
-            <TabsTrigger value="settings" className="flex items-center gap-2">
+            <TabsTrigger value="settings" className="data-[state=active]:bg-untele data-[state=active]:text-white flex items-center gap-2">
               <Settings className="w-4 h-4" />
-              Settings
+              <span className="hidden sm:inline">Settings</span>
             </TabsTrigger>
           </TabsList>
 
@@ -99,18 +106,7 @@ const ModerationPage = () => {
             {canViewStats ? (
               <ModerationDashboard />
             ) : (
-              <div className="bg-gray-800 rounded-lg p-6">
-                <div className="text-center">
-                  <BarChart3 className="w-12 h-12 text-gray-600 mx-auto mb-4" />
-                  <h3 className="text-lg font-semibold text-white mb-2">
-                    Access Denied
-                  </h3>
-                  <p className="text-gray-400">
-                    You don&apos;t have permission to view moderation
-                    statistics.
-                  </p>
-                </div>
-              </div>
+              <AccessDeniedCard icon={BarChart3} label="view moderation statistics" />
             )}
           </TabsContent>
 
@@ -118,17 +114,7 @@ const ModerationPage = () => {
             {canModerate ? (
               <ModerationPanel />
             ) : (
-              <div className="bg-gray-800 rounded-lg p-6">
-                <div className="text-center">
-                  <Shield className="w-12 h-12 text-gray-600 mx-auto mb-4" />
-                  <h3 className="text-lg font-semibold text-white mb-2">
-                    Access Denied
-                  </h3>
-                  <p className="text-gray-400">
-                    You don&apos;t have permission to access moderation tools.
-                  </p>
-                </div>
-              </div>
+              <AccessDeniedCard icon={Shield} label="access moderation tools" />
             )}
           </TabsContent>
 
@@ -136,28 +122,18 @@ const ModerationPage = () => {
             {canManageUsers ? (
               <UserManagement />
             ) : (
-              <div className="bg-gray-800 rounded-lg p-6">
-                <div className="text-center">
-                  <Users className="w-12 h-12 text-gray-600 mx-auto mb-4" />
-                  <h3 className="text-lg font-semibold text-white mb-2">
-                    Access Denied
-                  </h3>
-                  <p className="text-gray-400">
-                    You don&apos;t have permission to manage users.
-                  </p>
-                </div>
-              </div>
+              <AccessDeniedCard icon={Users} label="manage users" />
             )}
           </TabsContent>
 
           <TabsContent value="settings" className="space-y-6">
-            <div className="bg-gray-800 rounded-lg p-6">
+            <div className="bg-slate-950 border border-slate-800  p-6">
               <div className="text-center">
-                <Settings className="w-12 h-12 text-gray-600 mx-auto mb-4" />
-                <h3 className="text-lg font-semibold text-white mb-2">
-                  Moderation Settings
-                </h3>
-                <p className="text-gray-400">
+                <div className="w-12 h-12 bg-slate-900 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <Settings className="w-6 h-6 text-slate-400" />
+                </div>
+                <h3 className="text-lg font-semibold text-white mb-2">Moderation Settings</h3>
+                <p className="text-slate-400">
                   Moderation settings and configuration will be available here.
                 </p>
               </div>

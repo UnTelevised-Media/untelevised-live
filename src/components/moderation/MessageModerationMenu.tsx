@@ -12,8 +12,6 @@ import {
   AlertTriangle,
   Flag,
   Eye,
-  UserX,
-  MessageSquareX,
 } from "lucide-react";
 
 interface MessageModerationMenuProps {
@@ -214,7 +212,7 @@ const MessageModerationMenu = ({
     <div className={cn("relative", className)}>
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="p-1 text-gray-400 hover:text-white transition-colors opacity-0 group-hover:opacity-100"
+        className="p-1 text-slate-400 hover:text-white transition-colors opacity-0 group-hover:opacity-100"
         title="Moderation Actions"
       >
         <MoreVertical className="w-4 h-4" />
@@ -232,14 +230,14 @@ const MessageModerationMenu = ({
           />
 
           {/* Menu */}
-          <div className="absolute right-0 top-full mt-1 z-20 bg-gray-800 border border-gray-600 rounded-lg shadow-lg min-w-48">
+          <div className="absolute right-0 top-full mt-1 z-20 bg-slate-900 border border-slate-700 rounded-lg shadow-lg min-w-48">
             <div className="py-1">
               {/* Message Info */}
-              <div className="px-3 py-2 border-b border-gray-600">
-                <div className="text-xs text-gray-400">
+              <div className="px-3 py-2 border-b border-slate-700">
+                <div className="text-xs text-slate-400">
                   Message by {message.username}
                 </div>
-                <div className="text-xs text-gray-500 truncate max-w-40">
+                <div className="text-xs text-slate-500 truncate max-w-40">
                   &quot;{message.content}&quot;
                 </div>
               </div>
@@ -252,7 +250,7 @@ const MessageModerationMenu = ({
                     className={cn(
                       "w-full flex items-center gap-3 px-3 py-2 text-sm transition-colors",
                       action.color,
-                      "hover:bg-gray-700"
+                      "hover:bg-slate-800"
                     )}
                     title={action.description}
                   >
@@ -262,8 +260,8 @@ const MessageModerationMenu = ({
 
                   {/* Confirmation */}
                   {showConfirmation === action.id && (
-                    <div className="px-3 py-2 bg-gray-700 border-t border-gray-600">
-                      <div className="text-xs text-gray-300 mb-2">
+                    <div className="px-3 py-2 bg-slate-800 border-t border-slate-700">
+                      <div className="text-xs text-slate-300 mb-2">
                         Are you sure you want to {action.label.toLowerCase()}?
                       </div>
                       <div className="flex gap-2">
@@ -275,7 +273,7 @@ const MessageModerationMenu = ({
                         </button>
                         <button
                           onClick={() => setShowConfirmation(null)}
-                          className="px-2 py-1 bg-gray-600 hover:bg-gray-500 text-white text-xs rounded transition-colors"
+                          className="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-white text-xs rounded transition-colors"
                         >
                           Cancel
                         </button>

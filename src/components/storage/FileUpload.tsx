@@ -204,24 +204,24 @@ const FileUpload = ({
         className={cn(
           "border-2 border-dashed rounded-lg p-8 text-center cursor-pointer transition-colors",
           isDragActive
-            ? "border-primary-500 bg-primary-500/10"
-            : "border-dark-600 hover:border-primary-500",
+            ? "border-untele/50 bg-untele/10"
+            : "border-slate-700 hover:border-untele/50",
           uploading && "cursor-not-allowed opacity-50"
         )}
       >
         <input {...getInputProps()} />
 
-        <Upload className="w-12 h-12 text-gray-400 mx-auto mb-4" />
+        <Upload className="w-12 h-12 text-slate-400 mx-auto mb-4" />
 
         {isDragActive ? (
-          <p className="text-primary-400 font-medium">Drop files here...</p>
+          <p className="text-untele/80 font-medium">Drop files here...</p>
         ) : (
           <div>
             <p className="text-white font-medium mb-2">
               Drag & drop files here, or click to select
             </p>
-            <p className="text-gray-400 text-sm">
-              Supports: {acceptedTypes.join(", ")} â€¢ Max {maxFiles} files â€¢{" "}
+            <p className="text-slate-400 text-sm">
+              Supports: {acceptedTypes.join(", ")} • Max {maxFiles} files •{" "}
               {formatFileSize(maxSize)} each
             </p>
           </div>
@@ -268,16 +268,16 @@ const FileUpload = ({
           {Object.entries(uploadProgress).map(([filename, progress]) => (
             <div key={filename} className="space-y-2">
               <div className="flex items-center justify-between">
-                <span className="text-gray-300 text-sm truncate">
+                <span className="text-slate-300 text-sm truncate">
                   {filename}
                 </span>
-                <span className="text-gray-400 text-sm">
+                <span className="text-slate-400 text-sm">
                   {Math.round(progress)}%
                 </span>
               </div>
-              <div className="w-full bg-dark-600 rounded-full h-2">
+              <div className="w-full bg-slate-700 rounded-full h-2">
                 <div
-                  className="bg-primary-500 h-2 rounded-full transition-all duration-300"
+                  className="bg-untele h-2 rounded-full transition-all duration-300"
                   style={{ width: `${progress}%` }}
                 />
               </div>
@@ -296,17 +296,17 @@ const FileUpload = ({
               return (
                 <div
                   key={file.key}
-                  className="flex items-center space-x-3 p-3 bg-dark-700 rounded-lg"
+                  className="flex items-center space-x-3 p-3 bg-slate-800 rounded-lg"
                 >
-                  <FileIcon className="w-5 h-5 text-primary-400 flex-shrink-0" />
+                  <FileIcon className="w-5 h-5 text-untele/80 flex-shrink-0" />
 
                   <div className="flex-1 min-w-0">
                     <p className="text-white font-medium truncate">
                       {file.originalName}
                     </p>
-                    <div className="flex items-center space-x-2 text-sm text-gray-400">
+                    <div className="flex items-center space-x-2 text-sm text-slate-400">
                       <span>{formatFileSize(file.size)}</span>
-                      <span>â€¢</span>
+                      <span>•</span>
                       <span>{file.type}</span>
                     </div>
                   </div>
@@ -315,7 +315,7 @@ const FileUpload = ({
                     <CheckCircle className="w-4 h-4 text-green-400" />
                     <button
                       onClick={() => removeUploadedFile(file.key)}
-                      className="p-1 text-gray-400 hover:text-red-400 transition-colors"
+                      className="p-1 text-slate-400 hover:text-red-400 transition-colors"
                     >
                       <X className="w-4 h-4" />
                     </button>

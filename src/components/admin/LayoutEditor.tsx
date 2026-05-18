@@ -154,12 +154,12 @@ const LayoutEditor = ({
   }, []);
 
   return (
-    <div className={cn("bg-dark-800 rounded-lg p-6", className)}>
+    <div className={cn("bg-slate-900 rounded-lg p-6", className)}>
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center space-x-3">
-          <Grid3X3 className="w-6 h-6 text-primary-500" />
-          <h4 className="text-lg font-semibold text-white">
+          <Grid3X3 className="w-6 h-6 text-untele" />
+          <h4 className="text-lg font-black text-white">
             {isCreating ? "Create New Layout" : "Edit Layout"}
           </h4>
         </div>
@@ -170,8 +170,8 @@ const LayoutEditor = ({
             className={cn(
               "p-2 rounded transition-colors",
               showGrid
-                ? "bg-primary-600 text-white"
-                : "bg-dark-700 text-gray-400 hover:text-white"
+                ? "bg-untele text-white"
+                : "bg-slate-800 text-slate-400 hover:text-white"
             )}
             title="Toggle Grid"
           >
@@ -183,8 +183,8 @@ const LayoutEditor = ({
             className={cn(
               "p-2 rounded transition-colors",
               previewMode
-                ? "bg-primary-600 text-white"
-                : "bg-dark-700 text-gray-400 hover:text-white"
+                ? "bg-untele text-white"
+                : "bg-slate-800 text-slate-400 hover:text-white"
             )}
             title="Preview Mode"
           >
@@ -197,7 +197,7 @@ const LayoutEditor = ({
 
           <button
             onClick={onCancel}
-            className="p-2 text-gray-400 hover:text-white transition-colors"
+            className="p-2 text-slate-400 hover:text-white transition-colors"
             title="Cancel"
           >
             <X className="w-4 h-4" />
@@ -205,7 +205,7 @@ const LayoutEditor = ({
 
           <button
             onClick={onSave}
-            className="flex items-center space-x-2 px-4 py-2 bg-primary-600 text-white rounded hover:bg-primary-700 transition-colors"
+            className="flex items-center space-x-2 px-4 py-2 bg-untele text-white rounded hover:bg-red-700 transition-colors"
           >
             <Save className="w-4 h-4" />
             <span>Save</span>
@@ -216,14 +216,14 @@ const LayoutEditor = ({
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Layout Canvas */}
         <div className="lg:col-span-2">
-          <div className="bg-dark-900 rounded-lg p-4">
+          <div className="bg-slate-950 rounded-lg p-4">
             <div className="flex items-center justify-between mb-4">
               <h5 className="font-medium text-white">Layout Canvas</h5>
-              <div className="flex items-center space-x-2 text-sm text-gray-400">
+              <div className="flex items-center space-x-2 text-sm text-slate-400">
                 <span>
-                  {layout.rows}×{layout.cols}
+                  {layout.rows}�{layout.cols}
                 </span>
-                <span>•</span>
+                <span>�</span>
                 <span>{layout.cells.length} cells</span>
               </div>
             </div>
@@ -232,9 +232,9 @@ const LayoutEditor = ({
             <div
               ref={gridRef}
               className={cn(
-                "relative aspect-video border-2 border-dashed border-dark-600 rounded-lg p-2",
+                "relative aspect-video border-2 border-dashed border-slate-700 rounded-lg p-2",
                 "grid gap-1",
-                showGrid && "bg-dark-800"
+                showGrid && "bg-slate-900"
               )}
               style={{
                 gridTemplateColumns: `repeat(${layout.cols}, 1fr)`,
@@ -248,26 +248,26 @@ const LayoutEditor = ({
                     "relative border-2 rounded cursor-pointer transition-all",
                     "flex items-center justify-center",
                     selectedCellId === cell.id
-                      ? "border-primary-500 bg-primary-600/20"
-                      : "border-dark-500 bg-dark-700/50 hover:border-primary-400",
-                    previewMode && "bg-dark-600"
+                      ? "border-untele/50 bg-untele/20"
+                      : "border-slate-600 bg-slate-800/50 hover:border-untele/40",
+                    previewMode && "bg-slate-700"
                   )}
                   style={getCellStyle(cell)}
                   onClick={() => handleCellClick(cell.id)}
                 >
                   {!previewMode && (
                     <>
-                      <Monitor className="w-6 h-6 text-gray-400" />
+                      <Monitor className="w-6 h-6 text-slate-400" />
 
                       {/* Cell ID */}
-                      <div className="absolute top-1 left-1 text-xs text-gray-400 bg-dark-800 px-1 rounded">
+                      <div className="absolute top-1 left-1 text-xs text-slate-400 bg-slate-900 px-1 rounded">
                         {cell.id.split("-").pop()}
                       </div>
 
                       {/* Overlay Position Indicator */}
                       <div
                         className={cn(
-                          "absolute w-2 h-2 bg-primary-500 rounded-full",
+                          "absolute w-2 h-2 bg-untele rounded-full",
                           cell.overlayPosition === "top-left" && "top-1 left-1",
                           cell.overlayPosition === "top-right" &&
                             "top-1 right-1",
@@ -283,8 +283,8 @@ const LayoutEditor = ({
                   )}
 
                   {previewMode && (
-                    <div className="w-full h-full bg-gradient-to-br from-primary-600/30 to-primary-800/30 rounded flex items-center justify-center">
-                      <Monitor className="w-8 h-8 text-primary-400" />
+                    <div className="w-full h-full bg-gradient-to-br from-untele/20 to-untele/10 rounded flex items-center justify-center">
+                      <Monitor className="w-8 h-8 text-untele/80" />
                     </div>
                   )}
                 </div>
@@ -296,27 +296,27 @@ const LayoutEditor = ({
         {/* Controls Panel */}
         <div className="space-y-6">
           {/* Basic Settings */}
-          <div className="bg-dark-700 rounded-lg p-4">
+          <div className="bg-slate-800 rounded-lg p-4">
             <h5 className="font-medium text-white mb-4">Basic Settings</h5>
 
             <div className="space-y-4">
               {/* Layout Name */}
               <div>
-                <label className="block text-sm text-gray-300 mb-1">
+                <label className="block text-sm text-slate-300 mb-1">
                   Layout Name
                 </label>
                 <input
                   type="text"
                   value={layout.name}
                   onChange={(e) => handleNameChange(e.target.value)}
-                  className="w-full px-3 py-2 bg-dark-800 border border-dark-600 rounded text-white text-sm focus:outline-none focus:ring-2 focus:ring-primary-500"
+                  className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded text-white text-sm focus:outline-none focus:ring-2 focus:ring-untele/40"
                   placeholder="Enter layout name"
                 />
               </div>
 
               {/* Grid Size */}
               <div>
-                <label className="block text-sm text-gray-300 mb-2">
+                <label className="block text-sm text-slate-300 mb-2">
                   Grid Size
                 </label>
                 <div className="grid grid-cols-2 gap-2">
@@ -325,9 +325,9 @@ const LayoutEditor = ({
                       <button
                         onClick={() => handleGridResize("cols", -1)}
                         disabled={layout.cols <= 1}
-                        className="p-1 bg-dark-800 rounded disabled:opacity-50"
+                        className="p-1 bg-slate-900 rounded disabled:opacity-50"
                       >
-                        <Minus className="w-3 h-3 text-gray-400" />
+                        <Minus className="w-3 h-3 text-slate-400" />
                       </button>
                       <span className="flex-1 text-center text-sm text-white">
                         {layout.cols} cols
@@ -335,9 +335,9 @@ const LayoutEditor = ({
                       <button
                         onClick={() => handleGridResize("cols", 1)}
                         disabled={layout.cols >= 6}
-                        className="p-1 bg-dark-800 rounded disabled:opacity-50"
+                        className="p-1 bg-slate-900 rounded disabled:opacity-50"
                       >
-                        <Plus className="w-3 h-3 text-gray-400" />
+                        <Plus className="w-3 h-3 text-slate-400" />
                       </button>
                     </div>
                   </div>
@@ -347,9 +347,9 @@ const LayoutEditor = ({
                       <button
                         onClick={() => handleGridResize("rows", -1)}
                         disabled={layout.rows <= 1}
-                        className="p-1 bg-dark-800 rounded disabled:opacity-50"
+                        className="p-1 bg-slate-900 rounded disabled:opacity-50"
                       >
-                        <Minus className="w-3 h-3 text-gray-400" />
+                        <Minus className="w-3 h-3 text-slate-400" />
                       </button>
                       <span className="flex-1 text-center text-sm text-white">
                         {layout.rows} rows
@@ -357,9 +357,9 @@ const LayoutEditor = ({
                       <button
                         onClick={() => handleGridResize("rows", 1)}
                         disabled={layout.rows >= 6}
-                        className="p-1 bg-dark-800 rounded disabled:opacity-50"
+                        className="p-1 bg-slate-900 rounded disabled:opacity-50"
                       >
-                        <Plus className="w-3 h-3 text-gray-400" />
+                        <Plus className="w-3 h-3 text-slate-400" />
                       </button>
                     </div>
                   </div>
@@ -369,7 +369,7 @@ const LayoutEditor = ({
               {/* Reset Button */}
               <button
                 onClick={resetLayout}
-                className="w-full flex items-center justify-center space-x-2 px-3 py-2 bg-dark-800 hover:bg-dark-600 rounded text-gray-300 hover:text-white transition-colors"
+                className="w-full flex items-center justify-center space-x-2 px-3 py-2 bg-slate-900 hover:bg-slate-700 rounded text-slate-300 hover:text-white transition-colors"
               >
                 <RotateCcw className="w-4 h-4" />
                 <span>Reset to Grid</span>
@@ -379,7 +379,7 @@ const LayoutEditor = ({
 
           {/* Cell Controls */}
           {selectedCell && (
-            <div className="bg-dark-700 rounded-lg p-4">
+            <div className="bg-slate-800 rounded-lg p-4">
               <h5 className="font-medium text-white mb-4">
                 Cell Controls ({selectedCell.id})
               </h5>
@@ -387,48 +387,48 @@ const LayoutEditor = ({
               <div className="space-y-4">
                 {/* Position */}
                 <div>
-                  <label className="block text-sm text-gray-300 mb-2">
+                  <label className="block text-sm text-slate-300 mb-2">
                     Position
                   </label>
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       onClick={() => handleCellMove(selectedCell.id, "left")}
                       disabled={selectedCell.x <= 0}
-                      className="p-2 bg-dark-800 rounded disabled:opacity-50 text-gray-300 hover:text-white transition-colors"
+                      className="p-2 bg-slate-900 rounded disabled:opacity-50 text-slate-300 hover:text-white transition-colors"
                     >
-                      ← Left
+                      ? Left
                     </button>
                     <button
                       onClick={() => handleCellMove(selectedCell.id, "right")}
                       disabled={
                         selectedCell.x + selectedCell.width >= layout.cols
                       }
-                      className="p-2 bg-dark-800 rounded disabled:opacity-50 text-gray-300 hover:text-white transition-colors"
+                      className="p-2 bg-slate-900 rounded disabled:opacity-50 text-slate-300 hover:text-white transition-colors"
                     >
-                      Right →
+                      Right ?
                     </button>
                     <button
                       onClick={() => handleCellMove(selectedCell.id, "up")}
                       disabled={selectedCell.y <= 0}
-                      className="p-2 bg-dark-800 rounded disabled:opacity-50 text-gray-300 hover:text-white transition-colors"
+                      className="p-2 bg-slate-900 rounded disabled:opacity-50 text-slate-300 hover:text-white transition-colors"
                     >
-                      ↑ Up
+                      ? Up
                     </button>
                     <button
                       onClick={() => handleCellMove(selectedCell.id, "down")}
                       disabled={
                         selectedCell.y + selectedCell.height >= layout.rows
                       }
-                      className="p-2 bg-dark-800 rounded disabled:opacity-50 text-gray-300 hover:text-white transition-colors"
+                      className="p-2 bg-slate-900 rounded disabled:opacity-50 text-slate-300 hover:text-white transition-colors"
                     >
-                      Down ↓
+                      Down ?
                     </button>
                   </div>
                 </div>
 
                 {/* Size */}
                 <div>
-                  <label className="block text-sm text-gray-300 mb-2">
+                  <label className="block text-sm text-slate-300 mb-2">
                     Size
                   </label>
                   <div className="grid grid-cols-2 gap-2">
@@ -439,9 +439,9 @@ const LayoutEditor = ({
                             handleCellResize(selectedCell.id, "width", -1)
                           }
                           disabled={selectedCell.width <= 1}
-                          className="p-1 bg-dark-800 rounded disabled:opacity-50"
+                          className="p-1 bg-slate-900 rounded disabled:opacity-50"
                         >
-                          <Minus className="w-3 h-3 text-gray-400" />
+                          <Minus className="w-3 h-3 text-slate-400" />
                         </button>
                         <span className="flex-1 text-center text-sm text-white">
                           W: {selectedCell.width}
@@ -453,9 +453,9 @@ const LayoutEditor = ({
                           disabled={
                             selectedCell.x + selectedCell.width >= layout.cols
                           }
-                          className="p-1 bg-dark-800 rounded disabled:opacity-50"
+                          className="p-1 bg-slate-900 rounded disabled:opacity-50"
                         >
-                          <Plus className="w-3 h-3 text-gray-400" />
+                          <Plus className="w-3 h-3 text-slate-400" />
                         </button>
                       </div>
                     </div>
@@ -467,9 +467,9 @@ const LayoutEditor = ({
                             handleCellResize(selectedCell.id, "height", -1)
                           }
                           disabled={selectedCell.height <= 1}
-                          className="p-1 bg-dark-800 rounded disabled:opacity-50"
+                          className="p-1 bg-slate-900 rounded disabled:opacity-50"
                         >
-                          <Minus className="w-3 h-3 text-gray-400" />
+                          <Minus className="w-3 h-3 text-slate-400" />
                         </button>
                         <span className="flex-1 text-center text-sm text-white">
                           H: {selectedCell.height}
@@ -481,9 +481,9 @@ const LayoutEditor = ({
                           disabled={
                             selectedCell.y + selectedCell.height >= layout.rows
                           }
-                          className="p-1 bg-dark-800 rounded disabled:opacity-50"
+                          className="p-1 bg-slate-900 rounded disabled:opacity-50"
                         >
-                          <Plus className="w-3 h-3 text-gray-400" />
+                          <Plus className="w-3 h-3 text-slate-400" />
                         </button>
                       </div>
                     </div>
@@ -492,7 +492,7 @@ const LayoutEditor = ({
 
                 {/* Overlay Position */}
                 <div>
-                  <label className="block text-sm text-gray-300 mb-2">
+                  <label className="block text-sm text-slate-300 mb-2">
                     Overlay Position
                   </label>
                   <div className="grid grid-cols-2 gap-1">
@@ -514,8 +514,8 @@ const LayoutEditor = ({
                         className={cn(
                           "p-2 text-xs rounded transition-colors",
                           selectedCell.overlayPosition === position.value
-                            ? "bg-primary-600 text-white"
-                            : "bg-dark-800 text-gray-300 hover:bg-dark-600"
+                            ? "bg-untele text-white"
+                            : "bg-slate-900 text-slate-300 hover:bg-slate-700"
                         )}
                       >
                         {position.label}
@@ -528,7 +528,7 @@ const LayoutEditor = ({
           )}
 
           {!selectedCell && (
-            <div className="bg-dark-700 rounded-lg p-4 text-center text-gray-400">
+            <div className="bg-slate-800 rounded-lg p-4 text-center text-slate-400">
               <Settings className="w-8 h-8 mx-auto mb-2" />
               <p className="text-sm">Select a cell to edit its properties</p>
             </div>

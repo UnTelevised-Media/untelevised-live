@@ -1,29 +1,16 @@
 import { Stream, StreamType } from "@/types";
 import { isValidUrl, extractVideoId, extractChannelName } from "@/lib/utils";
-import { YouTubeService } from "./youtube-service";
-import { TwitchService } from "./twitch-service";
+import YouTubeService from "./youtube-service";
+import TwitchService from "./twitch-service";
 import { StreamScraperService } from "./stream-scraper-service";
-
-export interface SocialStreamMetadata {
-  platform: "youtube" | "twitch" | "tiktok" | "facebook";
-  originalUrl: string;
-  embedUrl: string;
-  channelId?: string;
-  channelName?: string;
-  isLive: boolean;
-  title?: string;
-  description?: string;
-  thumbnailUrl?: string;
-  viewerCount?: number;
-  extractedAt: Date;
-}
-
-export interface SocialStreamValidationResult {
-  isValid: boolean;
-  platform?: "youtube" | "twitch" | "tiktok" | "facebook";
-  error?: string;
-  metadata?: SocialStreamMetadata;
-}
+export type {
+  SocialStreamMetadata,
+  SocialStreamValidationResult,
+} from "@/lib/types/social-stream-types";
+import type {
+  SocialStreamMetadata,
+  SocialStreamValidationResult,
+} from "@/lib/types/social-stream-types";
 
 export class SocialStreamService {
   /**

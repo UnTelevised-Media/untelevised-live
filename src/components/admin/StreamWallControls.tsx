@@ -117,16 +117,16 @@ const StreamWallControls = ({
   ] as const;
 
   return (
-    <div className={cn("bg-dark-800 rounded-lg p-6", className)}>
+    <div className={cn("bg-slate-900 rounded-lg p-6", className)}>
       <div className="flex items-center mb-6">
-        <Grid3X3 className="w-6 h-6 text-primary-500 mr-3" />
-        <h3 className="text-lg font-semibold text-white">
+        <Grid3X3 className="w-6 h-6 text-untele mr-3" />
+        <h3 className="text-lg font-black text-white">
           Stream Wall Configuration
         </h3>
       </div>
 
       {/* Tab Navigation */}
-      <div className="flex space-x-1 mb-6 bg-dark-700 rounded-lg p-1">
+      <div className="flex space-x-1 mb-6 bg-slate-800 rounded-lg p-1">
         {tabs.map((tab) => {
           const Icon = tab.icon;
           return (
@@ -136,8 +136,8 @@ const StreamWallControls = ({
               className={cn(
                 "flex-1 flex items-center justify-center space-x-2 px-3 py-2 rounded-md transition-colors",
                 activeTab === tab.id
-                  ? "bg-primary-600 text-white"
-                  : "text-gray-400 hover:text-white hover:bg-dark-600"
+                  ? "bg-untele text-white"
+                  : "text-slate-400 hover:text-white hover:bg-slate-700"
               )}
             >
               <Icon className="w-4 h-4" />
@@ -152,7 +152,7 @@ const StreamWallControls = ({
         {/* Layout Tab */}
         {activeTab === "layout" && (
           <div>
-            <h4 className="text-sm font-medium text-gray-300 mb-4">
+            <h4 className="text-sm font-medium text-slate-300 mb-4">
               Choose Layout Template
             </h4>
             <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
@@ -164,11 +164,11 @@ const StreamWallControls = ({
                   className={cn(
                     "p-4 rounded-lg border transition-colors disabled:opacity-50 disabled:cursor-not-allowed",
                     config.layoutTemplate.id === layout.id
-                      ? "bg-primary-600 border-primary-500 text-white"
-                      : "bg-dark-700 border-dark-600 text-gray-300 hover:border-primary-500"
+                      ? "bg-untele border-untele/50 text-white"
+                      : "bg-slate-800 border-slate-700 text-slate-300 hover:border-untele/50"
                   )}
                 >
-                  <div className="aspect-video bg-dark-600 rounded mb-2 flex items-center justify-center">
+                  <div className="aspect-video bg-slate-700 rounded mb-2 flex items-center justify-center">
                     <div
                       className={cn(
                         "grid gap-1 w-8 h-6",
@@ -191,28 +191,28 @@ const StreamWallControls = ({
                     >
                       {Array.from({ length: layout.rows * layout.cols }).map(
                         (_, i) => (
-                          <div key={i} className="bg-primary-400 rounded-sm" />
+                          <div key={i} className="bg-untele/60 rounded-sm" />
                         )
                       )}
                     </div>
                   </div>
                   <p className="text-sm font-medium">{layout.name}</p>
                   <p className="text-xs opacity-70">
-                    {layout.rows}Ã—{layout.cols}
+                    {layout.rows}×{layout.cols}
                   </p>
                 </button>
               ))}
             </div>
 
-            <div className="mt-4 p-4 bg-dark-700 rounded-lg">
+            <div className="mt-4 p-4 bg-slate-800 rounded-lg">
               <h5 className="text-sm font-medium text-white mb-2">
                 Current Layout
               </h5>
-              <p className="text-sm text-gray-300">
+              <p className="text-sm text-slate-300">
                 {config.layoutTemplate.name}
               </p>
-              <p className="text-xs text-gray-400">
-                {config.layoutTemplate.rows}Ã—{config.layoutTemplate.cols} grid
+              <p className="text-xs text-slate-400">
+                {config.layoutTemplate.rows}×{config.layoutTemplate.cols} grid
                 with {config.layoutTemplate.cells.length} cells
               </p>
             </div>
@@ -223,10 +223,10 @@ const StreamWallControls = ({
         {activeTab === "streams" && (
           <div>
             <div className="flex items-center justify-between mb-4">
-              <h4 className="text-sm font-medium text-gray-300">
+              <h4 className="text-sm font-medium text-slate-300">
                 Select Streams
               </h4>
-              <span className="text-xs text-gray-400">
+              <span className="text-xs text-slate-400">
                 {selectedStreams.length} of {availableStreams.length} selected
               </span>
             </div>
@@ -238,8 +238,8 @@ const StreamWallControls = ({
                   className={cn(
                     "flex items-center justify-between p-3 rounded-lg border transition-colors",
                     selectedStreams.includes(stream.id)
-                      ? "bg-primary-600/20 border-primary-500"
-                      : "bg-dark-700 border-dark-600"
+                      ? "bg-untele/20 border-untele/50"
+                      : "bg-slate-800 border-slate-700"
                   )}
                 >
                   <div className="flex items-center space-x-3">
@@ -253,10 +253,10 @@ const StreamWallControls = ({
                       <p className="text-sm font-medium text-white">
                         {stream.title}
                       </p>
-                      <p className="text-xs text-gray-400">
-                        {stream.type.toUpperCase()} â€¢ {stream.status}
+                      <p className="text-xs text-slate-400">
+                        {stream.type.toUpperCase()} • {stream.status}
                         {stream.viewerCount &&
-                          ` â€¢ ${stream.viewerCount.toLocaleString()} viewers`}
+                          ` • ${stream.viewerCount.toLocaleString()} viewers`}
                       </p>
                     </div>
                   </div>
@@ -268,7 +268,7 @@ const StreamWallControls = ({
                       "px-3 py-1 rounded text-xs font-medium transition-colors disabled:opacity-50",
                       selectedStreams.includes(stream.id)
                         ? "bg-red-600 text-white hover:bg-red-700"
-                        : "bg-primary-600 text-white hover:bg-primary-700"
+                        : "bg-untele text-white hover:bg-red-700"
                     )}
                   >
                     {selectedStreams.includes(stream.id) ? "Remove" : "Add"}
@@ -278,7 +278,7 @@ const StreamWallControls = ({
             </div>
 
             {availableStreams.length === 0 && (
-              <div className="text-center py-8 text-gray-400">
+              <div className="text-center py-8 text-slate-400">
                 <Monitor className="w-12 h-12 mx-auto mb-2" />
                 <p>No streams available</p>
               </div>
@@ -292,8 +292,8 @@ const StreamWallControls = ({
             {/* Show Overlays Toggle */}
             <div className="flex items-center justify-between">
               <div className="flex items-center space-x-2">
-                <Eye className="w-4 h-4 text-gray-400" />
-                <span className="text-sm text-gray-300">
+                <Eye className="w-4 h-4 text-slate-400" />
+                <span className="text-sm text-slate-300">
                   Show Stream Overlays
                 </span>
               </div>
@@ -303,7 +303,7 @@ const StreamWallControls = ({
                 className={cn(
                   "relative inline-flex h-6 w-11 items-center rounded-full transition-colors",
                   "disabled:opacity-50 disabled:cursor-not-allowed",
-                  config.showOverlays ? "bg-primary-600" : "bg-dark-600"
+                  config.showOverlays ? "bg-untele" : "bg-slate-700"
                 )}
               >
                 <span
@@ -319,7 +319,7 @@ const StreamWallControls = ({
               <>
                 {/* Overlay Content */}
                 <div>
-                  <h5 className="text-sm font-medium text-gray-300 mb-3">
+                  <h5 className="text-sm font-medium text-slate-300 mb-3">
                     Display Information
                   </h5>
                   <div className="space-y-3">
@@ -350,8 +350,8 @@ const StreamWallControls = ({
                         className="flex items-center justify-between"
                       >
                         <div className="flex items-center space-x-2">
-                          <Icon className="w-4 h-4 text-gray-400" />
-                          <span className="text-sm text-gray-300">{label}</span>
+                          <Icon className="w-4 h-4 text-slate-400" />
+                          <span className="text-sm text-slate-300">{label}</span>
                         </div>
                         <button
                           onClick={() =>
@@ -367,8 +367,8 @@ const StreamWallControls = ({
                             "relative inline-flex h-5 w-9 items-center rounded-full transition-colors",
                             "disabled:opacity-50 disabled:cursor-not-allowed",
                             config.overlayConfig[key as keyof OverlayConfig]
-                              ? "bg-primary-600"
-                              : "bg-dark-600"
+                              ? "bg-untele"
+                              : "bg-slate-700"
                           )}
                         >
                           <span
@@ -387,7 +387,7 @@ const StreamWallControls = ({
 
                 {/* Overlay Position */}
                 <div>
-                  <h5 className="text-sm font-medium text-gray-300 mb-3">
+                  <h5 className="text-sm font-medium text-slate-300 mb-3">
                     Overlay Position
                   </h5>
                   <div className="grid grid-cols-3 gap-2">
@@ -409,8 +409,8 @@ const StreamWallControls = ({
                         className={cn(
                           "p-2 text-xs rounded border transition-colors disabled:opacity-50",
                           config.overlayConfig.position === position.value
-                            ? "bg-primary-600 border-primary-500 text-white"
-                            : "bg-dark-700 border-dark-600 text-gray-300 hover:border-primary-500"
+                            ? "bg-untele border-untele/50 text-white"
+                            : "bg-slate-800 border-slate-700 text-slate-300 hover:border-untele/50"
                         )}
                       >
                         {position.label}
@@ -421,12 +421,12 @@ const StreamWallControls = ({
 
                 {/* Overlay Style */}
                 <div>
-                  <h5 className="text-sm font-medium text-gray-300 mb-3">
+                  <h5 className="text-sm font-medium text-slate-300 mb-3">
                     Overlay Style
                   </h5>
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs text-gray-400 mb-1">
+                      <label className="block text-xs text-slate-400 mb-1">
                         Font Size
                       </label>
                       <input
@@ -445,13 +445,13 @@ const StreamWallControls = ({
                         disabled={!isEditing}
                         className="w-full"
                       />
-                      <span className="text-xs text-gray-400">
+                      <span className="text-xs text-slate-400">
                         {config.overlayConfig.style.fontSize}px
                       </span>
                     </div>
 
                     <div>
-                      <label className="block text-xs text-gray-400 mb-1">
+                      <label className="block text-xs text-slate-400 mb-1">
                         Opacity
                       </label>
                       <input
@@ -471,7 +471,7 @@ const StreamWallControls = ({
                         disabled={!isEditing}
                         className="w-full"
                       />
-                      <span className="text-xs text-gray-400">
+                      <span className="text-xs text-slate-400">
                         {Math.round(config.overlayConfig.style.opacity * 100)}%
                       </span>
                     </div>
@@ -486,12 +486,12 @@ const StreamWallControls = ({
         {activeTab === "composite" && (
           <div className="space-y-6">
             <div>
-              <h5 className="text-sm font-medium text-gray-300 mb-3">
+              <h5 className="text-sm font-medium text-slate-300 mb-3">
                 Output Settings
               </h5>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs text-gray-400 mb-1">
+                  <label className="block text-xs text-slate-400 mb-1">
                     Resolution
                   </label>
                   <select
@@ -502,16 +502,16 @@ const StreamWallControls = ({
                       })
                     }
                     disabled={!isEditing}
-                    className="w-full px-3 py-2 bg-dark-700 border border-dark-600 rounded text-white text-sm disabled:opacity-50"
+                    className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded text-white text-sm disabled:opacity-50"
                   >
-                    <option value="1920x1080">1920Ã—1080 (1080p)</option>
-                    <option value="1280x720">1280Ã—720 (720p)</option>
-                    <option value="854x480">854Ã—480 (480p)</option>
+                    <option value="1920x1080">1920×1080 (1080p)</option>
+                    <option value="1280x720">1280×720 (720p)</option>
+                    <option value="854x480">854×480 (480p)</option>
                   </select>
                 </div>
 
                 <div>
-                  <label className="block text-xs text-gray-400 mb-1">
+                  <label className="block text-xs text-slate-400 mb-1">
                     Frame Rate
                   </label>
                   <select
@@ -522,7 +522,7 @@ const StreamWallControls = ({
                       })
                     }
                     disabled={!isEditing}
-                    className="w-full px-3 py-2 bg-dark-700 border border-dark-600 rounded text-white text-sm disabled:opacity-50"
+                    className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded text-white text-sm disabled:opacity-50"
                   >
                     <option value={60}>60 FPS</option>
                     <option value={30}>30 FPS</option>
@@ -533,7 +533,7 @@ const StreamWallControls = ({
             </div>
 
             <div>
-              <h5 className="text-sm font-medium text-gray-300 mb-3">
+              <h5 className="text-sm font-medium text-slate-300 mb-3">
                 Audio Settings
               </h5>
               <div className="space-y-3">
@@ -565,21 +565,21 @@ const StreamWallControls = ({
                     className={cn(
                       "w-full p-3 text-left rounded-lg border transition-colors disabled:opacity-50",
                       config.compositeSettings.audioMixing === option.value
-                        ? "bg-primary-600/20 border-primary-500"
-                        : "bg-dark-700 border-dark-600 hover:border-primary-500"
+                        ? "bg-untele/20 border-untele/50"
+                        : "bg-slate-800 border-slate-700 hover:border-untele/50"
                     )}
                   >
                     <div className="flex items-center space-x-2 mb-1">
                       {option.value === "muted" ? (
-                        <VolumeX className="w-4 h-4 text-gray-400" />
+                        <VolumeX className="w-4 h-4 text-slate-400" />
                       ) : (
-                        <Volume2 className="w-4 h-4 text-gray-400" />
+                        <Volume2 className="w-4 h-4 text-slate-400" />
                       )}
                       <span className="text-sm font-medium text-white">
                         {option.label}
                       </span>
                     </div>
-                    <p className="text-xs text-gray-400">{option.desc}</p>
+                    <p className="text-xs text-slate-400">{option.desc}</p>
                   </button>
                 ))}
               </div>
@@ -589,16 +589,16 @@ const StreamWallControls = ({
 
         {/* Quick Actions */}
         {isEditing && (
-          <div className="flex items-center justify-between pt-6 border-t border-dark-600">
+          <div className="flex items-center justify-between pt-6 border-t border-slate-700">
             <button
               onClick={resetToDefaults}
-              className="flex items-center space-x-2 px-4 py-2 text-gray-400 hover:text-white transition-colors"
+              className="flex items-center space-x-2 px-4 py-2 text-slate-400 hover:text-white transition-colors"
             >
               <RotateCcw className="w-4 h-4" />
               <span>Reset to Defaults</span>
             </button>
 
-            <div className="flex items-center space-x-2 text-sm text-gray-400">
+            <div className="flex items-center space-x-2 text-sm text-slate-400">
               <Check className="w-4 h-4 text-green-400" />
               <span>Changes will be saved automatically</span>
             </div>

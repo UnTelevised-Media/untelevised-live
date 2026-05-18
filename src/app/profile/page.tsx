@@ -72,25 +72,21 @@ const ProfilePage = () => {
   const validateForm = () => {
     const errors: Record<string, string> = {};
 
-    // Display name validation
     if (formData.displayName && formData.displayName.length > 50) {
       errors.displayName = "Display name must be less than 50 characters";
     }
 
-    // Email validation (optional)
     if (formData.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
       errors.email = "Please enter a valid email address";
     }
 
-    // Password validation (only if changing password)
     if (
       formData.newPassword ||
       formData.currentPassword ||
       formData.confirmPassword
     ) {
       if (!formData.currentPassword) {
-        errors.currentPassword =
-          "Current password is required to change password";
+        errors.currentPassword = "Current password is required to change password";
       }
 
       if (!formData.newPassword) {
@@ -114,11 +110,9 @@ const ProfilePage = () => {
 
   const handleInputChange = (field: string, value: string) => {
     setFormData((prev) => ({ ...prev, [field]: value }));
-    // Clear validation error for this field
     if (validationErrors[field]) {
       setValidationErrors((prev) => ({ ...prev, [field]: "" }));
     }
-    // Clear message when user starts typing
     if (message) {
       setMessage(null);
     }
@@ -143,7 +137,6 @@ const ProfilePage = () => {
 
       const updateData: Record<string, string> = {};
 
-      // Only include changed fields
       if (formData.displayName !== user?.displayName) {
         updateData.displayName = formData.displayName;
       }
@@ -152,13 +145,11 @@ const ProfilePage = () => {
         updateData.email = formData.email;
       }
 
-      // Include password change if provided
       if (formData.newPassword) {
         updateData.currentPassword = formData.currentPassword;
         updateData.newPassword = formData.newPassword;
       }
 
-      // Only make request if there are changes
       if (Object.keys(updateData).length === 0) {
         setMessage({ type: "success", text: "No changes to save" });
         return;
@@ -190,13 +181,11 @@ const ProfilePage = () => {
         }
         const responseData = data as ProfileUpdateResponse;
         if (responseData.user) {
-          // Update user in context
           updateUser({
             displayName: responseData.user.displayName,
             email: responseData.user.email,
           });
 
-          // Clear password fields
           setFormData((prev) => ({
             ...prev,
             currentPassword: "",
@@ -224,75 +213,78 @@ const ProfilePage = () => {
   const getRoleIcon = (role: string) => {
     switch (role) {
       case "admin":
-        return <Crown className="w-4 h-4 text-yellow-500" />;
+        return <Crown className="w-4 h-4 text-yellow-400" />;
       case "moderator":
-        return <Shield className="w-4 h-4 text-blue-500" />;
+        return <Shield className="w-4 h-4 text-amethyst-400" />;
       default:
-        return <User className="w-4 h-4 text-gray-500" />;
+        return <User className="w-4 h-4 text-slate-400" />;
     }
   };
 
-  const getRoleBadgeVariant = (role: string) => {
+  const getRoleBadgeClass = (role: string) => {
     switch (role) {
       case "admin":
-        return "default";
+        return "bg-untele/20 text-untele border-untele/30";
       case "moderator":
-        return "secondary";
+        return "bg-amethyst-500/20 text-amethyst-400 border-amethyst-500/30";
       default:
-        return "outline";
+        return "bg-slate-900 text-slate-300 border-slate-700";
     }
   };
 
   if (!user) {
-    return <div>Loading...</div>;
+    return (
+      <div className="min-h-screen bg-black flex items-center justify-center">
+        <div className="text-slate-400">Loading...</div>
+      </div>
+    );
   }
 
+  const inputClass = "bg-slate-900 border-slate-700 text-white placeholder-slate-500 focus:border-untele/60 focus:ring-1 focus:ring-untele/40";
+
   return (
-    <div className="min-h-screen bg-gray-900 p-4">
+    <div className="min-h-screen bg-black p-4">
       <div className="container mx-auto max-w-2xl">
         <div className="mb-6">
           <Link
             href="/"
-            className="inline-flex items-center text-primary-400 hover:text-primary-300 mb-4"
+            className="inline-flex items-center text-untele hover:text-untele/80 mb-4 text-sm"
           >
             <ArrowLeft className="w-4 h-4 mr-2" />
             Back to Home
           </Link>
-          <h1 className="text-3xl font-bold text-white">Profile Settings</h1>
-          <p className="text-gray-400">
+          <h1 className="text-3xl font-black uppercase tracking-widest text-white">Profile Settings</h1>
+          <p className="text-slate-400">
             Manage your account information and preferences
           </p>
         </div>
 
         <div className="space-y-6">
           {/* User Info Card */}
-          <Card className="bg-gray-800 border-gray-700">
+          <Card className="bg-slate-950 border-slate-800">
             <CardHeader>
               <CardTitle className="text-white flex items-center">
-                <Settings className="w-5 h-5 mr-2" />
+                <Settings className="w-5 h-5 mr-2 text-untele" />
                 Account Information
               </CardTitle>
-              <CardDescription className="text-gray-400">
+              <CardDescription className="text-slate-400">
                 Your current account details
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="flex items-center justify-between">
-                <span className="text-gray-300">Username</span>
+                <span className="text-slate-300">Username</span>
                 <span className="text-white font-medium">{user.username}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-gray-300">Role</span>
-                <Badge
-                  variant={getRoleBadgeVariant(user.role)}
-                  className="flex items-center"
-                >
+                <span className="text-slate-300">Role</span>
+                <Badge className={`flex items-center gap-1 border ${getRoleBadgeClass(user.role)}`}>
                   {getRoleIcon(user.role)}
-                  <span className="ml-1 capitalize">{user.role}</span>
+                  <span className="capitalize">{user.role}</span>
                 </Badge>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-gray-300">Member Since</span>
+                <span className="text-slate-300">Member Since</span>
                 <span className="text-white">
                   {user.createdAt instanceof Date
                     ? user.createdAt.toLocaleDateString()
@@ -300,7 +292,7 @@ const ProfilePage = () => {
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-gray-300">Last Active</span>
+                <span className="text-slate-300">Last Active</span>
                 <span className="text-white">
                   {user.lastActiveAt instanceof Date
                     ? user.lastActiveAt.toLocaleDateString()
@@ -311,10 +303,10 @@ const ProfilePage = () => {
           </Card>
 
           {/* Edit Profile Form */}
-          <Card className="bg-gray-800 border-gray-700">
+          <Card className="bg-slate-950 border-slate-800">
             <CardHeader>
               <CardTitle className="text-white">Edit Profile</CardTitle>
-              <CardDescription className="text-gray-400">
+              <CardDescription className="text-slate-400">
                 Update your profile information and password
               </CardDescription>
             </CardHeader>
@@ -322,73 +314,54 @@ const ProfilePage = () => {
               <form onSubmit={handleSubmit} className="space-y-4">
                 {/* Display Name */}
                 <div className="space-y-2">
-                  <label
-                    htmlFor="displayName"
-                    className="text-sm font-medium text-gray-300"
-                  >
+                  <label htmlFor="displayName" className="text-sm font-medium text-slate-300">
                     Display Name
                   </label>
                   <Input
                     id="displayName"
                     type="text"
                     value={formData.displayName}
-                    onChange={(e) =>
-                      handleInputChange("displayName", e.target.value)
-                    }
+                    onChange={(e) => handleInputChange("displayName", e.target.value)}
                     placeholder="How others will see you"
-                    className="bg-gray-700 border-gray-600 text-white placeholder-gray-400"
+                    className={inputClass}
                   />
                   {validationErrors.displayName && (
-                    <p className="text-red-400 text-xs">
-                      {validationErrors.displayName}
-                    </p>
+                    <p className="text-untele text-xs">{validationErrors.displayName}</p>
                   )}
                 </div>
 
                 {/* Email */}
                 <div className="space-y-2">
-                  <label
-                    htmlFor="email"
-                    className="text-sm font-medium text-gray-300"
-                  >
+                  <label htmlFor="email" className="text-sm font-medium text-slate-300">
                     Email
                   </label>
                   <div className="relative">
-                    <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
+                    <Mail className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 w-4 h-4" />
                     <Input
                       id="email"
                       type="email"
                       value={formData.email}
-                      onChange={(e) =>
-                        handleInputChange("email", e.target.value)
-                      }
+                      onChange={(e) => handleInputChange("email", e.target.value)}
                       placeholder="your@email.com"
-                      className="bg-gray-700 border-gray-600 text-white placeholder-gray-400 pl-10"
+                      className={`${inputClass} pl-10`}
                     />
                   </div>
                   {validationErrors.email && (
-                    <p className="text-red-400 text-xs">
-                      {validationErrors.email}
-                    </p>
+                    <p className="text-untele text-xs">{validationErrors.email}</p>
                   )}
                 </div>
 
-                <Separator className="bg-gray-600" />
+                <Separator className="bg-slate-800" />
 
                 <div className="space-y-4">
-                  <h3 className="text-lg font-medium text-white">
-                    Change Password
-                  </h3>
-                  <p className="text-sm text-gray-400">
-                    Leave blank to keep your current password
-                  </p>
+                  <div>
+                    <h3 className="text-lg font-medium text-white">Change Password</h3>
+                    <p className="text-sm text-slate-400">Leave blank to keep your current password</p>
+                  </div>
 
                   {/* Current Password */}
                   <div className="space-y-2">
-                    <label
-                      htmlFor="currentPassword"
-                      className="text-sm font-medium text-gray-300"
-                    >
+                    <label htmlFor="currentPassword" className="text-sm font-medium text-slate-300">
                       Current Password
                     </label>
                     <div className="relative">
@@ -396,42 +369,26 @@ const ProfilePage = () => {
                         id="currentPassword"
                         type={showPasswords.current ? "text" : "password"}
                         value={formData.currentPassword}
-                        onChange={(e) =>
-                          handleInputChange("currentPassword", e.target.value)
-                        }
+                        onChange={(e) => handleInputChange("currentPassword", e.target.value)}
                         placeholder="Enter current password"
-                        className="bg-gray-700 border-gray-600 text-white placeholder-gray-400 pr-10"
+                        className={`${inputClass} pr-10`}
                       />
                       <button
                         type="button"
-                        onClick={() =>
-                          setShowPasswords((prev) => ({
-                            ...prev,
-                            current: !prev.current,
-                          }))
-                        }
-                        className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-300"
+                        onClick={() => setShowPasswords((prev) => ({ ...prev, current: !prev.current }))}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-300"
                       >
-                        {showPasswords.current ? (
-                          <EyeOff size={16} />
-                        ) : (
-                          <Eye size={16} />
-                        )}
+                        {showPasswords.current ? <EyeOff size={16} /> : <Eye size={16} />}
                       </button>
                     </div>
                     {validationErrors.currentPassword && (
-                      <p className="text-red-400 text-xs">
-                        {validationErrors.currentPassword}
-                      </p>
+                      <p className="text-untele text-xs">{validationErrors.currentPassword}</p>
                     )}
                   </div>
 
                   {/* New Password */}
                   <div className="space-y-2">
-                    <label
-                      htmlFor="newPassword"
-                      className="text-sm font-medium text-gray-300"
-                    >
+                    <label htmlFor="newPassword" className="text-sm font-medium text-slate-300">
                       New Password
                     </label>
                     <div className="relative">
@@ -439,42 +396,26 @@ const ProfilePage = () => {
                         id="newPassword"
                         type={showPasswords.new ? "text" : "password"}
                         value={formData.newPassword}
-                        onChange={(e) =>
-                          handleInputChange("newPassword", e.target.value)
-                        }
+                        onChange={(e) => handleInputChange("newPassword", e.target.value)}
                         placeholder="Enter new password"
-                        className="bg-gray-700 border-gray-600 text-white placeholder-gray-400 pr-10"
+                        className={`${inputClass} pr-10`}
                       />
                       <button
                         type="button"
-                        onClick={() =>
-                          setShowPasswords((prev) => ({
-                            ...prev,
-                            new: !prev.new,
-                          }))
-                        }
-                        className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-300"
+                        onClick={() => setShowPasswords((prev) => ({ ...prev, new: !prev.new }))}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-300"
                       >
-                        {showPasswords.new ? (
-                          <EyeOff size={16} />
-                        ) : (
-                          <Eye size={16} />
-                        )}
+                        {showPasswords.new ? <EyeOff size={16} /> : <Eye size={16} />}
                       </button>
                     </div>
                     {validationErrors.newPassword && (
-                      <p className="text-red-400 text-xs">
-                        {validationErrors.newPassword}
-                      </p>
+                      <p className="text-untele text-xs">{validationErrors.newPassword}</p>
                     )}
                   </div>
 
                   {/* Confirm Password */}
                   <div className="space-y-2">
-                    <label
-                      htmlFor="confirmPassword"
-                      className="text-sm font-medium text-gray-300"
-                    >
+                    <label htmlFor="confirmPassword" className="text-sm font-medium text-slate-300">
                       Confirm New Password
                     </label>
                     <div className="relative">
@@ -482,33 +423,20 @@ const ProfilePage = () => {
                         id="confirmPassword"
                         type={showPasswords.confirm ? "text" : "password"}
                         value={formData.confirmPassword}
-                        onChange={(e) =>
-                          handleInputChange("confirmPassword", e.target.value)
-                        }
+                        onChange={(e) => handleInputChange("confirmPassword", e.target.value)}
                         placeholder="Confirm new password"
-                        className="bg-gray-700 border-gray-600 text-white placeholder-gray-400 pr-10"
+                        className={`${inputClass} pr-10`}
                       />
                       <button
                         type="button"
-                        onClick={() =>
-                          setShowPasswords((prev) => ({
-                            ...prev,
-                            confirm: !prev.confirm,
-                          }))
-                        }
-                        className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-300"
+                        onClick={() => setShowPasswords((prev) => ({ ...prev, confirm: !prev.confirm }))}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-300"
                       >
-                        {showPasswords.confirm ? (
-                          <EyeOff size={16} />
-                        ) : (
-                          <Eye size={16} />
-                        )}
+                        {showPasswords.confirm ? <EyeOff size={16} /> : <Eye size={16} />}
                       </button>
                     </div>
                     {validationErrors.confirmPassword && (
-                      <p className="text-red-400 text-xs">
-                        {validationErrors.confirmPassword}
-                      </p>
+                      <p className="text-untele text-xs">{validationErrors.confirmPassword}</p>
                     )}
                   </div>
                 </div>
@@ -517,16 +445,12 @@ const ProfilePage = () => {
                   <Alert
                     className={
                       message.type === "error"
-                        ? "bg-red-900/20 border-red-800"
-                        : "bg-green-900/20 border-green-800"
+                        ? "bg-untele/10 border-untele/30"
+                        : "bg-emerald-500/10 border-emerald-500/30"
                     }
                   >
                     <AlertDescription
-                      className={
-                        message.type === "error"
-                          ? "text-red-400"
-                          : "text-green-400"
-                      }
+                      className={message.type === "error" ? "text-untele" : "text-emerald-400"}
                     >
                       {message.text}
                     </AlertDescription>
@@ -536,7 +460,7 @@ const ProfilePage = () => {
                 <Button
                   type="submit"
                   disabled={isLoading}
-                  className="w-full bg-primary-600 hover:bg-primary-700 text-white"
+                  className="w-full bg-untele hover:bg-red-700 text-white"
                 >
                   {isLoading ? (
                     "Saving..."

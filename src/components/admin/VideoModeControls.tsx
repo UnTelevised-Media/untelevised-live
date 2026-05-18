@@ -213,10 +213,10 @@ const VideoModeControls = ({
 
   if (isLoading) {
     return (
-      <div className={cn("p-6 bg-dark-800 rounded-lg", className)}>
+      <div className={cn("p-6 bg-slate-900 rounded-lg", className)}>
         <div className="flex items-center justify-center">
-          <RefreshCw className="w-6 h-6 animate-spin text-primary-500" />
-          <span className="ml-2 text-gray-300">
+          <RefreshCw className="w-6 h-6 animate-spin text-untele" />
+          <span className="ml-2 text-slate-300">
             Loading video configuration...
           </span>
         </div>
@@ -226,14 +226,14 @@ const VideoModeControls = ({
 
   if (error) {
     return (
-      <div className={cn("p-6 bg-dark-800 rounded-lg", className)}>
+      <div className={cn("p-6 bg-slate-900 rounded-lg", className)}>
         <div className="flex items-center text-red-400">
           <AlertTriangle className="w-6 h-6 mr-2" />
           <span>Error: {error}</span>
         </div>
         <button
           onClick={refreshConfig}
-          className="mt-4 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
+          className="mt-4 px-4 py-2 bg-untele text-white rounded-lg hover:bg-red-700 transition-colors"
         >
           Retry
         </button>
@@ -243,13 +243,13 @@ const VideoModeControls = ({
 
   if (!currentMode) {
     return (
-      <div className={cn("p-6 bg-dark-800 rounded-lg", className)}>
+      <div className={cn("p-6 bg-slate-900 rounded-lg", className)}>
         <div className="text-center">
-          <Settings className="w-12 h-12 mx-auto mb-4 text-gray-400" />
-          <h3 className="text-lg font-semibold text-white mb-2">
+          <Settings className="w-12 h-12 mx-auto mb-4 text-slate-400" />
+          <h3 className="text-lg font-black text-white mb-2">
             No Video Mode Configured
           </h3>
-          <p className="text-gray-400 mb-6">
+          <p className="text-slate-400 mb-6">
             Choose a video display mode to get started
           </p>
 
@@ -257,21 +257,21 @@ const VideoModeControls = ({
             <button
               onClick={() => handleModeSwitch("primary")}
               disabled={isSaving}
-              className="p-4 bg-dark-700 hover:bg-dark-600 rounded-lg border border-dark-600 hover:border-primary-500 transition-colors disabled:opacity-50"
+              className="p-4 bg-slate-800 hover:bg-slate-700 rounded-lg border border-slate-700 hover:border-untele/40 transition-colors disabled:opacity-50"
             >
-              <Monitor className="w-8 h-8 mx-auto mb-2 text-primary-500" />
+              <Monitor className="w-8 h-8 mx-auto mb-2 text-untele" />
               <h4 className="font-semibold text-white">Primary Video</h4>
-              <p className="text-sm text-gray-400">Single main video feed</p>
+              <p className="text-sm text-slate-400">Single main video feed</p>
             </button>
 
             <button
               onClick={() => handleModeSwitch("stream-wall")}
               disabled={isSaving}
-              className="p-4 bg-dark-700 hover:bg-dark-600 rounded-lg border border-dark-600 hover:border-primary-500 transition-colors disabled:opacity-50"
+              className="p-4 bg-slate-800 hover:bg-slate-700 rounded-lg border border-slate-700 hover:border-untele/40 transition-colors disabled:opacity-50"
             >
-              <Grid3X3 className="w-8 h-8 mx-auto mb-2 text-primary-500" />
+              <Grid3X3 className="w-8 h-8 mx-auto mb-2 text-untele" />
               <h4 className="font-semibold text-white">Stream Wall</h4>
-              <p className="text-sm text-gray-400">
+              <p className="text-sm text-slate-400">
                 Multiple video feeds in a grid
               </p>
             </button>
@@ -284,21 +284,21 @@ const VideoModeControls = ({
   return (
     <div className={cn("space-y-6", className)}>
       {/* Mode Selector */}
-      <div className="bg-dark-800 rounded-lg p-6">
+      <div className="bg-slate-900 rounded-lg p-6">
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-lg font-semibold text-white">
+          <h3 className="text-lg font-black text-white">
             Video Display Mode
           </h3>
           <div className="flex items-center space-x-4">
             {/* Edit Mode Toggle */}
             <div className="flex items-center space-x-2">
-              <span className="text-sm text-gray-300">Edit Mode</span>
+              <span className="text-sm text-slate-300">Edit Mode</span>
               <button
                 onClick={() => setIsEditing(!isEditing)}
                 disabled={isSaving}
                 className={cn(
                   "relative inline-flex h-6 w-11 items-center rounded-full transition-colors disabled:opacity-50",
-                  isEditing ? "bg-primary-600" : "bg-gray-600"
+                  isEditing ? "bg-untele" : "bg-slate-800"
                 )}
               >
                 <span
@@ -316,7 +316,7 @@ const VideoModeControls = ({
                 <button
                   onClick={handleCancelEdit}
                   disabled={isSaving}
-                  className="flex items-center space-x-2 px-3 py-2 bg-gray-600 hover:bg-gray-700 text-white rounded-lg transition-colors disabled:opacity-50"
+                  className="flex items-center space-x-2 px-3 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-lg transition-colors disabled:opacity-50"
                 >
                   <X className="w-4 h-4" />
                   <span className="text-sm font-medium">Cancel</span>
@@ -346,8 +346,8 @@ const VideoModeControls = ({
               className={cn(
                 "p-3 rounded-lg border",
                 currentMode.mode === "primary"
-                  ? "bg-primary-600 border-primary-500 text-white"
-                  : "bg-dark-700 border-dark-600 text-gray-300"
+                  ? "bg-untele border-untele/40 text-white"
+                  : "bg-slate-800 border-slate-700 text-slate-300"
               )}
             >
               {currentMode.mode === "primary" ? (
@@ -362,7 +362,7 @@ const VideoModeControls = ({
                   ? "Primary Video Mode"
                   : "Stream Wall Mode"}
               </h3>
-              <p className="text-sm text-gray-400">
+              <p className="text-sm text-slate-400">
                 {currentMode.mode === "primary"
                   ? "Single main video feed"
                   : "Multiple video feeds in a grid"}
@@ -375,7 +375,7 @@ const VideoModeControls = ({
               <button
                 onClick={() => handleModeSwitch("stream-wall")}
                 disabled={isSaving}
-                className="flex items-center space-x-2 px-4 py-2 bg-dark-700 hover:bg-dark-600 border border-dark-600 hover:border-primary-500 text-gray-300 hover:text-white rounded-lg transition-colors disabled:opacity-50"
+                className="flex items-center space-x-2 px-4 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 hover:border-untele/40 text-slate-300 hover:text-white rounded-lg transition-colors disabled:opacity-50"
               >
                 <Grid3X3 className="w-4 h-4" />
                 <span className="text-sm font-medium">Open Stream Wall</span>
@@ -386,7 +386,7 @@ const VideoModeControls = ({
               <button
                 onClick={() => handleModeSwitch("primary")}
                 disabled={isSaving}
-                className="flex items-center space-x-2 px-4 py-2 bg-dark-700 hover:bg-dark-600 border border-dark-600 hover:border-primary-500 text-gray-300 hover:text-white rounded-lg transition-colors disabled:opacity-50"
+                className="flex items-center space-x-2 px-4 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 hover:border-untele/40 text-slate-300 hover:text-white rounded-lg transition-colors disabled:opacity-50"
               >
                 <Monitor className="w-4 h-4" />
                 <span className="text-sm font-medium">Switch to Primary Video</span>
@@ -428,8 +428,8 @@ const VideoModeControls = ({
       )}
 
       {/* Configuration Info */}
-      <div className="bg-dark-800 rounded-lg p-4">
-        <div className="flex items-center justify-between text-sm text-gray-400">
+      <div className="bg-slate-900 rounded-lg p-4">
+        <div className="flex items-center justify-between text-sm text-slate-400">
           <span>Last updated: {currentMode.lastUpdated.toLocaleString()}</span>
           {currentMode.updatedBy && <span>by {currentMode.updatedBy}</span>}
         </div>

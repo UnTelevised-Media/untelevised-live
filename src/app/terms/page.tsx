@@ -9,27 +9,27 @@ export const metadata: Metadata = {
 
 const TermsPage = () => {
   return (
-    <div className="min-h-screen bg-dark-900 text-white">
+    <div className="min-h-screen bg-black text-white">
       <div className="container mx-auto px-4 py-8">
         {/* Header */}
         <div className="text-center mb-12">
-          <h1 className="text-4xl font-bold mb-4">Terms of Service</h1>
-          <p className="text-gray-400 text-lg max-w-2xl mx-auto">
+          <h1 className="text-4xl font-black uppercase tracking-widest mb-4">Terms of Service</h1>
+          <p className="text-slate-300 text-lg max-w-2xl mx-auto">
             Please read these terms carefully before using UnTelevised Live
             platform
           </p>
-          <p className="text-gray-500 text-sm mt-4">
+          <p className="text-slate-400 text-sm mt-4">
             Last updated: {new Date().toLocaleDateString()}
           </p>
         </div>
 
         {/* Agreement */}
-        <div className="bg-dark-800 rounded-lg p-8 mb-8">
+        <div className="bg-slate-900 rounded-lg border border-slate-700 p-8 mb-8">
           <div className="flex items-center mb-4">
             <FileText className="w-6 h-6 mr-3 text-blue-500" />
-            <h2 className="text-2xl font-bold">Agreement to Terms</h2>
+            <h2 className="text-2xl font-black">Agreement to Terms</h2>
           </div>
-          <p className="text-gray-300 leading-relaxed">
+          <p className="text-slate-200 leading-relaxed">
             By accessing and using UnTelevised Live, you accept and agree to be
             bound by the terms and provision of this agreement. If you do not
             agree to abide by the above, please do not use this service.
@@ -38,12 +38,12 @@ const TermsPage = () => {
 
         {/* Service Description */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
-          <div className="bg-dark-800 rounded-lg p-6">
+          <div className="bg-slate-900 rounded-lg border border-slate-700 p-6">
             <div className="flex items-center mb-4">
               <Users className="w-5 h-5 mr-2 text-green-500" />
-              <h3 className="text-xl font-bold">Service Description</h3>
+              <h3 className="text-xl font-black">Service Description</h3>
             </div>
-            <div className="space-y-4 text-gray-300">
+            <div className="space-y-4 text-slate-200">
               <p className="text-sm">
                 UnTelevised Live is a live streaming platform that aggregates
                 content from various sources and provides real-time chat and
@@ -54,29 +54,29 @@ const TermsPage = () => {
                   Platform Features
                 </h4>
                 <ul className="text-sm space-y-1 ml-4">
-                  <li>â€¢ Live video streaming aggregation</li>
-                  <li>â€¢ Real-time chat and community interaction</li>
-                  <li>â€¢ User accounts and profiles</li>
-                  <li>â€¢ Content moderation and safety tools</li>
+                  <li>• Live video streaming aggregation</li>
+                  <li>• Real-time chat and community interaction</li>
+                  <li>• User accounts and profiles</li>
+                  <li>• Content moderation and safety tools</li>
                 </ul>
               </div>
             </div>
           </div>
 
-          <div className="bg-dark-800 rounded-lg p-6">
+          <div className="bg-slate-900 rounded-lg border border-slate-700 p-6">
             <div className="flex items-center mb-4">
               <Shield className="w-5 h-5 mr-2 text-purple-500" />
-              <h3 className="text-xl font-bold">User Responsibilities</h3>
+              <h3 className="text-xl font-black">User Responsibilities</h3>
             </div>
-            <div className="space-y-4 text-gray-300">
+            <div className="space-y-4 text-slate-200">
               <div>
                 <h4 className="font-semibold text-blue-400 mb-2">
                   Account Security
                 </h4>
                 <ul className="text-sm space-y-1 ml-4">
-                  <li>â€¢ Maintain confidentiality of account credentials</li>
-                  <li>â€¢ Notify us of unauthorized access</li>
-                  <li>â€¢ Use accurate and current information</li>
+                  <li>• Maintain confidentiality of account credentials</li>
+                  <li>• Notify us of unauthorized access</li>
+                  <li>• Use accurate and current information</li>
                 </ul>
               </div>
               <div>
@@ -84,9 +84,9 @@ const TermsPage = () => {
                   Acceptable Use
                 </h4>
                 <ul className="text-sm space-y-1 ml-4">
-                  <li>â€¢ Follow community guidelines and rules</li>
-                  <li>â€¢ Respect other users and content creators</li>
-                  <li>â€¢ Use the platform for lawful purposes only</li>
+                  <li>• Follow community guidelines and rules</li>
+                  <li>• Respect other users and content creators</li>
+                  <li>• Use the platform for lawful purposes only</li>
                 </ul>
               </div>
             </div>
@@ -94,41 +94,41 @@ const TermsPage = () => {
         </div>
 
         {/* Prohibited Activities */}
-        <div className="bg-dark-800 rounded-lg p-8 mb-8">
+        <div className="bg-slate-900 rounded-lg border border-slate-700 p-8 mb-8">
           <div className="flex items-center mb-4">
             <AlertTriangle className="w-6 h-6 mr-3 text-red-500" />
-            <h2 className="text-2xl font-bold">Prohibited Activities</h2>
+            <h2 className="text-2xl font-black">Prohibited Activities</h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
               <h3 className="font-bold mb-3 text-red-400">
                 Content Violations
               </h3>
-              <ul className="text-gray-300 text-sm space-y-2">
-                <li>â€¢ Posting illegal, harmful, or offensive content</li>
-                <li>â€¢ Copyright infringement or unauthorized use</li>
-                <li>â€¢ Harassment, hate speech, or discrimination</li>
-                <li>â€¢ Spam, misleading, or deceptive content</li>
+              <ul className="text-slate-200 text-sm space-y-2">
+                <li>• Posting illegal, harmful, or offensive content</li>
+                <li>• Copyright infringement or unauthorized use</li>
+                <li>• Harassment, hate speech, or discrimination</li>
+                <li>• Spam, misleading, or deceptive content</li>
               </ul>
             </div>
             <div>
               <h3 className="font-bold mb-3 text-orange-400">
                 Technical Violations
               </h3>
-              <ul className="text-gray-300 text-sm space-y-2">
-                <li>â€¢ Attempting to hack or compromise security</li>
-                <li>â€¢ Using automated tools or bots</li>
-                <li>â€¢ Interfering with platform functionality</li>
-                <li>â€¢ Reverse engineering or unauthorized access</li>
+              <ul className="text-slate-200 text-sm space-y-2">
+                <li>• Attempting to hack or compromise security</li>
+                <li>• Using automated tools or bots</li>
+                <li>• Interfering with platform functionality</li>
+                <li>• Reverse engineering or unauthorized access</li>
               </ul>
             </div>
           </div>
         </div>
 
         {/* Intellectual Property */}
-        <div className="bg-dark-800 rounded-lg p-8 mb-8">
-          <h2 className="text-2xl font-bold mb-4">Intellectual Property</h2>
-          <div className="space-y-4 text-gray-300">
+        <div className="bg-slate-900 rounded-lg border border-slate-700 p-8 mb-8">
+          <h2 className="text-2xl font-black mb-4">Intellectual Property</h2>
+          <div className="space-y-4 text-slate-200">
             <div>
               <h3 className="font-semibold text-blue-400 mb-2">
                 Platform Content
@@ -164,9 +164,9 @@ const TermsPage = () => {
 
         {/* Disclaimers */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
-          <div className="bg-dark-800 rounded-lg p-6">
-            <h3 className="text-xl font-bold mb-4">Service Availability</h3>
-            <div className="space-y-3 text-gray-300 text-sm">
+          <div className="bg-slate-900 rounded-lg border border-slate-700 p-6">
+            <h3 className="text-xl font-black mb-4">Service Availability</h3>
+            <div className="space-y-3 text-slate-200 text-sm">
               <p>
                 We strive to provide reliable service but cannot guarantee 100%
                 uptime. The service may be temporarily unavailable due to
@@ -179,9 +179,9 @@ const TermsPage = () => {
             </div>
           </div>
 
-          <div className="bg-dark-800 rounded-lg p-6">
-            <h3 className="text-xl font-bold mb-4">Limitation of Liability</h3>
-            <div className="space-y-3 text-gray-300 text-sm">
+          <div className="bg-slate-900 rounded-lg border border-slate-700 p-6">
+            <h3 className="text-xl font-black mb-4">Limitation of Liability</h3>
+            <div className="space-y-3 text-slate-200 text-sm">
               <p>
                 UnTelevised Live is provided &quot;as is&quot; without
                 warranties of any kind. We are not liable for any damages
@@ -197,19 +197,19 @@ const TermsPage = () => {
         </div>
 
         {/* Termination */}
-        <div className="bg-dark-800 rounded-lg p-8 mb-8">
-          <h2 className="text-2xl font-bold mb-4">Account Termination</h2>
+        <div className="bg-slate-900 rounded-lg border border-slate-700 p-8 mb-8">
+          <h2 className="text-2xl font-black mb-4">Account Termination</h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div>
               <h3 className="font-bold mb-3 text-blue-400">By You</h3>
-              <p className="text-gray-300 text-sm">
+              <p className="text-slate-200 text-sm">
                 You may terminate your account at any time by contacting support
                 or using the account deletion feature in your settings.
               </p>
             </div>
             <div>
               <h3 className="font-bold mb-3 text-red-400">By Us</h3>
-              <p className="text-gray-300 text-sm">
+              <p className="text-slate-200 text-sm">
                 We may suspend or terminate accounts that violate these terms,
                 engage in prohibited activities, or pose a risk to our
                 community.
@@ -219,14 +219,14 @@ const TermsPage = () => {
         </div>
 
         {/* Changes to Terms */}
-        <div className="bg-dark-800 rounded-lg p-8 mb-8">
-          <h2 className="text-2xl font-bold mb-4">Changes to Terms</h2>
-          <p className="text-gray-300 mb-4">
+        <div className="bg-slate-900 rounded-lg border border-slate-700 p-8 mb-8">
+          <h2 className="text-2xl font-black mb-4">Changes to Terms</h2>
+          <p className="text-slate-200 mb-4">
             We may update these terms from time to time. We will notify users of
             significant changes through the platform or via email. Continued use
             of the service after changes constitutes acceptance.
           </p>
-          <p className="text-gray-400 text-sm">
+          <p className="text-slate-300 text-sm">
             For questions about these terms, please{" "}
             <a href="/contact" className="text-blue-400 hover:underline">
               contact us
@@ -236,15 +236,15 @@ const TermsPage = () => {
         </div>
 
         {/* Contact */}
-        <div className="bg-dark-800 rounded-lg p-8 text-center">
-          <h2 className="text-2xl font-bold mb-4">Questions About Terms?</h2>
-          <p className="text-gray-400 mb-6">
+        <div className="bg-slate-900 rounded-lg border border-untele/30 p-8 text-center">
+          <h2 className="text-2xl font-black mb-4">Questions About Terms?</h2>
+          <p className="text-slate-300 mb-6">
             If you have questions about these terms of service, please
             don&apos;t hesitate to contact us.
           </p>
           <a
             href="/contact"
-            className="inline-block bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-lg transition-colors"
+            className="inline-block bg-untele hover:bg-red-700 text-white px-6 py-3 transition-colors font-black uppercase tracking-widest text-xs"
           >
             Contact Us
           </a>

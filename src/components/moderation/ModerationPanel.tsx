@@ -8,15 +8,10 @@ import {
   Ban,
   Clock,
   MessageSquareX,
-  Users,
   Filter,
-  Settings,
   AlertTriangle,
-  CheckCircle,
   XCircle,
   Eye,
-  Trash2,
-  UserX,
   Timer,
 } from "lucide-react";
 import AppealSystem from "./AppealSystem";
@@ -48,13 +43,13 @@ interface QuickAction {
 }
 
 const ModerationPanel = ({
-  roomId = "main",
+  roomId: _roomId = "main",
   className,
   onClose,
 }: ModerationPanelProps) => {
-  const { hasPermission, state } = useUser();
+  const { hasPermission } = useUser();
   const [stats, setStats] = useState<ModerationStats | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<
     "actions" | "filters" | "appeals" | "logs"
@@ -159,13 +154,13 @@ const ModerationPanel = ({
 
   if (!canModerate) {
     return (
-      <div className={cn("bg-gray-800 rounded-lg p-6", className)}>
+      <div className={cn("bg-slate-950 border border-slate-800 rounded-lg p-6", className)}>
         <div className="text-center">
-          <Shield className="w-12 h-12 text-red-500 mx-auto mb-4" />
-          <h3 className="text-lg font-semibold text-white mb-2">
+          <Shield className="w-12 h-12 text-untele mx-auto mb-4" />
+          <h3 className="text-lg font-black text-white mb-2">
             Access Denied
           </h3>
-          <p className="text-gray-400">
+          <p className="text-slate-400">
             You don&apos;t have permission to access moderation tools.
           </p>
         </div>
@@ -174,17 +169,17 @@ const ModerationPanel = ({
   }
 
   return (
-    <div className={cn("bg-gray-800 rounded-lg", className)}>
+    <div className={cn("bg-slate-950 border border-slate-800 rounded-lg", className)}>
       {/* Header */}
-      <div className="flex items-center justify-between p-4 border-b border-gray-700">
+      <div className="flex items-center justify-between p-4 border-b border-slate-700">
         <div className="flex items-center gap-3">
-          <Shield className="w-6 h-6 text-blue-500" />
-          <h3 className="text-lg font-semibold text-white">Moderation Panel</h3>
+          <Shield className="w-6 h-6 text-untele" />
+          <h3 className="text-lg font-black text-white">Moderation Panel</h3>
         </div>
         {onClose && (
           <button
             onClick={onClose}
-            className="p-1 text-gray-400 hover:text-white transition-colors"
+            className="p-1 text-slate-400 hover:text-white transition-colors"
           >
             <XCircle className="w-5 h-5" />
           </button>
@@ -193,45 +188,45 @@ const ModerationPanel = ({
 
       {/* Stats Overview */}
       {stats && (
-        <div className="p-4 border-b border-gray-700">
+        <div className="p-4 border-b border-slate-700">
           <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
             <div className="text-center">
-              <div className="text-2xl font-bold text-white">
+              <div className="text-2xl font-black text-white">
                 {stats.totalActions}
               </div>
-              <div className="text-xs text-gray-400">Total Actions</div>
+              <div className="text-xs text-slate-400">Total Actions</div>
             </div>
             <div className="text-center">
-              <div className="text-2xl font-bold text-blue-400">
+              <div className="text-2xl font-black text-blue-400">
                 {stats.actionsToday}
               </div>
-              <div className="text-xs text-gray-400">Today</div>
+              <div className="text-xs text-slate-400">Today</div>
             </div>
             <div className="text-center">
-              <div className="text-2xl font-bold text-orange-400">
+              <div className="text-2xl font-black text-orange-400">
                 {stats.activeTimeouts}
               </div>
-              <div className="text-xs text-gray-400">Active Timeouts</div>
+              <div className="text-xs text-slate-400">Active Timeouts</div>
             </div>
             <div className="text-center">
-              <div className="text-2xl font-bold text-red-400">
+              <div className="text-2xl font-black text-red-400">
                 {stats.activeBans}
               </div>
-              <div className="text-xs text-gray-400">Active Bans</div>
+              <div className="text-xs text-slate-400">Active Bans</div>
             </div>
             <div className="text-center">
-              <div className="text-2xl font-bold text-yellow-400">
+              <div className="text-2xl font-black text-yellow-400">
                 {stats.pendingAppeals}
               </div>
-              <div className="text-xs text-gray-400">Pending Appeals</div>
+              <div className="text-xs text-slate-400">Pending Appeals</div>
             </div>
           </div>
         </div>
       )}
 
       {/* Quick Actions */}
-      <div className="p-4 border-b border-gray-700">
-        <h4 className="text-sm font-medium text-gray-300 mb-3">
+      <div className="p-4 border-b border-slate-700">
+        <h4 className="text-sm font-medium text-slate-300 mb-3">
           Quick Actions
         </h4>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
@@ -253,7 +248,7 @@ const ModerationPanel = ({
       </div>
 
       {/* Tabs */}
-      <div className="flex border-b border-gray-700">
+      <div className="flex border-b border-slate-700">
         {[
           {
             id: "actions",
@@ -290,8 +285,8 @@ const ModerationPanel = ({
               className={cn(
                 "flex items-center gap-2 px-4 py-3 text-sm font-medium transition-colors",
                 activeTab === tab.id
-                  ? "text-blue-400 border-b-2 border-blue-400"
-                  : "text-gray-400 hover:text-white"
+                  ? "text-untele border-b-2 border-untele"
+                  : "text-slate-400 hover:text-white"
               )}
             >
               {tab.icon}
@@ -306,11 +301,11 @@ const ModerationPanel = ({
         {activeTab === "actions" && (
           <div className="space-y-4">
             <div className="text-center py-8">
-              <Shield className="w-12 h-12 text-gray-600 mx-auto mb-4" />
-              <p className="text-gray-400">
+              <Shield className="w-12 h-12 text-slate-600 mx-auto mb-4" />
+              <p className="text-slate-400">
                 Moderation actions will appear here
               </p>
-              <p className="text-sm text-gray-500 mt-2">
+              <p className="text-sm text-slate-500 mt-2">
                 Use quick actions above or right-click on messages for
                 moderation options
               </p>
@@ -327,11 +322,11 @@ const ModerationPanel = ({
 
       {/* Error Display */}
       {error && (
-        <div className="p-4 border-t border-gray-700">
-          <div className="bg-red-900/20 border border-red-700 rounded p-3">
+        <div className="p-4 border-t border-slate-700">
+          <div className="bg-untele/10 border border-untele/30 rounded-lg p-3">
             <div className="flex items-center">
-              <AlertTriangle className="w-5 h-5 text-red-400 mr-2" />
-              <p className="text-red-400 text-sm">{error}</p>
+              <AlertTriangle className="w-5 h-5 text-untele mr-2" />
+              <p className="text-untele text-sm">{error}</p>
             </div>
           </div>
         </div>

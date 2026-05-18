@@ -14,7 +14,6 @@ import {
 } from "@/components/ui/card";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { EnhancedAvatar } from "@/components/ui/enhanced-avatar";
@@ -47,13 +46,11 @@ const AccountSettingsPage = () => {
     text: string;
   } | null>(null);
 
-  // Profile form data
   const [profileData, setProfileData] = useState({
     displayName: "",
     email: "",
   });
 
-  // Username change data
   const [usernameData, setUsernameData] = useState({
     newUsername: "",
     isChecking: false,
@@ -62,7 +59,6 @@ const AccountSettingsPage = () => {
     checkTimeout: null as NodeJS.Timeout | null,
   });
 
-  // Password change data
   const [passwordData, setPasswordData] = useState({
     currentPassword: "",
     newPassword: "",
@@ -75,39 +71,29 @@ const AccountSettingsPage = () => {
     confirm: false,
   });
 
-  // Avatar upload data
   const [avatarData, setAvatarData] = useState({
     file: null as File | null,
     preview: null as string | null,
     isUploading: false,
   });
 
-  // Validation errors
-  const [validationErrors, setValidationErrors] = useState<
-    Record<string, string>
-  >({});
+  const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
 
-  // Handle authentication state and redirect if needed
   useEffect(() => {
-    // Don't redirect while still loading user data
     if (state.isLoading) {
       return undefined;
     }
 
-    // Check if we have a token in localStorage before redirecting
     const hasToken =
       typeof window !== "undefined" && localStorage.getItem("authToken");
 
-    // Only redirect if we're sure there's no authentication
     if (!state.isAuthenticated && !user && !hasToken) {
-      // Add a small delay to prevent rapid redirects and allow for auth state to settle
       const timer = setTimeout(() => {
         router.push("/login");
       }, 500);
       return () => clearTimeout(timer);
     }
 
-    // Initialize form data once user is loaded
     if (user) {
       setProfileData({
         displayName: user.displayName ?? "",
@@ -118,7 +104,6 @@ const AccountSettingsPage = () => {
     return undefined;
   }, [state.isAuthenticated, state.isLoading, user, router]);
 
-  // Clear message after 5 seconds
   useEffect(() => {
     if (message) {
       const timer = setTimeout(() => setMessage(null), 5000);
@@ -137,14 +122,11 @@ const AccountSettingsPage = () => {
     } else if (section === "username") {
       setUsernameData((prev) => ({ ...prev, [field]: value }));
 
-      // Check username availability with debouncing
       if (field === "newUsername" && value.trim().length >= 3) {
-        // Clear existing timeout
         if (usernameData.checkTimeout) {
           clearTimeout(usernameData.checkTimeout);
         }
 
-        // Set new timeout
         const timeout = setTimeout(() => {
           checkUsernameAvailability(value.trim());
         }, 500);
@@ -162,7 +144,6 @@ const AccountSettingsPage = () => {
       setPasswordData((prev) => ({ ...prev, [field]: value }));
     }
 
-    // Clear validation error for this field
     if (validationErrors[field]) {
       setValidationErrors((prev) => {
         const newErrors = { ...prev };
@@ -191,8 +172,7 @@ const AccountSettingsPage = () => {
       } else if (usernameData.newUsername.length < 3) {
         errors.newUsername = "Username must be at least 3 characters";
       } else if (!/^[a-zA-Z0-9_]+$/.test(usernameData.newUsername)) {
-        errors.newUsername =
-          "Username can only contain letters, numbers, and underscores";
+        errors.newUsername = "Username can only contain letters, numbers, and underscores";
       }
     } else if (section === "password") {
       if (!passwordData.currentPassword) {
@@ -212,16 +192,16 @@ const AccountSettingsPage = () => {
     return Object.keys(errors).length === 0;
   };
 
-  const getRoleBadgeVariant = (role: string) => {
+  const getRoleBadgeClass = (role: string) => {
     switch (role) {
       case "admin":
-        return "destructive";
+        return "bg-untele/20 text-untele border-untele/30";
       case "moderator":
-        return "default";
+        return "bg-amethyst-500/20 text-amethyst-400 border-amethyst-500/30";
       case "streamer":
-        return "secondary";
+        return "bg-azure-500/20 text-azure-400 border-azure-500/30";
       default:
-        return "outline";
+        return "bg-slate-900 text-slate-300 border-slate-700";
     }
   };
 
@@ -236,7 +216,6 @@ const AccountSettingsPage = () => {
     }
   };
 
-  // Check username availability
   const checkUsernameAvailability = async (username: string) => {
     if (!username || username.length < 3) {
       return;
@@ -279,7 +258,6 @@ const AccountSettingsPage = () => {
     }
   };
 
-  // Handle username change
   const handleUsernameChange = async () => {
     if (!usernameData.newUsername || usernameData.isAvailable !== true) {
       return;
@@ -295,9 +273,7 @@ const AccountSettingsPage = () => {
           "Content-Type": "application/json",
           Authorization: `Bearer ${localStorage.getItem("authToken")}`,
         },
-        body: JSON.stringify({
-          newUsername: usernameData.newUsername,
-        }),
+        body: JSON.stringify({ newUsername: usernameData.newUsername }),
       });
 
       const data = (await response.json()) as {
@@ -307,7 +283,6 @@ const AccountSettingsPage = () => {
       };
 
       if (response.ok && data.success) {
-        // Update user in context
         if (updateUser && data.data?.user) {
           updateUser(data.data.user);
         }
@@ -334,7 +309,6 @@ const AccountSettingsPage = () => {
     }
   };
 
-  // Handle password change
   const handlePasswordChange = async () => {
     if (!validateForm("password")) {
       return;
@@ -363,11 +337,7 @@ const AccountSettingsPage = () => {
 
       if (response.ok && data.success) {
         setMessage({ type: "success", text: "Password updated successfully!" });
-        setPasswordData({
-          currentPassword: "",
-          newPassword: "",
-          confirmPassword: "",
-        });
+        setPasswordData({ currentPassword: "", newPassword: "", confirmPassword: "" });
       } else {
         setMessage({
           type: "error",
@@ -382,7 +352,6 @@ const AccountSettingsPage = () => {
     }
   };
 
-  // Handle avatar upload
   const handleAvatarUpload = async () => {
     if (!avatarData.file) {
       return;
@@ -397,9 +366,7 @@ const AccountSettingsPage = () => {
 
       const response = await fetch("/api/auth/avatar", {
         method: "POST",
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem("authToken")}`,
-        },
+        headers: { Authorization: `Bearer ${localStorage.getItem("authToken")}` },
         body: formData,
       });
 
@@ -410,17 +377,12 @@ const AccountSettingsPage = () => {
       };
 
       if (response.ok && data.success) {
-        // Update user in context
         if (updateUser && data.data?.user) {
           updateUser(data.data.user);
         }
 
         setMessage({ type: "success", text: "Avatar uploaded successfully!" });
-        setAvatarData({
-          file: null,
-          preview: null,
-          isUploading: false,
-        });
+        setAvatarData({ file: null, preview: null, isUploading: false });
       } else {
         setMessage({
           type: "error",
@@ -435,7 +397,6 @@ const AccountSettingsPage = () => {
     }
   };
 
-  // Handle avatar removal
   const handleAvatarRemove = async () => {
     setIsLoading(true);
     setMessage(null);
@@ -443,9 +404,7 @@ const AccountSettingsPage = () => {
     try {
       const response = await fetch("/api/auth/avatar", {
         method: "DELETE",
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem("authToken")}`,
-        },
+        headers: { Authorization: `Bearer ${localStorage.getItem("authToken")}` },
       });
 
       const data = (await response.json()) as {
@@ -455,11 +414,9 @@ const AccountSettingsPage = () => {
       };
 
       if (response.ok && data.success) {
-        // Update user in context
         if (updateUser && data.data?.user) {
           updateUser(data.data.user);
         }
-
         setMessage({ type: "success", text: "Avatar removed successfully!" });
       } else {
         setMessage({
@@ -475,7 +432,6 @@ const AccountSettingsPage = () => {
     }
   };
 
-  // Handle profile update
   const handleProfileUpdate = async () => {
     if (!validateForm("profile")) {
       return;
@@ -504,11 +460,9 @@ const AccountSettingsPage = () => {
       };
 
       if (response.ok && data.success) {
-        // Update user in context
         if (updateUser && data.data?.user) {
           updateUser(data.data.user);
         }
-
         setMessage({ type: "success", text: "Profile updated successfully!" });
       } else {
         setMessage({
@@ -524,127 +478,109 @@ const AccountSettingsPage = () => {
     }
   };
 
-  // Show loading state while authentication is being checked
   if (state.isLoading) {
     return (
-      <div className="min-h-screen bg-gray-900 flex items-center justify-center">
-        <div className="text-white">Loading...</div>
+      <div className="min-h-screen bg-black flex items-center justify-center">
+        <div className="text-center">
+          <div className="w-10 h-10 border-2 border-slate-800 border-t-untele rounded-full animate-spin mx-auto mb-3" />
+          <p className="text-slate-400 text-sm">Loading...</p>
+        </div>
       </div>
     );
   }
 
-  // Show loading state if not authenticated (will redirect)
   if (!state.isAuthenticated || !user) {
     return (
-      <div className="min-h-screen bg-gray-900 flex items-center justify-center">
-        <div className="text-white">Checking authentication...</div>
+      <div className="min-h-screen bg-black flex items-center justify-center">
+        <div className="text-slate-400">Checking authentication...</div>
       </div>
     );
   }
 
+  const inputClass = "bg-slate-900 border-slate-700 text-white placeholder-slate-500 focus:border-untele/60 focus:ring-1 focus:ring-untele/40";
+
   return (
-    <div className="min-h-screen bg-gray-900 p-4">
+    <div className="min-h-screen bg-black p-4">
       <div className="container mx-auto max-w-4xl">
         <div className="mb-6">
           <Link
             href="/"
-            className="inline-flex items-center text-primary-400 hover:text-primary-300 mb-4"
+            className="inline-flex items-center text-untele hover:text-untele/80 mb-4 text-sm"
           >
             <ArrowLeft className="w-4 h-4 mr-2" />
             Back to Home
           </Link>
-          <h1 className="text-3xl font-bold text-white">Account Settings</h1>
-          <p className="text-gray-400">
+          <h1 className="text-3xl font-black uppercase tracking-widest text-white">Account Settings</h1>
+          <p className="text-slate-400">
             Manage your account information and preferences
           </p>
         </div>
 
         {message && (
           <Alert
-            className={`mb-6 ${message.type === "error" ? "border-red-500" : "border-green-500"}`}
+            className={`mb-6 ${message.type === "error" ? "bg-untele/10 border-untele/30" : "bg-emerald-500/10 border-emerald-500/30"}`}
           >
             <AlertDescription
-              className={
-                message.type === "error" ? "text-red-400" : "text-green-400"
-              }
+              className={message.type === "error" ? "text-untele" : "text-emerald-400"}
             >
               {message.text}
             </AlertDescription>
           </Alert>
         )}
 
-        <Tabs
-          value={activeTab}
-          onValueChange={setActiveTab}
-          className="space-y-6"
-        >
-          <TabsList className="grid w-full grid-cols-4 bg-gray-800">
-            <TabsTrigger
-              value="profile"
-              className="data-[state=active]:bg-primary-600"
-            >
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+          <TabsList className="grid w-full grid-cols-4 bg-slate-950 border border-slate-800">
+            <TabsTrigger value="profile" className="data-[state=active]:bg-untele data-[state=active]:text-white">
               Profile
             </TabsTrigger>
-            <TabsTrigger
-              value="username"
-              className="data-[state=active]:bg-primary-600"
-            >
+            <TabsTrigger value="username" className="data-[state=active]:bg-untele data-[state=active]:text-white">
               Username
             </TabsTrigger>
-            <TabsTrigger
-              value="password"
-              className="data-[state=active]:bg-primary-600"
-            >
+            <TabsTrigger value="password" className="data-[state=active]:bg-untele data-[state=active]:text-white">
               Password
             </TabsTrigger>
-            <TabsTrigger
-              value="avatar"
-              className="data-[state=active]:bg-primary-600"
-            >
+            <TabsTrigger value="avatar" className="data-[state=active]:bg-untele data-[state=active]:text-white">
               Avatar
             </TabsTrigger>
           </TabsList>
 
           {/* Current Account Info */}
-          <Card className="bg-gray-800 border-gray-700">
+          <Card className="bg-slate-950 border-slate-800">
             <CardHeader>
               <CardTitle className="text-white flex items-center">
-                <Settings className="w-5 h-5 mr-2" />
+                <Settings className="w-5 h-5 mr-2 text-untele" />
                 Current Account Information
               </CardTitle>
-              <CardDescription className="text-gray-400">
+              <CardDescription className="text-slate-400">
                 Your current account details
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="flex items-center justify-between">
-                <span className="text-gray-300">Username</span>
+                <span className="text-slate-300">Username</span>
                 <span className="text-white font-medium">{user.username}</span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-gray-300">Display Name</span>
+                <span className="text-slate-300">Display Name</span>
                 <span className="text-white font-medium">
                   {user.displayName ?? "Not set"}
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-gray-300">Email</span>
+                <span className="text-slate-300">Email</span>
                 <span className="text-white font-medium">
                   {user.email ?? "Not set"}
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-gray-300">Role</span>
-                <Badge
-                  variant={getRoleBadgeVariant(user.role)}
-                  className="flex items-center"
-                >
+                <span className="text-slate-300">Role</span>
+                <Badge className={`flex items-center border ${getRoleBadgeClass(user.role)}`}>
                   {getRoleIcon(user.role)}
                   {user.role}
                 </Badge>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-gray-300">Member Since</span>
+                <span className="text-slate-300">Member Since</span>
                 <span className="text-white font-medium">
                   {user.createdAt instanceof Date
                     ? user.createdAt.toLocaleDateString()
@@ -656,80 +592,53 @@ const AccountSettingsPage = () => {
 
           {/* Profile Tab */}
           <TabsContent value="profile">
-            <Card className="bg-gray-800 border-gray-700">
+            <Card className="bg-slate-950 border-slate-800">
               <CardHeader>
-                <CardTitle className="text-white">
-                  Profile Information
-                </CardTitle>
-                <CardDescription className="text-gray-400">
+                <CardTitle className="text-white">Profile Information</CardTitle>
+                <CardDescription className="text-slate-400">
                   Update your display name and email address
                 </CardDescription>
               </CardHeader>
               <CardContent>
                 <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    handleProfileUpdate();
-                  }}
+                  onSubmit={(e) => { e.preventDefault(); handleProfileUpdate(); }}
                   className="space-y-4"
                 >
                   <div className="space-y-2">
-                    <label
-                      htmlFor="displayName"
-                      className="text-sm font-medium text-gray-300"
-                    >
+                    <label htmlFor="displayName" className="text-sm font-medium text-slate-300">
                       Display Name
                     </label>
                     <Input
                       id="displayName"
                       type="text"
                       value={profileData.displayName}
-                      onChange={(e) =>
-                        handleInputChange(
-                          "displayName",
-                          e.target.value,
-                          "profile"
-                        )
-                      }
+                      onChange={(e) => handleInputChange("displayName", e.target.value, "profile")}
                       placeholder="How others will see you"
-                      className="bg-gray-700 border-gray-600 text-white placeholder-gray-400"
+                      className={inputClass}
                     />
                     {validationErrors.displayName && (
-                      <p className="text-sm text-red-400">
-                        {validationErrors.displayName}
-                      </p>
+                      <p className="text-sm text-untele">{validationErrors.displayName}</p>
                     )}
                   </div>
 
                   <div className="space-y-2">
-                    <label
-                      htmlFor="email"
-                      className="text-sm font-medium text-gray-300"
-                    >
+                    <label htmlFor="email" className="text-sm font-medium text-slate-300">
                       Email Address
                     </label>
                     <Input
                       id="email"
                       type="email"
                       value={profileData.email}
-                      onChange={(e) =>
-                        handleInputChange("email", e.target.value, "profile")
-                      }
+                      onChange={(e) => handleInputChange("email", e.target.value, "profile")}
                       placeholder="your.email@example.com"
-                      className="bg-gray-700 border-gray-600 text-white placeholder-gray-400"
+                      className={inputClass}
                     />
                     {validationErrors.email && (
-                      <p className="text-sm text-red-400">
-                        {validationErrors.email}
-                      </p>
+                      <p className="text-sm text-untele">{validationErrors.email}</p>
                     )}
                   </div>
 
-                  <Button
-                    type="submit"
-                    disabled={isLoading}
-                    className="bg-primary-600 hover:bg-primary-700 text-white"
-                  >
+                  <Button type="submit" disabled={isLoading} className="bg-untele hover:bg-red-700 text-white">
                     <Save className="w-4 h-4 mr-2" />
                     {isLoading ? "Saving..." : "Save Changes"}
                   </Button>
@@ -740,28 +649,20 @@ const AccountSettingsPage = () => {
 
           {/* Username Tab */}
           <TabsContent value="username">
-            <Card className="bg-gray-800 border-gray-700">
+            <Card className="bg-slate-950 border-slate-800">
               <CardHeader>
                 <CardTitle className="text-white">Change Username</CardTitle>
-                <CardDescription className="text-gray-400">
+                <CardDescription className="text-slate-400">
                   Choose a new username for your account
                 </CardDescription>
               </CardHeader>
               <CardContent>
                 <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    if (validateForm("username")) {
-                      handleUsernameChange();
-                    }
-                  }}
+                  onSubmit={(e) => { e.preventDefault(); if (validateForm("username")) { handleUsernameChange(); } }}
                   className="space-y-4"
                 >
                   <div className="space-y-2">
-                    <label
-                      htmlFor="newUsername"
-                      className="text-sm font-medium text-gray-300"
-                    >
+                    <label htmlFor="newUsername" className="text-sm font-medium text-slate-300">
                       New Username
                     </label>
                     <div className="relative">
@@ -769,46 +670,38 @@ const AccountSettingsPage = () => {
                         id="newUsername"
                         type="text"
                         value={usernameData.newUsername}
-                        onChange={(e) =>
-                          handleInputChange(
-                            "newUsername",
-                            e.target.value,
-                            "username"
-                          )
-                        }
+                        onChange={(e) => handleInputChange("newUsername", e.target.value, "username")}
                         placeholder="Enter new username"
-                        className="bg-gray-700 border-gray-600 text-white placeholder-gray-400 pr-10"
+                        className={`${inputClass} pr-10`}
                       />
                       {usernameData.isChecking && (
-                        <div className="absolute right-3 top-1/2 transform -translate-y-1/2">
-                          <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary-500" />
+                        <div className="absolute right-3 top-1/2 -translate-y-1/2">
+                          <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-untele" />
                         </div>
                       )}
                       {usernameData.isAvailable === true && (
-                        <Check className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-green-500" />
+                        <Check className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-emerald-500" />
                       )}
                       {usernameData.isAvailable === false && (
-                        <X className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-red-500" />
+                        <X className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-untele" />
                       )}
                     </div>
                     {validationErrors.newUsername && (
-                      <p className="text-sm text-red-400">
-                        {validationErrors.newUsername}
-                      </p>
+                      <p className="text-sm text-untele">{validationErrors.newUsername}</p>
                     )}
                     {usernameData.isAvailable === false && (
-                      <p className="text-sm text-red-400">
+                      <p className="text-sm text-untele">
                         {usernameData.reason || "Username is already taken"}
                       </p>
                     )}
                     {usernameData.isAvailable === true && (
-                      <p className="text-sm text-green-400">
+                      <p className="text-sm text-emerald-400">
                         {usernameData.reason || "Username is available"}
                       </p>
                     )}
                   </div>
 
-                  <div className="bg-yellow-900/20 border border-yellow-500/30 rounded-lg p-4">
+                  <div className="bg-yellow-500/10 border border-yellow-500/30 rounded-lg p-4">
                     <p className="text-yellow-400 text-sm">
                       <strong>Warning:</strong> Changing your username will
                       affect how others mention you in chat and may break
@@ -819,7 +712,7 @@ const AccountSettingsPage = () => {
                   <Button
                     type="submit"
                     disabled={isLoading || usernameData.isAvailable !== true}
-                    className="bg-primary-600 hover:bg-primary-700 text-white"
+                    className="bg-untele hover:bg-red-700 text-white"
                   >
                     <Save className="w-4 h-4 mr-2" />
                     {isLoading ? "Changing..." : "Change Username"}
@@ -831,171 +724,62 @@ const AccountSettingsPage = () => {
 
           {/* Password Tab */}
           <TabsContent value="password">
-            <Card className="bg-gray-800 border-gray-700">
+            <Card className="bg-slate-950 border-slate-800">
               <CardHeader>
                 <CardTitle className="text-white">Change Password</CardTitle>
-                <CardDescription className="text-gray-400">
+                <CardDescription className="text-slate-400">
                   Update your account password
                 </CardDescription>
               </CardHeader>
               <CardContent>
                 <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    handlePasswordChange();
-                  }}
+                  onSubmit={(e) => { e.preventDefault(); handlePasswordChange(); }}
                   className="space-y-4"
                 >
-                  <div className="space-y-2">
-                    <label
-                      htmlFor="currentPassword"
-                      className="text-sm font-medium text-gray-300"
-                    >
-                      Current Password
-                    </label>
-                    <div className="relative">
-                      <Input
-                        id="currentPassword"
-                        type={showPasswords.current ? "text" : "password"}
-                        value={passwordData.currentPassword}
-                        onChange={(e) =>
-                          handleInputChange(
-                            "currentPassword",
-                            e.target.value,
-                            "password"
-                          )
-                        }
-                        placeholder="Enter current password"
-                        className="bg-gray-700 border-gray-600 text-white placeholder-gray-400 pr-10"
-                      />
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setShowPasswords((prev) => ({
-                            ...prev,
-                            current: !prev.current,
-                          }))
-                        }
-                        className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-white"
-                      >
-                        {showPasswords.current ? (
-                          <EyeOff className="w-4 h-4" />
-                        ) : (
-                          <Eye className="w-4 h-4" />
-                        )}
-                      </button>
+                  {[
+                    { id: "currentPassword", label: "Current Password", key: "current" as const, value: passwordData.currentPassword, placeholder: "Enter current password" },
+                    { id: "newPassword", label: "New Password", key: "new" as const, value: passwordData.newPassword, placeholder: "Enter new password" },
+                    { id: "confirmPassword", label: "Confirm New Password", key: "confirm" as const, value: passwordData.confirmPassword, placeholder: "Confirm new password" },
+                  ].map(({ id, label, key, value, placeholder }) => (
+                    <div key={id} className="space-y-2">
+                      <label htmlFor={id} className="text-sm font-medium text-slate-300">
+                        {label}
+                      </label>
+                      <div className="relative">
+                        <Input
+                          id={id}
+                          type={showPasswords[key] ? "text" : "password"}
+                          value={value}
+                          onChange={(e) => handleInputChange(id, e.target.value, "password")}
+                          placeholder={placeholder}
+                          className={`${inputClass} pr-10`}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowPasswords((prev) => ({ ...prev, [key]: !prev[key] }))}
+                          className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                        >
+                          {showPasswords[key] ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                        </button>
+                      </div>
+                      {validationErrors[id] && (
+                        <p className="text-sm text-untele">{validationErrors[id]}</p>
+                      )}
                     </div>
-                    {validationErrors.currentPassword && (
-                      <p className="text-sm text-red-400">
-                        {validationErrors.currentPassword}
-                      </p>
-                    )}
-                  </div>
+                  ))}
 
-                  <div className="space-y-2">
-                    <label
-                      htmlFor="newPassword"
-                      className="text-sm font-medium text-gray-300"
-                    >
-                      New Password
-                    </label>
-                    <div className="relative">
-                      <Input
-                        id="newPassword"
-                        type={showPasswords.new ? "text" : "password"}
-                        value={passwordData.newPassword}
-                        onChange={(e) =>
-                          handleInputChange(
-                            "newPassword",
-                            e.target.value,
-                            "password"
-                          )
-                        }
-                        placeholder="Enter new password"
-                        className="bg-gray-700 border-gray-600 text-white placeholder-gray-400 pr-10"
-                      />
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setShowPasswords((prev) => ({
-                            ...prev,
-                            new: !prev.new,
-                          }))
-                        }
-                        className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-white"
-                      >
-                        {showPasswords.new ? (
-                          <EyeOff className="w-4 h-4" />
-                        ) : (
-                          <Eye className="w-4 h-4" />
-                        )}
-                      </button>
-                    </div>
-                    {validationErrors.newPassword && (
-                      <p className="text-sm text-red-400">
-                        {validationErrors.newPassword}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="space-y-2">
-                    <label
-                      htmlFor="confirmPassword"
-                      className="text-sm font-medium text-gray-300"
-                    >
-                      Confirm New Password
-                    </label>
-                    <div className="relative">
-                      <Input
-                        id="confirmPassword"
-                        type={showPasswords.confirm ? "text" : "password"}
-                        value={passwordData.confirmPassword}
-                        onChange={(e) =>
-                          handleInputChange(
-                            "confirmPassword",
-                            e.target.value,
-                            "password"
-                          )
-                        }
-                        placeholder="Confirm new password"
-                        className="bg-gray-700 border-gray-600 text-white placeholder-gray-400 pr-10"
-                      />
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setShowPasswords((prev) => ({
-                            ...prev,
-                            confirm: !prev.confirm,
-                          }))
-                        }
-                        className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-white"
-                      >
-                        {showPasswords.confirm ? (
-                          <EyeOff className="w-4 h-4" />
-                        ) : (
-                          <Eye className="w-4 h-4" />
-                        )}
-                      </button>
-                    </div>
-                    {validationErrors.confirmPassword && (
-                      <p className="text-sm text-red-400">
-                        {validationErrors.confirmPassword}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="bg-blue-900/20 border border-blue-500/30 rounded-lg p-4">
-                    <p className="text-blue-400 text-sm">
-                      <strong>Password Requirements:</strong>
-                      <br />â€¢ At least 8 characters long
-                      <br />â€¢ Mix of letters, numbers, and symbols recommended
+                  <div className="bg-slate-900 border border-slate-700 rounded-lg p-4">
+                    <p className="text-slate-300 text-sm">
+                      <strong className="text-white">Password Requirements:</strong>
+                      <br />• At least 8 characters long
+                      <br />• Mix of letters, numbers, and symbols recommended
                     </p>
                   </div>
 
                   <Button
                     type="submit"
                     disabled={isLoading}
-                    className="bg-primary-600 hover:bg-primary-700 text-white"
+                    className="bg-untele hover:bg-red-700 text-white"
                   >
                     <Save className="w-4 h-4 mr-2" />
                     {isLoading ? "Changing..." : "Change Password"}
@@ -1007,10 +791,10 @@ const AccountSettingsPage = () => {
 
           {/* Avatar Tab */}
           <TabsContent value="avatar">
-            <Card className="bg-gray-800 border-gray-700">
+            <Card className="bg-slate-950 border-slate-800">
               <CardHeader>
                 <CardTitle className="text-white">Profile Avatar</CardTitle>
-                <CardDescription className="text-gray-400">
+                <CardDescription className="text-slate-400">
                   Upload and manage your profile picture
                 </CardDescription>
               </CardHeader>
@@ -1032,10 +816,8 @@ const AccountSettingsPage = () => {
                   />
                   <div className="flex-1">
                     <h3 className="text-white font-medium">Current Avatar</h3>
-                    <p className="text-gray-400 text-sm">
-                      {user.avatar
-                        ? "Custom avatar uploaded"
-                        : "Using default avatar"}
+                    <p className="text-slate-400 text-sm">
+                      {user.avatar ? "Custom avatar uploaded" : "Using default avatar"}
                     </p>
                     {user.avatar && (
                       <Button
@@ -1043,7 +825,7 @@ const AccountSettingsPage = () => {
                         size="sm"
                         onClick={handleAvatarRemove}
                         disabled={isLoading}
-                        className="mt-2 border-red-600 text-red-400 hover:bg-red-600 hover:text-white"
+                        className="mt-2 border-untele/50 text-untele hover:bg-untele/10"
                       >
                         Remove Avatar
                       </Button>
@@ -1054,7 +836,7 @@ const AccountSettingsPage = () => {
                 {/* Upload New Avatar */}
                 <div className="space-y-4">
                   <div className="space-y-2">
-                    <label className="text-sm font-medium text-gray-300">
+                    <label className="text-sm font-medium text-slate-300">
                       Upload New Avatar
                     </label>
                     <div className="flex items-center space-x-4">
@@ -1080,15 +862,13 @@ const AccountSettingsPage = () => {
                       />
                       <label
                         htmlFor="avatar-upload"
-                        className="cursor-pointer inline-flex items-center px-4 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-lg transition-colors"
+                        className="cursor-pointer inline-flex items-center px-4 py-2 bg-slate-900 hover:bg-slate-800 border border-slate-700 text-white rounded-lg transition-colors"
                       >
                         <Upload className="w-4 h-4 mr-2" />
                         Choose File
                       </label>
                       {avatarData.file && (
-                        <span className="text-gray-300 text-sm">
-                          {avatarData.file.name}
-                        </span>
+                        <span className="text-slate-300 text-sm">{avatarData.file.name}</span>
                       )}
                     </div>
                   </div>
@@ -1107,23 +887,15 @@ const AccountSettingsPage = () => {
                         <Button
                           onClick={handleAvatarUpload}
                           disabled={avatarData.isUploading}
-                          className="bg-primary-600 hover:bg-primary-700 text-white"
+                          className="bg-untele hover:bg-red-700 text-white"
                         >
                           <Camera className="w-4 h-4 mr-2" />
-                          {avatarData.isUploading
-                            ? "Uploading..."
-                            : "Upload Avatar"}
+                          {avatarData.isUploading ? "Uploading..." : "Upload Avatar"}
                         </Button>
                         <Button
                           variant="outline"
-                          onClick={() => {
-                            setAvatarData({
-                              file: null,
-                              preview: null,
-                              isUploading: false,
-                            });
-                          }}
-                          className="border-gray-600 text-gray-300 hover:bg-gray-700"
+                          onClick={() => setAvatarData({ file: null, preview: null, isUploading: false })}
+                          className="border-slate-700 text-slate-300 hover:bg-slate-900"
                         >
                           Cancel
                         </Button>
@@ -1131,13 +903,13 @@ const AccountSettingsPage = () => {
                     </div>
                   )}
 
-                  <div className="bg-gray-900/50 border border-gray-600 rounded-lg p-4">
-                    <p className="text-gray-400 text-sm">
-                      <strong>Image Requirements:</strong>
-                      <br />â€¢ Maximum file size: 5MB
-                      <br />â€¢ Supported formats: JPG, PNG, GIF
-                      <br />â€¢ Recommended size: 256x256 pixels
-                      <br />â€¢ Square images work best
+                  <div className="bg-black border border-slate-800 rounded-lg p-4">
+                    <p className="text-slate-400 text-sm">
+                      <strong className="text-slate-300">Image Requirements:</strong>
+                      <br />• Maximum file size: 5MB
+                      <br />• Supported formats: JPG, PNG, GIF
+                      <br />• Recommended size: 256×256 pixels
+                      <br />• Square images work best
                     </p>
                   </div>
                 </div>

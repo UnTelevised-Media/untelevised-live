@@ -21,7 +21,7 @@ interface FileUrlPlayerProps {
   className?: string;
   autoplay?: boolean;
   muted?: boolean;
-  volume?: number; // 0‚Äì1, controlled by parent overlay
+  volume?: number; // 0ñ1, controlled by parent overlay
   controls?: boolean;
   onPlay?: () => void;
   onPause?: () => void;
@@ -175,90 +175,6 @@ const FileUrlPlayer = ({
     return `${minutes}:${seconds.toString().padStart(2, "0")}`;
   }, []);
 
-  // Validate video URL and check for CORS issues
-  const validateVideoUrl = useCallback(
-    async (
-      url: string
-    ): Promise<{
-      isValid: boolean;
-      supportsCors: boolean;
-      error?: string;
-    }> => {
-      try {
-        // Basic URL validation
-        const urlObj = new URL(url);
-
-        // Check if it's a supported video format
-        const supportedExtensions = [
-          ".mp4",
-          ".webm",
-          ".avi",
-          ".mov",
-          ".mkv",
-          ".m4v",
-          ".flv",
-          ".ogg",
-        ];
-        const hasVideoExtension = supportedExtensions.some((ext) =>
-          urlObj.pathname.toLowerCase().includes(ext)
-        );
-
-        if (!hasVideoExtension) {
-          return {
-            isValid: false,
-            supportsCors: false,
-            error: "URL does not appear to be a video file",
-          };
-        }
-
-        // Check CORS support with a HEAD request
-        try {
-          const response = await fetch(url, {
-            method: "HEAD",
-            mode: "cors",
-            cache: "no-cache",
-          });
-
-          return {
-            isValid: response.ok,
-            supportsCors: true,
-            error: response.ok
-              ? undefined
-              : `HTTP ${response.status}: ${response.statusText}`,
-          };
-        } catch (corsError) {
-          // CORS error or network error
-          const errorMessage =
-            corsError instanceof Error ? corsError.message : "Unknown error";
-
-          if (
-            errorMessage.includes("CORS") ||
-            errorMessage.includes("Failed to fetch")
-          ) {
-            return {
-              isValid: true, // Assume valid, let video element handle it
-              supportsCors: false,
-              error: "CORS restrictions detected",
-            };
-          }
-
-          return {
-            isValid: false,
-            supportsCors: false,
-            error: errorMessage,
-          };
-        }
-      } catch (error) {
-        return {
-          isValid: false,
-          supportsCors: false,
-          error: error instanceof Error ? error.message : "Invalid URL",
-        };
-      }
-    },
-    []
-  );
-
   // Retry mechanism for failed video loads
   const handleRetry = useCallback(() => {
     if (retryCount >= 3) {
@@ -290,7 +206,7 @@ const FileUrlPlayer = ({
   useEffect(() => { onErrorRef.current = onError; }, [onError]);
   useEffect(() => { onQualityChangeRef.current = onQualityChange; }, [onQualityChange]);
 
-  // Initialize video player ‚Äî only re-runs when the URL changes
+  // Initialize video player ó only re-runs when the URL changes
   useEffect(() => {
     const video = videoRef.current;
     if (!video) { return; }
@@ -303,7 +219,7 @@ const FileUrlPlayer = ({
     setUserInteracted(false);
     setAutoplayFailed(false);
 
-    // Set source immediately ‚Äî let the video element report errors natively
+    // Set source immediately ó let the video element report errors natively
     video.src = stream.url;
     video.load();
 
@@ -422,9 +338,9 @@ const FileUrlPlayer = ({
       {error && (
         <div className="absolute inset-0 flex items-center justify-center bg-black/70">
           <div className="text-center text-white p-6 max-w-md">
-            <div className="text-red-400 mb-4">‚ö†Ô∏è</div>
+            <div className="text-red-400 mb-4">??</div>
             <div className="font-medium mb-2">Video Loading Failed</div>
-            <div className="text-sm text-gray-300 mb-4">{error}</div>
+            <div className="text-sm text-slate-300 mb-4">{error}</div>
 
             <div className="flex flex-col space-y-3">
               {retryCount < 3 && (
@@ -449,18 +365,18 @@ const FileUrlPlayer = ({
             </div>
 
             {(corsError || networkError) && (
-              <div className="text-xs text-gray-400 mt-4 p-3 bg-gray-800 rounded-lg">
+              <div className="text-xs text-slate-400 mt-4 p-3 bg-slate-950 rounded-lg">
                 <p className="font-medium mb-1">Troubleshooting Tips:</p>
                 {corsError && (
                   <p className="mb-1">
-                    ‚Ä¢ CORS restrictions may prevent direct playback
+                    ï CORS restrictions may prevent direct playback
                   </p>
                 )}
                 {networkError && (
-                  <p className="mb-1">‚Ä¢ Check your internet connection</p>
+                  <p className="mb-1">ï Check your internet connection</p>
                 )}
-                <p>‚Ä¢ Try opening the direct link in a new tab</p>
-                <p>‚Ä¢ Ensure the video URL is accessible and valid</p>
+                <p>ï Try opening the direct link in a new tab</p>
+                <p>ï Ensure the video URL is accessible and valid</p>
               </div>
             )}
           </div>

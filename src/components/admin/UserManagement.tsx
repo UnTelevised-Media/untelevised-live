@@ -13,10 +13,6 @@ import {
   X,
   AlertTriangle,
   RefreshCw,
-  UserPlus,
-  UserMinus,
-  Ban,
-  Clock,
   MessageSquare,
   History,
 } from "lucide-react";
@@ -68,7 +64,7 @@ interface UserManagementProps {
 }
 
 const UserManagement = ({ className }: UserManagementProps) => {
-  const { hasPermission, updateUserRole, state } = useUser();
+  const { hasPermission, state } = useUser();
   const [users, setUsers] = useState<UserData[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -250,26 +246,26 @@ const UserManagement = ({ className }: UserManagementProps) => {
       case "trusted":
         return <Check className="w-4 h-4 text-teal-500" />;
       default:
-        return <Eye className="w-4 h-4 text-gray-500" />;
+        return <Eye className="w-4 h-4 text-slate-500" />;
     }
   };
 
   const getRoleBadgeColor = (role: string) => {
     switch (role) {
       case "owner":
-        return "bg-purple-900 text-purple-200 border-purple-700";
+        return "bg-purple-500/20 text-purple-300 border-purple-500/30";
       case "admin":
-        return "bg-yellow-900 text-yellow-200 border-yellow-700";
+        return "bg-untele/20 text-untele border-untele/30";
       case "moderator":
-        return "bg-blue-900 text-blue-200 border-blue-700";
+        return "bg-blue-500/20 text-blue-300 border-blue-500/30";
       case "streamer":
-        return "bg-green-900 text-green-200 border-green-700";
+        return "bg-emerald-500/20 text-emerald-300 border-emerald-500/30";
       case "curator":
-        return "bg-orange-900 text-orange-200 border-orange-700";
+        return "bg-orange-500/20 text-orange-300 border-orange-500/30";
       case "trusted":
-        return "bg-teal-900 text-teal-200 border-teal-700";
+        return "bg-teal-500/20 text-teal-300 border-teal-500/30";
       default:
-        return "bg-gray-900 text-gray-200 border-gray-700";
+        return "bg-slate-800 text-slate-300 border-slate-700";
     }
   };
 
@@ -310,13 +306,11 @@ const UserManagement = ({ className }: UserManagementProps) => {
 
   if (!canManageUsers) {
     return (
-      <div className={cn("bg-gray-800 rounded-lg p-6", className)}>
+      <div className={cn("bg-slate-950 border border-slate-800  p-6", className)}>
         <div className="text-center">
-          <AlertTriangle className="w-12 h-12 text-red-500 mx-auto mb-4" />
-          <h3 className="text-lg font-semibold text-white mb-2">
-            Access Denied
-          </h3>
-          <p className="text-gray-400">
+          <AlertTriangle className="w-12 h-12 text-untele mx-auto mb-4" />
+          <h3 className="text-lg font-black text-white mb-2">Access Denied</h3>
+          <p className="text-slate-400">
             You don&apos;t have permission to manage users.
           </p>
         </div>
@@ -326,26 +320,26 @@ const UserManagement = ({ className }: UserManagementProps) => {
 
   if (isLoading) {
     return (
-      <div className={cn("bg-gray-800 rounded-lg p-6", className)}>
+      <div className={cn("bg-slate-950 border border-slate-800  p-6", className)}>
         <div className="text-center">
-          <RefreshCw className="w-8 h-8 mx-auto mb-4 animate-spin text-primary-500" />
-          <p className="text-gray-400">Loading users...</p>
+          <RefreshCw className="w-8 h-8 mx-auto mb-4 animate-spin text-untele" />
+          <p className="text-slate-400">Loading users...</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className={cn("bg-gray-800 rounded-lg p-6", className)}>
+    <div className={cn("bg-slate-950 border border-slate-800  p-6", className)}>
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <Users className="w-6 h-6 text-primary-500" />
-          <h3 className="text-xl font-semibold text-white">User Management</h3>
+          <Users className="w-6 h-6 text-untele" />
+          <h3 className="text-xl font-black text-white">User Management</h3>
         </div>
         <button
           onClick={loadUsers}
-          className="flex items-center gap-2 px-3 py-1 bg-gray-700 hover:bg-gray-600 text-gray-300 rounded-md transition-colors"
+          className="flex items-center gap-2 px-3 py-1 bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 rounded-lg transition-colors"
         >
           <RefreshCw className="w-4 h-4" />
           Refresh
@@ -354,7 +348,7 @@ const UserManagement = ({ className }: UserManagementProps) => {
 
       {/* Error Message */}
       {error && (
-        <div className="bg-red-900 border border-red-700 text-red-200 px-4 py-3 rounded mb-4">
+        <div className="bg-untele/10 border border-untele/30 text-untele px-4 py-3 rounded-lg mb-4 text-sm">
           {error}
         </div>
       )}
@@ -363,12 +357,12 @@ const UserManagement = ({ className }: UserManagementProps) => {
       <div className="space-y-3">
         {users.length === 0 ? (
           <div className="text-center py-8">
-            <Users className="w-12 h-12 text-gray-600 mx-auto mb-4" />
-            <p className="text-gray-400">No users found</p>
+            <Users className="w-12 h-12 text-slate-600 mx-auto mb-4" />
+            <p className="text-slate-400">No users found</p>
           </div>
         ) : (
           users.map((user) => (
-            <div key={user.id} className="bg-gray-700 rounded-lg p-4">
+            <div key={user.id} className="bg-slate-900 border border-slate-700  p-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-4">
                   <div className="flex items-center gap-2">
@@ -377,21 +371,21 @@ const UserManagement = ({ className }: UserManagementProps) => {
                       <h4 className="font-medium text-white">
                         {user.displayName}
                       </h4>
-                      <p className="text-sm text-gray-400">@{user.username}</p>
+                      <p className="text-sm text-slate-400">@{user.username}</p>
                     </div>
                   </div>
 
                   <div className="flex items-center gap-2">
                     <span
                       className={cn(
-                        "px-2 py-1 text-xs font-medium rounded border",
+                        "px-2 py-1 text-xs font-medium rounded-md border",
                         getRoleBadgeColor(user.role)
                       )}
                     >
                       {user.role}
                     </span>
                     {user.isGuest && (
-                      <span className="px-2 py-1 text-xs font-medium rounded border bg-purple-900 text-purple-200 border-purple-700">
+                      <span className="px-2 py-1 text-xs font-medium rounded-md border bg-slate-800 text-slate-300 border-slate-700">
                         Guest
                       </span>
                     )}
@@ -401,18 +395,18 @@ const UserManagement = ({ className }: UserManagementProps) => {
                 <div className="flex items-center gap-2">
                   {/* Moderation Status Indicators */}
                   {user.isBanned && (
-                    <span className="px-2 py-1 text-xs font-medium rounded bg-red-900 text-red-200 border border-red-700">
+                    <span className="px-2 py-1 text-xs font-medium rounded-md bg-red-500/20 text-red-300 border border-red-500/30">
                       Banned
                     </span>
                   )}
                   {user.isTimedOut && (
-                    <span className="px-2 py-1 text-xs font-medium rounded bg-orange-900 text-orange-200 border border-orange-700">
+                    <span className="px-2 py-1 text-xs font-medium rounded-md bg-orange-500/20 text-orange-300 border border-orange-500/30">
                       Timed Out
                     </span>
                   )}
                   {user.moderationScore !== undefined &&
                     user.moderationScore < 50 && (
-                      <span className="px-2 py-1 text-xs font-medium rounded bg-yellow-900 text-yellow-200 border border-yellow-700">
+                      <span className="px-2 py-1 text-xs font-medium rounded-md bg-yellow-500/20 text-yellow-300 border border-yellow-500/30">
                         Low Score: {user.moderationScore}
                       </span>
                     )}
@@ -425,7 +419,7 @@ const UserManagement = ({ className }: UserManagementProps) => {
                         onChange={(e) =>
                           setNewRole(e.target.value as UserData["role"])
                         }
-                        className="px-2 py-1 bg-gray-600 border border-gray-500 rounded text-white text-sm"
+                        className="px-2 py-1 bg-slate-900 border border-slate-700 rounded-lg text-white text-sm focus:outline-none focus:border-untele/60"
                       >
                         <option value="viewer">Viewer</option>
                         <option value="trusted">Trusted</option>
@@ -477,7 +471,7 @@ const UserManagement = ({ className }: UserManagementProps) => {
                               setEditingUser(user.id);
                               setNewRole(user.role);
                             }}
-                            className="p-1 text-gray-400 hover:text-white transition-colors"
+                            className="p-1 text-slate-400 hover:text-white transition-colors"
                             disabled={user.id === state.currentUser?.id}
                             title="Change Role"
                           >
@@ -505,7 +499,7 @@ const UserManagement = ({ className }: UserManagementProps) => {
 
                       {/* User History */}
                       <button
-                        className="p-1 text-gray-400 hover:text-white transition-colors"
+                        className="p-1 text-slate-400 hover:text-white transition-colors"
                         title="View User History"
                       >
                         <History className="w-4 h-4" />
@@ -517,25 +511,22 @@ const UserManagement = ({ className }: UserManagementProps) => {
 
               {/* Moderation Panel */}
               {showModerationPanel === user.id && (
-                <div className="bg-gray-600 rounded-lg p-4 mt-2 border border-gray-500">
+                <div className="bg-slate-950 border border-slate-700  p-4 mt-3">
                   <h5 className="text-white font-medium mb-3">
                     Moderation Actions for {user.displayName}
                   </h5>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-sm text-gray-300 mb-1">
-                        Action
-                      </label>
+                      <label className="block text-sm text-slate-300 mb-1">Action</label>
                       <select
                         value={moderationAction.action}
                         onChange={(e) =>
                           setModerationAction((prev) => ({
                             ...prev,
-                            action: e.target
-                              .value as ModerationActionRequest["action"],
+                            action: e.target.value as ModerationActionRequest["action"],
                           }))
                         }
-                        className="w-full px-3 py-2 bg-gray-700 border border-gray-500 rounded text-white text-sm"
+                        className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-white text-sm focus:outline-none focus:border-untele/60"
                       >
                         <option value="warn">Warn User</option>
                         <option value="timeout">Timeout User</option>
@@ -548,7 +539,7 @@ const UserManagement = ({ className }: UserManagementProps) => {
 
                     {moderationAction.action === "timeout" && (
                       <div>
-                        <label className="block text-sm text-gray-300 mb-1">
+                        <label className="block text-sm text-slate-300 mb-1">
                           Duration (minutes)
                         </label>
                         <input
@@ -560,7 +551,7 @@ const UserManagement = ({ className }: UserManagementProps) => {
                               duration: parseInt(e.target.value) || 30,
                             }))
                           }
-                          className="w-full px-3 py-2 bg-gray-700 border border-gray-500 rounded text-white text-sm"
+                          className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-white text-sm focus:outline-none focus:border-untele/60"
                           min="1"
                           max="10080"
                         />
@@ -568,9 +559,7 @@ const UserManagement = ({ className }: UserManagementProps) => {
                     )}
 
                     <div className="md:col-span-2">
-                      <label className="block text-sm text-gray-300 mb-1">
-                        Reason
-                      </label>
+                      <label className="block text-sm text-slate-300 mb-1">Reason</label>
                       <input
                         type="text"
                         value={moderationAction.reason}
@@ -580,7 +569,7 @@ const UserManagement = ({ className }: UserManagementProps) => {
                             reason: e.target.value,
                           }))
                         }
-                        className="w-full px-3 py-2 bg-gray-700 border border-gray-500 rounded text-white text-sm"
+                        className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-white text-sm placeholder-slate-500 focus:outline-none focus:border-untele/60"
                         placeholder="Enter reason for moderation action..."
                       />
                     </div>
@@ -588,13 +577,13 @@ const UserManagement = ({ className }: UserManagementProps) => {
                     <div className="md:col-span-2 flex gap-2">
                       <button
                         onClick={() => handleModerationAction(moderationAction)}
-                        className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded text-sm transition-colors"
+                        className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm transition-colors"
                       >
                         Apply Action
                       </button>
                       <button
                         onClick={() => setShowModerationPanel(null)}
-                        className="px-4 py-2 bg-gray-600 hover:bg-gray-700 text-white rounded text-sm transition-colors"
+                        className="px-4 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 rounded-lg text-sm transition-colors"
                       >
                         Cancel
                       </button>

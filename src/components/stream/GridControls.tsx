@@ -83,15 +83,15 @@ const GridControls = ({
 
       {/* Expanded controls */}
       {isExpanded && (
-        <div className="absolute top-12 right-0 bg-dark-800 rounded-lg shadow-xl border border-dark-600 p-4 min-w-64 z-50">
+        <div className="absolute top-12 right-0 bg-slate-900 rounded-lg shadow-xl border border-slate-700 p-4 min-w-64 z-50">
           <div className="space-y-4">
             {/* Current layout info */}
             <div className="text-center">
               <h3 className="text-sm font-medium text-white mb-1">
                 Current Layout
               </h3>
-              <p className="text-xs text-gray-400">{layout.name}</p>
-              <p className="text-xs text-gray-500">
+              <p className="text-xs text-slate-400">{layout.name}</p>
+              <p className="text-xs text-slate-500">
                 {layout.cells.filter((c) => c.streamId).length} /{" "}
                 {layout.cells.length} cells used
               </p>
@@ -99,7 +99,7 @@ const GridControls = ({
 
             {/* Preset layouts */}
             <div>
-              <h4 className="text-xs font-medium text-gray-300 mb-2">
+              <h4 className="text-xs font-medium text-slate-300 mb-2">
                 Quick Layouts
               </h4>
               <div className="grid grid-cols-3 gap-2">
@@ -117,8 +117,8 @@ const GridControls = ({
                       className={cn(
                         "p-2 rounded-lg border transition-colors text-center",
                         isActive
-                          ? "bg-primary-600 border-primary-500 text-white"
-                          : "bg-dark-700 border-dark-600 text-gray-300 hover:bg-dark-600"
+                          ? "bg-untele border-untele/50 text-white"
+                          : "bg-slate-800 border-slate-700 text-slate-300 hover:bg-slate-700"
                       )}
                     >
                       <Icon className="w-4 h-4 mx-auto mb-1" />
@@ -133,49 +133,49 @@ const GridControls = ({
             <div>
               <button
                 onClick={handleAutoLayout}
-                className="w-full p-2 bg-primary-600 hover:bg-primary-700 text-white rounded-lg transition-colors text-sm font-medium"
+                className="w-full p-2 bg-untele hover:bg-red-700 text-white transition-colors font-black uppercase tracking-widest text-xs"
               >
                 Auto Arrange
               </button>
             </div>
 
             {/* Advanced settings */}
-            <div className="border-t border-dark-600 pt-3">
+            <div className="border-t border-slate-700 pt-3">
               <button
                 onClick={() => setShowSettings(!showSettings)}
-                className="flex items-center justify-between w-full p-2 bg-dark-700 hover:bg-dark-600 rounded-lg transition-colors"
+                className="flex items-center justify-between w-full p-2 bg-slate-800 hover:bg-slate-700 rounded-lg transition-colors"
               >
                 <span className="text-sm text-white">Advanced Settings</span>
-                <Settings className="w-4 h-4 text-gray-400" />
+                <Settings className="w-4 h-4 text-slate-400" />
               </button>
 
               {showSettings && (
                 <div className="mt-2 space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-xs text-gray-300">Sync Layout</span>
+                    <span className="text-xs text-slate-300">Sync Layout</span>
                     <input
                       type="checkbox"
-                      className="w-4 h-4 text-primary-600 bg-dark-700 border-dark-600 rounded focus:ring-primary-500"
+                      className="w-4 h-4 text-untele bg-slate-800 border-slate-700 rounded focus:ring-untele/40"
                       defaultChecked
                     />
                   </div>
 
                   <div className="flex items-center justify-between">
-                    <span className="text-xs text-gray-300">Auto Switch</span>
+                    <span className="text-xs text-slate-300">Auto Switch</span>
                     <input
                       type="checkbox"
-                      className="w-4 h-4 text-primary-600 bg-dark-700 border-dark-600 rounded focus:ring-primary-500"
+                      className="w-4 h-4 text-untele bg-slate-800 border-slate-700 rounded focus:ring-untele/40"
                       defaultChecked
                     />
                   </div>
 
                   <div className="flex items-center justify-between">
-                    <span className="text-xs text-gray-300">
+                    <span className="text-xs text-slate-300">
                       Show Grid Lines
                     </span>
                     <input
                       type="checkbox"
-                      className="w-4 h-4 text-primary-600 bg-dark-700 border-dark-600 rounded focus:ring-primary-500"
+                      className="w-4 h-4 text-untele bg-slate-800 border-slate-700 rounded focus:ring-untele/40"
                     />
                   </div>
                 </div>
@@ -183,10 +183,10 @@ const GridControls = ({
             </div>
 
             {/* Close button */}
-            <div className="border-t border-dark-600 pt-3">
+            <div className="border-t border-slate-700 pt-3">
               <button
                 onClick={() => setIsExpanded(false)}
-                className="w-full p-2 bg-gray-600 hover:bg-gray-700 text-white rounded-lg transition-colors text-sm"
+                className="w-full p-2 bg-slate-800 hover:bg-slate-700 text-white rounded-lg transition-colors text-sm"
               >
                 Close
               </button>

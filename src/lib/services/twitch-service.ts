@@ -1,17 +1,15 @@
-import {
+import type {
   SocialStreamMetadata,
   SocialStreamValidationResult,
-} from "./social-stream-service";
-import { extractChannelName } from "@/lib/utils";
-import type {
   Twitch,
   TwitchEmbedOptions,
 } from "@/lib/types/social-stream-types";
+import { extractChannelName } from "@/lib/utils";
 
 /**
  * Twitch service for API integration and stream validation
  */
-export class TwitchService {
+export default class TwitchService {
   private static readonly CLIENT_ID = process.env.TWITCH_CLIENT_ID;
   private static readonly CLIENT_SECRET = process.env.TWITCH_CLIENT_SECRET;
   private static readonly API_BASE_URL = "https://api.twitch.tv/helix";
