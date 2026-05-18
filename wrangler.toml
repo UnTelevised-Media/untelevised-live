@@ -11,6 +11,7 @@ NEXT_PUBLIC_R2_PUBLIC_URL = "https://pub-4a8241ce12974c76a04af4ecce3c0863.r2.dev
 R2_PUBLIC_URL = "https://pub-4a8241ce12974c76a04af4ecce3c0863.r2.dev"
 DEFAULT_HLS_URL = "https://live.untelevised.live/hls.m3u8"
 NEXT_PUBLIC_WEBSOCKET_URL = "wss://untelevised.live"
+NEXT_PUBLIC_SUPABASE_URL = "https://tewnvjowrdfzvqcsfwgx.supabase.co"
 
 # KV Namespaces
 [[kv_namespaces]]

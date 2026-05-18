@@ -18,6 +18,7 @@ import {
   Music,
   BookOpen,
 } from "lucide-react";
+import Socials from "./Socials";
 
 // -- Typed nav items ------------------------------------------------------------
 
@@ -35,6 +36,7 @@ type PlainLink = {
   kind: "plain";
   href: string;
   label: string;
+  external?: boolean;
 };
 
 type NavItem = SpecialLink | PlainLink;
@@ -66,9 +68,9 @@ const NAV: NavItem[] = [
     hover: "hover:bg-blue-400/10",
     external: true,
   },
-  { kind: "plain", href: "/", label: "Watch" },
-  { kind: "plain", href: "/streams", label: "Streams" },
+  { kind: "plain", href: "https://www.untelevised.media/staff/", label: "Creators", external: true },
   { kind: "plain", href: "/schedule", label: "Schedule" },
+  { kind: "plain", href: "/archive", label: "Archive" },
   { kind: "plain", href: "/submit", label: "Submit" },
   { kind: "plain", href: "/about", label: "About" },
 ];
@@ -84,26 +86,28 @@ const DesktopSpecialLink = ({ item }: { item: SpecialLink }) => {
       className={cn(
         "flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-semibold transition-colors duration-150 border border-transparent",
         item.color,
-        item.hover
+        item.hover,
       )}
     >
       {item.icon}
       {item.label}
     </Link>
   );
-}
+};
 
 const DesktopPlainLink = ({ item }: { item: PlainLink }) => {
   return (
     <Link
       href={item.href}
+      target={item.external ? "_blank" : undefined}
+      rel={item.external ? "noopener noreferrer" : undefined}
       className="group relative px-3 py-1.5 text-sm text-slate-200 hover:text-white hover:bg-slate-900 rounded-lg transition-all"
     >
       {item.label}
       <span className="absolute -bottom-0.5 left-3 right-3 h-px w-0 bg-untele transition-all duration-200 group-hover:w-[calc(100%-1.5rem)]" />
     </Link>
   );
-}
+};
 
 const MobileSpecialLink = ({
   item,
@@ -121,7 +125,7 @@ const MobileSpecialLink = ({
       className={cn(
         "flex items-center gap-3 rounded-lg px-3 py-2.5 transition-colors duration-150",
         item.color,
-        item.hover
+        item.hover,
       )}
     >
       <span className="shrink-0">{item.icon}</span>
@@ -133,7 +137,7 @@ const MobileSpecialLink = ({
       )}
     </Link>
   );
-}
+};
 
 const MobilePlainLink = ({
   item,
@@ -145,6 +149,8 @@ const MobilePlainLink = ({
   return (
     <Link
       href={item.href}
+      target={item.external ? "_blank" : undefined}
+      rel={item.external ? "noopener noreferrer" : undefined}
       onClick={onClose}
       className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-200 hover:text-white hover:bg-slate-900 transition-all"
     >
@@ -152,11 +158,11 @@ const MobilePlainLink = ({
       {item.label}
     </Link>
   );
-}
+};
 
 // -- Main component -------------------------------------------------------------
 
-const Header = () => {
+const Header = ({ logoSlot }: { logoSlot: React.ReactNode }) => {
   const { state, logout } = useUser();
   const user = state.currentUser;
   const { state: chatState } = useChat();
@@ -178,7 +184,9 @@ const Header = () => {
   }, []);
 
   const closeMenu = () => setIsMobileMenuOpen(false);
-  const specialItems = NAV.filter((n): n is SpecialLink => n.kind === "special");
+  const specialItems = NAV.filter(
+    (n): n is SpecialLink => n.kind === "special",
+  );
   const plainItems = NAV.filter((n): n is PlainLink => n.kind === "plain");
 
   return (
@@ -187,7 +195,7 @@ const Header = () => {
         "sticky top-0 z-50 w-full transition-all duration-300",
         isScrolled
           ? "border-b border-untele/20 bg-slate-950/98 shadow-2xl backdrop-blur-md"
-          : "border-b border-slate-800 bg-slate-950/95 backdrop-blur-md"
+          : "border-b border-slate-800 bg-slate-950/95 backdrop-blur-md",
       )}
     >
       {/* accent bar */}
@@ -195,19 +203,14 @@ const Header = () => {
 
       <div className="max-w-screen-2xl mx-auto px-4 lg:px-8">
         <div className="flex items-center justify-between h-14">
-
           {/* Logo */}
-          <Link href="/" className="flex items-center gap-2.5 flex-shrink-0">
-            <div className="w-8 h-8 bg-untele rounded-lg flex items-center justify-center shadow-[0_0_12px_theme(colors.untele/40%)]">
-              <Tv2 className="w-4 h-4 text-white" strokeWidth={2.5} />
-            </div>
-            <span className="font-black uppercase tracking-widest text-base text-white hidden sm:block">
-              Un<span className="text-untele">Televised</span>
-            </span>
-          </Link>
+          {logoSlot}
 
           {/* Desktop nav */}
-          <nav className="hidden lg:flex items-center gap-1" aria-label="Main navigation">
+          <nav
+            className="hidden lg:flex items-center gap-1"
+            aria-label="Main navigation"
+          >
             {NAV.map((item) =>
               item.kind === "special" ? (
                 <DesktopSpecialLink key={item.href} item={item} />
@@ -218,37 +221,12 @@ const Header = () => {
                   )}
                   <DesktopPlainLink item={item} />
                 </Fragment>
-              )
+              ),
             )}
           </nav>
 
           {/* Right side */}
           <div className="flex items-center gap-2">
-            {/* Live status */}
-            <div
-              className={cn(
-                "hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border",
-                chatState.isConnected
-                  ? "bg-untele/10 border-untele/30 text-untele"
-                  : "bg-slate-900 border-slate-700 text-slate-400"
-              )}
-            >
-              <Radio
-                className={cn("w-3 h-3", chatState.isConnected && "animate-pulse")}
-              />
-              {chatState.isConnected ? "LIVE" : "OFFLINE"}
-            </div>
-
-            {/* Notifications */}
-            <button className="relative p-2 text-slate-400 hover:text-white hover:bg-slate-900 rounded-lg transition-all">
-              <Bell className="w-4 h-4" />
-              {chatState.unreadCount > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 bg-untele text-white text-[9px] font-bold rounded-full w-4 h-4 flex items-center justify-center">
-                  {chatState.unreadCount > 9 ? "9+" : chatState.unreadCount}
-                </span>
-              )}
-            </button>
-
             {/* Auth */}
             {user ? (
               <div className="relative">
@@ -267,7 +245,7 @@ const Header = () => {
                   <ChevronDown
                     className={cn(
                       "w-3.5 h-3.5 text-slate-400 transition-transform",
-                      isUserMenuOpen && "rotate-180"
+                      isUserMenuOpen && "rotate-180",
                     )}
                   />
                 </button>
@@ -303,11 +281,16 @@ const Header = () => {
                 )}
               </div>
             ) : (
-              <Link href="/login">
-                <button className="px-3 py-1.5 bg-untele hover:bg-red-700 text-white text-xs font-black uppercase tracking-widest transition-all">
-                  Sign In
-                </button>
-              </Link>
+              <>
+                <Link href="/login">
+                  <button className="px-3 py-1.5 bg-untele hover:bg-red-700 text-white text-xs font-black uppercase tracking-widest transition-all">
+                    Sign In
+                  </button>
+                </Link>
+                <div className="hidden lg:flex">
+                  <Socials />
+                </div>
+              </>
             )}
 
             {/* Mobile toggle */}
@@ -330,13 +313,16 @@ const Header = () => {
       {isMobileMenuOpen && (
         <div className="lg:hidden border-t border-slate-800 bg-slate-950">
           <div className="flex flex-col p-4">
-
             <p className="mb-2 px-3 text-[10px] font-black uppercase tracking-widest text-slate-500">
               Featured
             </p>
             <div className="mb-4 flex flex-col gap-1">
               {specialItems.map((item) => (
-                <MobileSpecialLink key={item.href} item={item} onClose={closeMenu} />
+                <MobileSpecialLink
+                  key={item.href}
+                  item={item}
+                  onClose={closeMenu}
+                />
               ))}
             </div>
 
@@ -345,8 +331,21 @@ const Header = () => {
             </p>
             <div className="flex flex-col gap-1">
               {plainItems.map((item) => (
-                <MobilePlainLink key={item.href} item={item} onClose={closeMenu} />
+                <MobilePlainLink
+                  key={item.href}
+                  item={item}
+                  onClose={closeMenu}
+                />
               ))}
+            </div>
+
+            <div className="mt-4 border-t border-slate-800 pt-4">
+              <p className="mb-2 px-3 text-[10px] font-black uppercase tracking-widest text-slate-500">
+                Follow Us
+              </p>
+              <div className="px-3">
+                <Socials />
+              </div>
             </div>
           </div>
         </div>

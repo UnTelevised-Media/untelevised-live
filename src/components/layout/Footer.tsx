@@ -1,11 +1,12 @@
 ﻿"use client";
 
 import Link from "next/link";
-import { Github, Twitter, Heart, Tv2, Youtube, Radio } from "lucide-react";
+import { Heart, Radio } from "lucide-react";
+import Socials from "./Socials";
+import HeaderLogo from "./HeaderLogo";
 
 const PLATFORM_LINKS = [
-  { href: "/streams", label: "Live Streams" },
-  { href: "/creators", label: "Creators" },
+  { href: "https://www.untelevised.media/staff/", label: "Creators", external: true },
   { href: "/schedule", label: "Schedule" },
   { href: "/archive", label: "Archive" },
   { href: "/submit", label: "Submit Stream" },
@@ -34,54 +35,14 @@ const Footer = () => {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-10">
           {/* Brand column */}
           <div className="space-y-5">
-            <Link href="/" className="flex items-center gap-2.5">
-              <div className="w-9 h-9 bg-untele flex items-center justify-center shadow-[0_0_16px_theme(colors.untele/30%)]">
-                <Tv2 className="w-5 h-5 text-white" strokeWidth={2.5} />
-              </div>
-              <div>
-                <span className="font-black uppercase tracking-widest text-base text-white block leading-none">
-                  Un<span className="text-untele">Televised</span>
-                </span>
-                <span className="text-[10px] text-slate-400 uppercase tracking-widest">
-                  Live Streaming
-                </span>
-              </div>
-            </Link>
+            <HeaderLogo />
 
             <p className="text-slate-300 text-sm leading-relaxed">
               Community-first live streaming for the UnTelevised Media network.
               Watch, chat, and connect in real time.
             </p>
 
-            <div className="flex items-center gap-3">
-              <a
-                href="https://github.com/untelevised"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="p-2 text-slate-400 hover:text-white hover:bg-slate-900 border border-slate-700 hover:border-untele transition-all"
-                aria-label="GitHub"
-              >
-                <Github className="w-4 h-4" />
-              </a>
-              <a
-                href="https://twitter.com/untelevised"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="p-2 text-slate-400 hover:text-white hover:bg-slate-900 border border-slate-700 hover:border-untele transition-all"
-                aria-label="Twitter / X"
-              >
-                <Twitter className="w-4 h-4" />
-              </a>
-              <a
-                href="https://youtube.com/@untelevised"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="p-2 text-slate-400 hover:text-white hover:bg-slate-900 border border-slate-700 hover:border-untele transition-all"
-                aria-label="YouTube"
-              >
-                <Youtube className="w-4 h-4" />
-              </a>
-            </div>
+            <Socials />
 
             {/* Live status pill */}
             <div className="inline-flex items-center gap-1.5 bg-untele/10 border border-untele/40 px-3 py-1.5">
@@ -98,10 +59,12 @@ const Footer = () => {
               Platform
             </h3>
             <ul className="space-y-2.5">
-              {PLATFORM_LINKS.map(({ href, label }) => (
+              {PLATFORM_LINKS.map(({ href, label, external }) => (
                 <li key={href}>
                   <Link
                     href={href}
+                    target={external ? "_blank" : undefined}
+                    rel={external ? "noopener noreferrer" : undefined}
                     className="text-sm text-slate-300 hover:text-white transition-colors"
                   >
                     {label}
