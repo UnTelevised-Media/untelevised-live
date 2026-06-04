@@ -270,3 +270,21 @@ export async function upsertModerationProfile(db: D1Database, userId: string, up
     }
   }
 }
+
+// ── Video Mode Config ─────────────────────────────────────────────────────────
+
+export async function getVideoModeConfig(db: D1Database): Promise<string | null> {
+  const row = await db.prepare("SELECT value FROM video_mode_config WHERE key = 'current'").first<{ value: string }>();
+  return row?.value ?? null;
+}
+
+export async function setVideoModeConfig(db: D1Database, value: string, updatedBy?: string): Promise<void> {
+  await db.prepare(`
+    INSERT INTO video_mode_config (key, value, updated_at, updated_by)
+    VALUES ('current', ?, ?, ?)
+    ON CONFLICT(key) DO UPDATE SET
+      value = excluded.value,
+      updated_at = excluded.updated_at,
+      updated_by = excluded.updated_by
+  `).bind(value, new Date().toISOString(), updatedBy ?? null).run();
+}

@@ -5,9 +5,9 @@
  */
 
 import { requirePermission } from "../../lib/auth-middleware";
+import { getVideoModeConfig, setVideoModeConfig } from "../../lib/db";
 
 interface Env {
-  CACHE: KVNamespace;
   DB: D1Database;
   JWT_SECRET: string;
   "UNTELEVISED-LIVE"?: AnalyticsEngineDataset;
@@ -100,22 +100,20 @@ const DEFAULT_VIDEO_MODE: VideoMode = {
   lastUpdated: new Date().toISOString(),
 };
 
-// Get current video mode from KV storage, returning a default if none exists
-async function getCurrentVideoMode(kv: KVNamespace): Promise<VideoMode> {
+// Get current video mode from D1, returning a default if none exists
+async function getCurrentVideoMode(db: D1Database): Promise<VideoMode> {
   try {
-    const storedMode = await kv.get("video-mode:current");
-    if (storedMode) {
-      return JSON.parse(storedMode);
-    }
+    const stored = await getVideoModeConfig(db);
+    if (stored) { return JSON.parse(stored); }
   } catch (error) {
-    console.error("Error fetching video mode from KV:", error);
+    console.error("Error fetching video mode from D1:", error);
   }
   return { ...DEFAULT_VIDEO_MODE, lastUpdated: new Date().toISOString() };
 }
 
-// Save video mode to KV storage
-async function saveVideoMode(kv: KVNamespace, mode: VideoMode): Promise<void> {
-  await kv.put("video-mode:current", JSON.stringify(mode));
+// Save video mode to D1
+async function saveVideoMode(db: D1Database, mode: VideoMode, updatedBy?: string): Promise<void> {
+  await setVideoModeConfig(db, JSON.stringify(mode), updatedBy);
 }
 
 // Validate primary video update request
@@ -158,7 +156,7 @@ export async function onRequestGet(context: { request: Request; env: Env }) {
   }
 
   try {
-    const currentMode = await getCurrentVideoMode(env.CACHE);
+    const currentMode = await getCurrentVideoMode(env.DB);
 
     const primaryVideo = currentMode.primaryVideo ?? DEFAULT_VIDEO_MODE.primaryVideo!;
 
@@ -198,7 +196,7 @@ export async function onRequestPatch(context: { request: Request; env: Env }) {
       );
     }
 
-    const currentMode = await getCurrentVideoMode(env.CACHE);
+    const currentMode = await getCurrentVideoMode(env.DB);
 
     // Merge update onto existing (or default) primary video config
     const existingPrimaryVideo = currentMode.primaryVideo ?? DEFAULT_VIDEO_MODE.primaryVideo!;
@@ -215,8 +213,8 @@ export async function onRequestPatch(context: { request: Request; env: Env }) {
       updatedBy: authResult.auth.user.username,
     };
 
-    // Save to KV storage
-    await saveVideoMode(env.CACHE, updatedMode);
+    // Save to D1
+    await saveVideoMode(env.DB, updatedMode, authResult.auth.user.username);
 
     // Log analytics event (optional binding)
     try {
