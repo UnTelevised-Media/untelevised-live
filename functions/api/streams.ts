@@ -5,8 +5,7 @@
 
 interface Env {
   CACHE: KVNamespace;
-  "UNTELEVISED-LIVE": AnalyticsEngineDataset;
-  STREAM_STATE: DurableObjectNamespace;
+  "UNTELEVISED-LIVE"?: AnalyticsEngineDataset;
 }
 
 interface Stream {
@@ -388,7 +387,7 @@ export async function onRequestPost(context: { request: Request; env: Env }) {
 
     // Log analytics event
     try {
-      await env["UNTELEVISED-LIVE"].writeDataPoint({
+      await env["UNTELEVISED-LIVE"]?.writeDataPoint({
         blobs: ["stream_created", stream.type, stream.id],
         doubles: [Date.now()],
         indexes: ["streams"],

@@ -8,8 +8,9 @@ import { requirePermission } from "../../lib/auth-middleware";
 
 interface Env {
   CACHE: KVNamespace;
+  DB: D1Database;
   JWT_SECRET: string;
-  "UNTELEVISED-LIVE": AnalyticsEngineDataset;
+  "UNTELEVISED-LIVE"?: AnalyticsEngineDataset;
 }
 
 interface VideoMode {
@@ -235,7 +236,7 @@ export async function onRequestPut(context: { request: Request; env: Env }) {
 
     // Log analytics event
     try {
-      await env["UNTELEVISED-LIVE"].writeDataPoint({
+      await env["UNTELEVISED-LIVE"]?.writeDataPoint({
         blobs: ["video_mode_changed", body.mode, authResult.auth.user.id],
         doubles: [Date.now()],
         indexes: ["admin", "video-mode"],

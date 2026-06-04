@@ -218,17 +218,22 @@ export function useVideoMode(): UseVideoModeReturn {
     // Never set loading to true - always show content
   }, []);
 
+  // Parse error message from a failed API response
+  async function parseApiError(response: Response, fallback: string): Promise<string> {
+    try {
+      const body = await response.json() as { error?: string };
+      if (body.error) return `${body.error} (${response.status})`;
+    } catch { /* JSON parse failed */ }
+    return `${fallback} (${response.status})`;
+  }
+
   // Switch video display mode
   const switchMode = useCallback(
     async (mode: VideoDisplayMode, config?: Partial<VideoModeConfig>) => {
       try {
         setError(null);
 
-        const payload = {
-          mode,
-          ...config,
-          lastUpdated: new Date().toISOString(),
-        };
+        const payload = { mode, ...(config ?? {}), lastUpdated: new Date().toISOString() };
 
         const response = await fetch("/api/admin/video-mode", {
           method: "PUT",
@@ -237,22 +242,18 @@ export function useVideoMode(): UseVideoModeReturn {
         });
 
         if (!response.ok) {
-          throw new Error(
-            `Failed to switch video mode: ${response.statusText}`
-          );
+          const msg = await parseApiError(response, "Failed to switch video mode");
+          throw new Error(msg);
         }
 
         const data: unknown = await response.json();
         if (isSuccessResponse(data) && (data as { mode?: unknown }).mode) {
           const newMode = (data as unknown as { mode: VideoModeConfig }).mode;
           setCurrentMode(newMode);
-
-          // Broadcast the change to other tabs/windows
           broadcastModeChange(newMode);
         }
       } catch (err) {
-        const errorMessage =
-          err instanceof Error ? err.message : "Failed to switch video mode";
+        const errorMessage = err instanceof Error ? err.message : "Failed to switch video mode";
         setError(errorMessage);
         throw err;
       }
@@ -271,15 +272,6 @@ export function useVideoMode(): UseVideoModeReturn {
           throw new Error("Current mode is not primary video");
         }
 
-        const updatedConfig: VideoModeConfig = {
-          ...current,
-          primaryVideo: {
-            ...current.primaryVideo!,
-            ...config,
-          },
-          lastUpdated: new Date(),
-        };
-
         const response = await fetch("/api/admin/primary-video", {
           method: "PATCH",
           headers: getAuthHeaders(),
@@ -287,18 +279,19 @@ export function useVideoMode(): UseVideoModeReturn {
         });
 
         if (!response.ok) {
-          throw new Error(
-            `Failed to update primary video: ${response.statusText}`
-          );
+          const msg = await parseApiError(response, "Failed to update primary video");
+          throw new Error(msg);
         }
 
+        const updatedConfig: VideoModeConfig = {
+          ...current,
+          primaryVideo: { ...current.primaryVideo!, ...config },
+          lastUpdated: new Date(),
+        };
         setCurrentMode(updatedConfig);
-
-        // Broadcast the change to other tabs/windows
         broadcastModeChange(updatedConfig);
       } catch (err) {
-        const errorMessage =
-          err instanceof Error ? err.message : "Failed to update primary video";
+        const errorMessage = err instanceof Error ? err.message : "Failed to update primary video";
         setError(errorMessage);
         throw err;
       }
@@ -317,15 +310,6 @@ export function useVideoMode(): UseVideoModeReturn {
           throw new Error("Current mode is not stream wall");
         }
 
-        const updatedConfig: VideoModeConfig = {
-          ...current,
-          streamWall: {
-            ...current.streamWall!,
-            ...config,
-          },
-          lastUpdated: new Date(),
-        };
-
         const response = await fetch("/api/admin/stream-wall", {
           method: "PATCH",
           headers: getAuthHeaders(),
@@ -333,18 +317,19 @@ export function useVideoMode(): UseVideoModeReturn {
         });
 
         if (!response.ok) {
-          throw new Error(
-            `Failed to update stream wall: ${response.statusText}`
-          );
+          const msg = await parseApiError(response, "Failed to update stream wall");
+          throw new Error(msg);
         }
 
+        const updatedConfig: VideoModeConfig = {
+          ...current,
+          streamWall: { ...current.streamWall!, ...config },
+          lastUpdated: new Date(),
+        };
         setCurrentMode(updatedConfig);
-
-        // Broadcast the change to other tabs/windows
         broadcastModeChange(updatedConfig);
       } catch (err) {
-        const errorMessage =
-          err instanceof Error ? err.message : "Failed to update stream wall";
+        const errorMessage = err instanceof Error ? err.message : "Failed to update stream wall";
         setError(errorMessage);
         throw err;
       }

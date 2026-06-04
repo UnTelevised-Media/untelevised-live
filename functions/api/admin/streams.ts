@@ -3,9 +3,13 @@
  * Handles GET /api/admin/streams, POST /api/admin/streams
  */
 
+import { requirePermission } from "../../lib/auth-middleware";
+
 interface Env {
   CACHE: KVNamespace;
-  "UNTELEVISED-LIVE": AnalyticsEngineDataset;
+  DB: D1Database;
+  JWT_SECRET: string;
+  "UNTELEVISED-LIVE"?: AnalyticsEngineDataset;
 }
 
 interface StreamSubmission {
@@ -230,6 +234,9 @@ async function removeFromStreamWall(
 
 // GET /api/admin/streams - Get admin stream data
 export async function onRequestGet(context: { request: Request; env: Env }) {
+  const authResult = await requirePermission("stream.manage")(context.request, context.env);
+  if (!authResult.success) { return authResult.response; }
+
   try {
     const url = new URL(context.request.url);
     const type = url.searchParams.get("type");
@@ -263,6 +270,9 @@ export async function onRequestGet(context: { request: Request; env: Env }) {
 
 // POST /api/admin/streams - Process admin stream actions
 export async function onRequestPost(context: { request: Request; env: Env }) {
+  const authResult = await requirePermission("stream.manage")(context.request, context.env);
+  if (!authResult.success) { return authResult.response; }
+
   try {
     const body = await context.request.json();
     const url = new URL(context.request.url);
@@ -291,7 +301,7 @@ export async function onRequestPost(context: { request: Request; env: Env }) {
 
           // Log analytics event
           try {
-            await context.env["UNTELEVISED-LIVE"].writeDataPoint({
+            await context.env["UNTELEVISED-LIVE"]?.writeDataPoint({
               blobs: ["stream_approved", reviewData.submissionId],
               doubles: [Date.now()],
               indexes: ["admin", "streams"],
@@ -324,7 +334,7 @@ export async function onRequestPost(context: { request: Request; env: Env }) {
 
           // Log analytics event
           try {
-            await context.env["UNTELEVISED-LIVE"].writeDataPoint({
+            await context.env["UNTELEVISED-LIVE"]?.writeDataPoint({
               blobs: ["stream_rejected", reviewData.submissionId],
               doubles: [Date.now()],
               indexes: ["admin", "streams"],

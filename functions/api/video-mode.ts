@@ -5,7 +5,7 @@
 
 interface Env {
   CACHE: KVNamespace;
-  "UNTELEVISED-LIVE": AnalyticsEngineDataset;
+  "UNTELEVISED-LIVE"?: AnalyticsEngineDataset;
 }
 
 interface VideoMode {
@@ -165,7 +165,7 @@ export async function onRequestPost(context: { request: Request; env: Env }) {
 
     // Log analytics event
     try {
-      await env["UNTELEVISED-LIVE"].writeDataPoint({
+      await env["UNTELEVISED-LIVE"]?.writeDataPoint({
         blobs: ["video_mode_changed", body.mode],
         doubles: [Date.now()],
         indexes: ["video-mode"],
