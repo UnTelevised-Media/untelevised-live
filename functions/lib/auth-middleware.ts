@@ -6,7 +6,7 @@
 import { verifyJWT } from "./jwt";
 
 interface Env {
-  CACHE: KVNamespace;
+  CACHE?: KVNamespace;
   DB?: D1Database;
   JWT_SECRET: string;
   "UNTELEVISED-LIVE"?: AnalyticsEngineDataset;
@@ -69,13 +69,14 @@ function extractToken(request: Request): string | null {
 
 // Validate session token and get user data
 async function validateSessionToken(
-  kv: KVNamespace,
+  kv: KVNamespace | undefined,
   token: string,
   jwtSecret: string
 ): Promise<AuthUser | null> {
   try {
     // Guest tokens are still KV-stored (low-volume, short-lived)
     if (token.startsWith("gst_")) {
+      if (!kv) { return null; }
       return await validateGuestToken(kv, token);
     }
 

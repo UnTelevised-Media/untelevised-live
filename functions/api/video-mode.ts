@@ -3,8 +3,10 @@
  * Handles GET /api/video-mode, POST /api/video-mode
  */
 
+import { getVideoModeConfig, setVideoModeConfig } from "../lib/db";
+
 interface Env {
-  CACHE: KVNamespace;
+  DB: D1Database;
   "UNTELEVISED-LIVE"?: AnalyticsEngineDataset;
 }
 
@@ -67,42 +69,31 @@ function createErrorResponse(error: string, details?: any, status = 500) {
   );
 }
 
-// Get current video mode from KV storage
-async function getCurrentVideoMode(kv: KVNamespace): Promise<VideoMode> {
+const DEFAULT_MODE: VideoMode = {
+  mode: "primary",
+  primaryVideo: { streamUrl: "", title: "UnTelevised Live", autoplay: true, controls: true, muted: false },
+  lastUpdated: new Date().toISOString(),
+};
+
+async function getCurrentVideoMode(db: D1Database): Promise<VideoMode> {
   try {
-    const storedMode = await kv.get("video-mode:current");
-
-    if (storedMode) {
-      return JSON.parse(storedMode);
-    }
+    const stored = await getVideoModeConfig(db);
+    if (stored) { return JSON.parse(stored); }
   } catch (error) {
-    console.error("Error fetching video mode from KV:", error);
+    console.error("Error fetching video mode from D1:", error);
   }
-
-  // Return default primary video mode - no stream URL, will show offline placeholder
-  return {
-    mode: "primary",
-    primaryVideo: {
-      streamUrl: "",
-      title: "UnTelevised Live",
-      autoplay: true,
-      controls: true,
-      muted: false,
-    },
-    lastUpdated: new Date().toISOString(),
-  };
+  return { ...DEFAULT_MODE, lastUpdated: new Date().toISOString() };
 }
 
-// Save video mode to KV storage
-async function saveVideoMode(kv: KVNamespace, mode: VideoMode): Promise<void> {
-  await kv.put("video-mode:current", JSON.stringify(mode));
+async function saveVideoMode(db: D1Database, mode: VideoMode): Promise<void> {
+  await setVideoModeConfig(db, JSON.stringify(mode));
 }
 
 export async function onRequestGet(context: { request: Request; env: Env }) {
   const { env } = context;
 
   try {
-    const currentMode = await getCurrentVideoMode(env.CACHE);
+    const currentMode = await getCurrentVideoMode(env.DB);
 
     // Transform the mode to match frontend expectations (Date objects instead of strings)
     const transformedMode = {
@@ -138,7 +129,7 @@ export async function onRequestPost(context: { request: Request; env: Env }) {
     }
 
     // Get current mode to preserve existing data
-    const currentMode = await getCurrentVideoMode(env.CACHE);
+    const currentMode = await getCurrentVideoMode(env.DB);
 
     // Create updated mode
     const updatedMode: VideoMode = {
@@ -161,7 +152,7 @@ export async function onRequestPost(context: { request: Request; env: Env }) {
     }
 
     // Save to KV storage
-    await saveVideoMode(env.CACHE, updatedMode);
+    await saveVideoMode(env.DB, updatedMode);
 
     // Log analytics event
     try {
