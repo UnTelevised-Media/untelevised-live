@@ -20,12 +20,10 @@ import {
   Globe,
   Video,
   Grid3X3,
-  Youtube,
-  Twitch,
-  Facebook,
   Music,
   FileVideo,
 } from "lucide-react";
+import { FaYoutube, FaTwitch, FaFacebook } from "react-icons/fa";
 
 interface PrimaryVideoControlsProps {
   config: PrimaryVideoConfig;
@@ -48,7 +46,7 @@ const STREAM_TYPE_OPTIONS = [
     type: "social-stream" as StreamType,
     label: "Social Stream Intake",
     description: "YouTube, Twitch, TikTok, Facebook live streams",
-    icon: Youtube,
+    icon: Play,
     placeholder: "https://www.youtube.com/watch?v=...",
     supportedFormats: ["YouTube", "Twitch", "TikTok", "Facebook"],
   },
@@ -452,13 +450,13 @@ const PrimaryVideoControls = ({
                 <span className="text-slate-400">Platform:</span>
                 <div className="flex items-center space-x-2 mt-1">
                   {detectedMetadata.platform === "youtube" && (
-                    <Youtube className="w-4 h-4 text-red-500" />
+                    <FaYoutube className="w-4 h-4 text-red-500" />
                   )}
                   {detectedMetadata.platform === "twitch" && (
-                    <Twitch className="w-4 h-4 text-purple-500" />
+                    <FaTwitch className="w-4 h-4 text-purple-500" />
                   )}
                   {detectedMetadata.platform === "facebook" && (
-                    <Facebook className="w-4 h-4 text-blue-500" />
+                    <FaFacebook className="w-4 h-4 text-blue-500" />
                   )}
                   {detectedMetadata.platform === "tiktok" && (
                     <Music className="w-4 h-4 text-pink-500" />
@@ -611,13 +609,13 @@ const PrimaryVideoControls = ({
                 {selectedStreamType === "social-stream" && detectedMetadata ? (
                   <div>
                     {detectedMetadata.platform === "youtube" && (
-                      <Youtube className="w-12 h-12 mx-auto mb-2 text-red-500" />
+                      <FaYoutube className="w-12 h-12 mx-auto mb-2 text-red-500" />
                     )}
                     {detectedMetadata.platform === "twitch" && (
-                      <Twitch className="w-12 h-12 mx-auto mb-2 text-purple-500" />
+                      <FaTwitch className="w-12 h-12 mx-auto mb-2 text-purple-500" />
                     )}
                     {detectedMetadata.platform === "facebook" && (
-                      <Facebook className="w-12 h-12 mx-auto mb-2 text-blue-500" />
+                      <FaFacebook className="w-12 h-12 mx-auto mb-2 text-blue-500" />
                     )}
                     {detectedMetadata.platform === "tiktok" && (
                       <Music className="w-12 h-12 mx-auto mb-2 text-pink-500" />

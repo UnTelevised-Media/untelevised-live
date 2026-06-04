@@ -6,11 +6,6 @@ import { cn } from "@/lib/utils";
 import {
   Send,
   Link as LinkIcon,
-  Youtube,
-  Twitch,
-  Facebook,
-  Instagram,
-  Twitter,
   Music,
   Video,
   AlertCircle,
@@ -19,6 +14,8 @@ import {
   ArrowLeft,
   ExternalLink,
 } from "lucide-react";
+import { FaYoutube, FaTwitch, FaFacebook, FaInstagram, FaTwitter } from "react-icons/fa";
+import type { ComponentType } from "react";
 
 interface StreamSubmission {
   url: string;
@@ -31,14 +28,21 @@ interface StreamSubmission {
   submitterEmail?: string;
 }
 
-const SUPPORTED_PLATFORMS = [
-  { id: "youtube", name: "YouTube", icon: Youtube, color: "bg-red-600" },
-  { id: "twitch", name: "Twitch", icon: Twitch, color: "bg-purple-600" },
-  { id: "facebook", name: "Facebook", icon: Facebook, color: "bg-blue-600" },
+interface Platform {
+  id: string;
+  name: string;
+  icon: ComponentType<{ className?: string }>;
+  color: string;
+}
+
+const SUPPORTED_PLATFORMS: Platform[] = [
+  { id: "youtube", name: "YouTube", icon: FaYoutube, color: "bg-red-600" },
+  { id: "twitch", name: "Twitch", icon: FaTwitch, color: "bg-purple-600" },
+  { id: "facebook", name: "Facebook", icon: FaFacebook, color: "bg-blue-600" },
   { id: "tiktok", name: "TikTok", icon: Music, color: "bg-black" },
   { id: "rumble", name: "Rumble", icon: Video, color: "bg-green-600" },
-  { id: "instagram", name: "Instagram", icon: Instagram, color: "bg-pink-600" },
-  { id: "twitter", name: "X/Twitter", icon: Twitter, color: "bg-gray-800" },
+  { id: "instagram", name: "Instagram", icon: FaInstagram, color: "bg-pink-600" },
+  { id: "twitter", name: "X/Twitter", icon: FaTwitter, color: "bg-gray-800" },
   { id: "threads", name: "Threads", icon: LinkIcon, color: "bg-gray-700" },
   { id: "other", name: "Other", icon: LinkIcon, color: "bg-gray-600" },
 ];

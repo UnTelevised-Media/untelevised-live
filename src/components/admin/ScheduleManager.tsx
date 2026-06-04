@@ -82,9 +82,9 @@ const formSchema = z.object({
   title:          z.string().min(1, "Title is required").max(120),
   description:    z.string().max(500).optional(),
   broadcast_type: z.enum(["live-stream","vod-replay","documentary","news","radio","community-event","special-event","off-air"] as const),
-  day_of_week:    z.coerce.number().int().min(0).max(6),
-  start_hour:     z.coerce.number().int().min(0).max(23),
-  end_hour:       z.coerce.number().int().min(1).max(24),
+  day_of_week:    z.number().int().min(0).max(6),
+  start_hour:     z.number().int().min(0).max(23),
+  end_hour:       z.number().int().min(1).max(24),
   tags:           z.string().optional(),
   is_active:      z.boolean(),
 }).refine(d => d.end_hour > d.start_hour, {
