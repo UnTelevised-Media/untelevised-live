@@ -22,7 +22,7 @@ export async function validateRequestBody<T>(
           {
             success: false,
             error: "Validation failed",
-            details: error.errors.map((err) => ({
+            details: error.issues.map((err) => ({
               field: err.path.join("."),
               message: err.message,
             })),
@@ -68,7 +68,7 @@ export function validateQueryParams<T>(
           {
             success: false,
             error: "Invalid query parameters",
-            details: error.errors.map((err) => ({
+            details: error.issues.map((err) => ({
               field: err.path.join("."),
               message: err.message,
             })),
@@ -112,7 +112,7 @@ export function validatePathParams<T>(
           {
             success: false,
             error: "Invalid path parameters",
-            details: error.errors.map((err) => ({
+            details: error.issues.map((err) => ({
               field: err.path.join("."),
               message: err.message,
             })),

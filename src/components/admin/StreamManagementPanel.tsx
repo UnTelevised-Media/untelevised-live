@@ -3,15 +3,13 @@
 import { useState, useEffect } from "react";
 import { Stream, StreamType, StreamMetadata } from "@/types";
 import { useStream } from "@/stores/stream-store";
+import { FaYoutube, FaTwitch, FaFacebook } from "react-icons/fa";
 import { cn } from "@/lib/utils";
 import {
   Monitor,
   Globe,
   FileVideo,
   Grid3X3,
-  Youtube,
-  Twitch,
-  Facebook,
   Music,
   Play,
   Pause,
@@ -43,7 +41,7 @@ const StreamManagementPanel = ({ className }: StreamManagementPanelProps) => {
   const getStreamTypeIcon = (type: StreamType) => {
     switch (type) {
       case "social-stream":
-        return Youtube;
+        return Play;
       case "file-url":
         return FileVideo;
       case "stream-wall":
@@ -82,11 +80,11 @@ const StreamManagementPanel = ({ className }: StreamManagementPanelProps) => {
 
     switch (metadata.platform) {
       case "youtube":
-        return <Youtube className="w-4 h-4 text-red-500" />;
+        return <FaYoutube className="w-4 h-4 text-red-500" />;
       case "twitch":
-        return <Twitch className="w-4 h-4 text-purple-500" />;
+        return <FaTwitch className="w-4 h-4 text-purple-500" />;
       case "facebook":
-        return <Facebook className="w-4 h-4 text-blue-500" />;
+        return <FaFacebook className="w-4 h-4 text-blue-500" />;
       case "tiktok":
         return <Music className="w-4 h-4 text-pink-500" />;
       default:
