@@ -8,8 +8,9 @@ import { requirePermission } from "../../lib/auth-middleware";
 
 interface Env {
   CACHE: KVNamespace;
+  DB: D1Database;
   JWT_SECRET: string;
-  "UNTELEVISED-LIVE": AnalyticsEngineDataset;
+  "UNTELEVISED-LIVE"?: AnalyticsEngineDataset;
 }
 
 interface VideoMode {
@@ -217,16 +218,15 @@ export async function onRequestPatch(context: { request: Request; env: Env }) {
     // Save to KV storage
     await saveVideoMode(env.CACHE, updatedMode);
 
-    // Log analytics event
+    // Log analytics event (optional binding)
     try {
-      await env["UNTELEVISED-LIVE"].writeDataPoint({
+      await env["UNTELEVISED-LIVE"]?.writeDataPoint({
         blobs: ["primary_video_updated", authResult.auth.user.id],
         doubles: [Date.now()],
         indexes: ["admin", "video-mode"],
       });
     } catch (analyticsError) {
       console.error("Failed to log analytics:", analyticsError);
-      // Don't fail the request if analytics fails
     }
 
     return createSuccessResponse({

@@ -7,8 +7,9 @@ import { verifyJWT } from "./jwt";
 
 interface Env {
   CACHE: KVNamespace;
+  DB: D1Database;
   JWT_SECRET: string;
-  "UNTELEVISED-LIVE": AnalyticsEngineDataset;
+  "UNTELEVISED-LIVE"?: AnalyticsEngineDataset;
 }
 
 export interface AuthUser {
