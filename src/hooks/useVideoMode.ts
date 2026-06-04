@@ -10,6 +10,15 @@ import {
 } from "@/types";
 import { isSuccessResponse } from "@/lib/validation/utils";
 
+// Parse error message from a failed API response
+async function parseApiError(response: Response, fallback: string): Promise<string> {
+  try {
+    const body = await response.json() as { error?: string };
+    if (body.error) { return `${body.error} (${response.status})`; }
+  } catch { /* JSON parse failed */ }
+  return `${fallback} (${response.status})`;
+}
+
 // Helper function to get auth headers
 function getAuthHeaders(): Record<string, string> {
   const headers: Record<string, string> = {
@@ -217,15 +226,6 @@ export function useVideoMode(): UseVideoModeReturn {
     }
     // Never set loading to true - always show content
   }, []);
-
-  // Parse error message from a failed API response
-  async function parseApiError(response: Response, fallback: string): Promise<string> {
-    try {
-      const body = await response.json() as { error?: string };
-      if (body.error) return `${body.error} (${response.status})`;
-    } catch { /* JSON parse failed */ }
-    return `${fallback} (${response.status})`;
-  }
 
   // Switch video display mode
   const switchMode = useCallback(
