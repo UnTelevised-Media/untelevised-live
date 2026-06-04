@@ -21,7 +21,7 @@ interface FileUrlPlayerProps {
   className?: string;
   autoplay?: boolean;
   muted?: boolean;
-  volume?: number; // 0–1, controlled by parent overlay
+  volume?: number; // 0â€“1, controlled by parent overlay
   controls?: boolean;
   onPlay?: () => void;
   onPause?: () => void;
@@ -206,7 +206,7 @@ const FileUrlPlayer = ({
   useEffect(() => { onErrorRef.current = onError; }, [onError]);
   useEffect(() => { onQualityChangeRef.current = onQualityChange; }, [onQualityChange]);
 
-  // Initialize video player — only re-runs when the URL changes
+  // Initialize video player â€” only re-runs when the URL changes
   useEffect(() => {
     const video = videoRef.current;
     if (!video) { return; }
@@ -219,7 +219,7 @@ const FileUrlPlayer = ({
     setUserInteracted(false);
     setAutoplayFailed(false);
 
-    // Set source immediately — let the video element report errors natively
+    // Set source immediately â€” let the video element report errors natively
     video.src = stream.url;
     video.load();
 
@@ -369,14 +369,14 @@ const FileUrlPlayer = ({
                 <p className="font-medium mb-1">Troubleshooting Tips:</p>
                 {corsError && (
                   <p className="mb-1">
-                    • CORS restrictions may prevent direct playback
+                    â€¢ CORS restrictions may prevent direct playback
                   </p>
                 )}
                 {networkError && (
-                  <p className="mb-1">• Check your internet connection</p>
+                  <p className="mb-1">â€¢ Check your internet connection</p>
                 )}
-                <p>• Try opening the direct link in a new tab</p>
-                <p>• Ensure the video URL is accessible and valid</p>
+                <p>â€¢ Try opening the direct link in a new tab</p>
+                <p>â€¢ Ensure the video URL is accessible and valid</p>
               </div>
             )}
           </div>

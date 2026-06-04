@@ -411,7 +411,7 @@ const PrimaryVideoPlayer = ({
       {/* Main player */}
       <div className="w-full h-full">{renderPlayer()}</div>
 
-      {/* Custom controls — only for YouTube (postMessage) and non-social streams.
+      {/* Custom controls Â— only for YouTube (postMessage) and non-social streams.
           Twitch/Facebook/Rumble etc. need their native controls accessible. */}
       {showControls && config.controls && (stream.type !== "social-stream" || isYouTube) && (
         <div
@@ -481,7 +481,7 @@ const PrimaryVideoPlayer = ({
         </div>
       )}
 
-      {/* Settings Panel — same gate as custom controls */}
+      {/* Settings Panel Â— same gate as custom controls */}
       {showSettings && (stream.type !== "social-stream" || isYouTube) && (
         <div className="absolute top-4 right-4 z-40 bg-black/90 text-white p-4 rounded-lg backdrop-blur-sm w-64">
           <div className="flex items-center justify-between mb-4">
@@ -563,8 +563,8 @@ const PrimaryVideoPlayer = ({
                   <div className="pt-2 border-t border-slate-700">
                     <div className="text-xs text-slate-400 mb-1">Stream Quality</div>
                     <div className="text-sm">
-                      {currentQuality.resolution} •{" "}
-                      {Math.round(currentQuality.bitrate / 1000)}k •{" "}
+                      {currentQuality.resolution} Â•{" "}
+                      {Math.round(currentQuality.bitrate / 1000)}k Â•{" "}
                       {currentQuality.fps}fps
                     </div>
                   </div>

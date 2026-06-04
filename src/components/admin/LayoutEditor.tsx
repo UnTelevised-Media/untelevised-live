@@ -221,9 +221,9 @@ const LayoutEditor = ({
               <h5 className="font-medium text-white">Layout Canvas</h5>
               <div className="flex items-center space-x-2 text-sm text-slate-400">
                 <span>
-                  {layout.rows}×{layout.cols}
+                  {layout.rows}Ã—{layout.cols}
                 </span>
-                <span>•</span>
+                <span>Â•</span>
                 <span>{layout.cells.length} cells</span>
               </div>
             </div>

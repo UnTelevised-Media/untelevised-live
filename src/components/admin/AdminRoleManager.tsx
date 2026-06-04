@@ -138,12 +138,12 @@ const AdminRoleManager = () => {
 
         <div className="text-xs text-slate-500 space-y-1">
           <p>
-            • Admin role allows access to video mode controls, stream management, and system settings
+            Â• Admin role allows access to video mode controls, stream management, and system settings
           </p>
           <p>
-            • Only users with admin-compatible email addresses can set admin role
+            Â• Only users with admin-compatible email addresses can set admin role
           </p>
-          <p>• Changes take effect immediately after successful role assignment</p>
+          <p>Â• Changes take effect immediately after successful role assignment</p>
         </div>
 
         {/* Debug Information */}

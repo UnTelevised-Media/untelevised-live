@@ -14,7 +14,7 @@ const Loading = () => {
         </div>
       </div>
       <p className="text-xs text-slate-500 uppercase tracking-widest font-medium animate-pulse">
-        Loading…
+        LoadingÂ…
       </p>
     </div>
   );

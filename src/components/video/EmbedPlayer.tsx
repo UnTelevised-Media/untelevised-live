@@ -11,7 +11,7 @@ interface EmbedPlayerProps {
   className?: string;
   autoplay?: boolean;
   muted?: boolean;
-  volume?: number; // 0–1
+  volume?: number; // 0â€“1
   onLoad?: () => void;
   onError?: (error: string) => void;
 }
@@ -340,7 +340,7 @@ export const EmbedPlayer = ({
       }
 
       case "rumble": {
-        // Rumble URL format: rumble.com/vXXXX-title.html — ID is the vXXXX part before the first hyphen
+        // Rumble URL format: rumble.com/vXXXX-title.html â€” ID is the vXXXX part before the first hyphen
         const rumbleMatch = originalUrl.match(/rumble\.com\/(v[a-zA-Z0-9]+)/);
         if (rumbleMatch) {
           return `https://rumble.com/embed/${rumbleMatch[1]}/`;
@@ -516,7 +516,7 @@ export const EmbedPlayer = ({
         </div>
       )}
 
-      {/* Platform indicator — top-left */}
+      {/* Platform indicator â€” top-left */}
       <div className="absolute top-4 left-4 z-20">
         <div className="flex items-center space-x-2">
           {stream.status === "live" && (
@@ -576,7 +576,7 @@ export const EmbedPlayer = ({
                 title={`${stream.title} - ${stream.type} stream`}
                 sandbox="allow-scripts allow-same-origin allow-presentation allow-forms"
               />
-              {/* Block YouTube hover UI only — other platforms need native controls accessible */}
+              {/* Block YouTube hover UI only â€” other platforms need native controls accessible */}
               {(stream.url.includes("youtube.com") || stream.url.includes("youtu.be")) && (
                 <div className="absolute inset-0 z-[1]" />
               )}
