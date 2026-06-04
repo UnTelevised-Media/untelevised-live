@@ -87,18 +87,29 @@ function createErrorResponse(error: string, details?: any, status = 400) {
   );
 }
 
-// Get current video mode from KV storage
-async function getCurrentVideoMode(kv: KVNamespace): Promise<VideoMode | null> {
+const DEFAULT_VIDEO_MODE: VideoMode = {
+  mode: "primary",
+  primaryVideo: {
+    streamUrl: "",
+    title: "UnTelevised Live",
+    autoplay: true,
+    controls: true,
+    muted: false,
+  },
+  lastUpdated: new Date().toISOString(),
+};
+
+// Get current video mode from KV storage, returning a default if none exists
+async function getCurrentVideoMode(kv: KVNamespace): Promise<VideoMode> {
   try {
     const storedMode = await kv.get("video-mode:current");
     if (storedMode) {
       return JSON.parse(storedMode);
     }
-    return null;
   } catch (error) {
     console.error("Error fetching video mode from KV:", error);
-    return null;
   }
+  return { ...DEFAULT_VIDEO_MODE, lastUpdated: new Date().toISOString() };
 }
 
 // Save video mode to KV storage
@@ -148,24 +159,10 @@ export async function onRequestGet(context: { request: Request; env: Env }) {
   try {
     const currentMode = await getCurrentVideoMode(env.CACHE);
 
-    if (!currentMode) {
-      return createErrorResponse("No video mode is currently configured", null, 404);
-    }
-
-    if (currentMode.mode !== "primary") {
-      return createErrorResponse(
-        `Current mode is ${currentMode.mode}, not primary`,
-        null,
-        400
-      );
-    }
-
-    if (!currentMode.primaryVideo) {
-      return createErrorResponse("Primary video configuration not found", null, 404);
-    }
+    const primaryVideo = currentMode.primaryVideo ?? DEFAULT_VIDEO_MODE.primaryVideo!;
 
     return createSuccessResponse({
-      config: currentMode.primaryVideo,
+      config: primaryVideo,
       lastUpdated: new Date(currentMode.lastUpdated),
       updatedBy: currentMode.updatedBy,
     });
@@ -202,30 +199,16 @@ export async function onRequestPatch(context: { request: Request; env: Env }) {
 
     const currentMode = await getCurrentVideoMode(env.CACHE);
 
-    if (!currentMode) {
-      return createErrorResponse("No video mode is currently configured", null, 404);
-    }
-
-    if (currentMode.mode !== "primary") {
-      return createErrorResponse(
-        `Current mode is ${currentMode.mode}, not primary`,
-        null,
-        400
-      );
-    }
-
-    if (!currentMode.primaryVideo) {
-      return createErrorResponse("Primary video configuration not found", null, 404);
-    }
-
-    // Update primary video configuration
+    // Merge update onto existing (or default) primary video config
+    const existingPrimaryVideo = currentMode.primaryVideo ?? DEFAULT_VIDEO_MODE.primaryVideo!;
     const updatedPrimaryVideo = {
-      ...currentMode.primaryVideo,
+      ...existingPrimaryVideo,
       ...body,
     };
 
     const updatedMode: VideoMode = {
       ...currentMode,
+      mode: "primary",
       primaryVideo: updatedPrimaryVideo,
       lastUpdated: new Date().toISOString(),
       updatedBy: authResult.auth.user.username,
