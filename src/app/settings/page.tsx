@@ -771,8 +771,8 @@ const AccountSettingsPage = () => {
                   <div className="bg-slate-900 border border-slate-700 rounded-lg p-4">
                     <p className="text-slate-300 text-sm">
                       <strong className="text-white">Password Requirements:</strong>
-                      <br />• At least 8 characters long
-                      <br />• Mix of letters, numbers, and symbols recommended
+                      <br />Â• At least 8 characters long
+                      <br />Â• Mix of letters, numbers, and symbols recommended
                     </p>
                   </div>
 
@@ -906,10 +906,10 @@ const AccountSettingsPage = () => {
                   <div className="bg-black border border-slate-800 rounded-lg p-4">
                     <p className="text-slate-400 text-sm">
                       <strong className="text-slate-300">Image Requirements:</strong>
-                      <br />• Maximum file size: 5MB
-                      <br />• Supported formats: JPG, PNG, GIF
-                      <br />• Recommended size: 256×256 pixels
-                      <br />• Square images work best
+                      <br />Â• Maximum file size: 5MB
+                      <br />Â• Supported formats: JPG, PNG, GIF
+                      <br />Â• Recommended size: 256Ã—256 pixels
+                      <br />Â• Square images work best
                     </p>
                   </div>
                 </div>

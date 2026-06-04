@@ -198,7 +198,7 @@ const StreamWallControls = ({
                   </div>
                   <p className="text-sm font-medium">{layout.name}</p>
                   <p className="text-xs opacity-70">
-                    {layout.rows}×{layout.cols}
+                    {layout.rows}Ã—{layout.cols}
                   </p>
                 </button>
               ))}
@@ -212,7 +212,7 @@ const StreamWallControls = ({
                 {config.layoutTemplate.name}
               </p>
               <p className="text-xs text-slate-400">
-                {config.layoutTemplate.rows}×{config.layoutTemplate.cols} grid
+                {config.layoutTemplate.rows}Ã—{config.layoutTemplate.cols} grid
                 with {config.layoutTemplate.cells.length} cells
               </p>
             </div>
@@ -254,9 +254,9 @@ const StreamWallControls = ({
                         {stream.title}
                       </p>
                       <p className="text-xs text-slate-400">
-                        {stream.type.toUpperCase()} • {stream.status}
+                        {stream.type.toUpperCase()} â€¢ {stream.status}
                         {stream.viewerCount &&
-                          ` • ${stream.viewerCount.toLocaleString()} viewers`}
+                          ` â€¢ ${stream.viewerCount.toLocaleString()} viewers`}
                       </p>
                     </div>
                   </div>
@@ -504,9 +504,9 @@ const StreamWallControls = ({
                     disabled={!isEditing}
                     className="w-full px-3 py-2 bg-slate-800 border border-slate-700 rounded text-white text-sm disabled:opacity-50"
                   >
-                    <option value="1920x1080">1920×1080 (1080p)</option>
-                    <option value="1280x720">1280×720 (720p)</option>
-                    <option value="854x480">854×480 (480p)</option>
+                    <option value="1920x1080">1920Ã—1080 (1080p)</option>
+                    <option value="1280x720">1280Ã—720 (720p)</option>
+                    <option value="854x480">854Ã—480 (480p)</option>
                   </select>
                 </div>
 

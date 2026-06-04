@@ -361,9 +361,9 @@ const FileBrowser = ({
                   </p>
                   <div className="flex items-center space-x-2 text-sm text-slate-400">
                     <span>{formatFileSize(file.size)}</span>
-                    <span>•</span>
+                    <span>Â•</span>
                     <span className="capitalize">{file.type}</span>
-                    <span>•</span>
+                    <span>Â•</span>
                     <span>{formatDate(file.lastModified)}</span>
                   </div>
                 </div>

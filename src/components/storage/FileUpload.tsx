@@ -221,7 +221,7 @@ const FileUpload = ({
               Drag & drop files here, or click to select
             </p>
             <p className="text-slate-400 text-sm">
-              Supports: {acceptedTypes.join(", ")} • Max {maxFiles} files •{" "}
+              Supports: {acceptedTypes.join(", ")} Â• Max {maxFiles} files Â•{" "}
               {formatFileSize(maxSize)} each
             </p>
           </div>
@@ -306,7 +306,7 @@ const FileUpload = ({
                     </p>
                     <div className="flex items-center space-x-2 text-sm text-slate-400">
                       <span>{formatFileSize(file.size)}</span>
-                      <span>•</span>
+                      <span>Â•</span>
                       <span>{file.type}</span>
                     </div>
                   </div>

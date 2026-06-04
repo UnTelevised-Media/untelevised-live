@@ -44,25 +44,25 @@ const PrivacyPage = () => {
               <div>
                 <h4 className="font-semibold text-blue-400 mb-2">Account Information</h4>
                 <ul className="text-sm space-y-1 ml-4">
-                  <li>• Username and display name</li>
-                  <li>• Email address (optional)</li>
-                  <li>• Profile preferences</li>
+                  <li>Â• Username and display name</li>
+                  <li>Â• Email address (optional)</li>
+                  <li>Â• Profile preferences</li>
                 </ul>
               </div>
               <div>
                 <h4 className="font-semibold text-green-400 mb-2">Usage Data</h4>
                 <ul className="text-sm space-y-1 ml-4">
-                  <li>• Pages visited and features used</li>
-                  <li>• Chat messages and interactions</li>
-                  <li>• Viewing preferences and history</li>
+                  <li>Â• Pages visited and features used</li>
+                  <li>Â• Chat messages and interactions</li>
+                  <li>Â• Viewing preferences and history</li>
                 </ul>
               </div>
               <div>
                 <h4 className="font-semibold text-purple-400 mb-2">Technical Data</h4>
                 <ul className="text-sm space-y-1 ml-4">
-                  <li>• IP address and location data</li>
-                  <li>• Browser and device information</li>
-                  <li>• Performance and error logs</li>
+                  <li>Â• IP address and location data</li>
+                  <li>Â• Browser and device information</li>
+                  <li>Â• Performance and error logs</li>
                 </ul>
               </div>
             </div>
@@ -77,25 +77,25 @@ const PrivacyPage = () => {
               <div>
                 <h4 className="font-semibold text-blue-400 mb-2">Service Provision</h4>
                 <ul className="text-sm space-y-1 ml-4">
-                  <li>• Provide and maintain our services</li>
-                  <li>• Personalize your experience</li>
-                  <li>• Enable chat and community features</li>
+                  <li>Â• Provide and maintain our services</li>
+                  <li>Â• Personalize your experience</li>
+                  <li>Â• Enable chat and community features</li>
                 </ul>
               </div>
               <div>
                 <h4 className="font-semibold text-green-400 mb-2">Communication</h4>
                 <ul className="text-sm space-y-1 ml-4">
-                  <li>• Send important service updates</li>
-                  <li>• Respond to support requests</li>
-                  <li>• Notify about policy changes</li>
+                  <li>Â• Send important service updates</li>
+                  <li>Â• Respond to support requests</li>
+                  <li>Â• Notify about policy changes</li>
                 </ul>
               </div>
               <div>
                 <h4 className="font-semibold text-purple-400 mb-2">Improvement</h4>
                 <ul className="text-sm space-y-1 ml-4">
-                  <li>• Analyze usage patterns</li>
-                  <li>• Fix bugs and improve performance</li>
-                  <li>• Develop new features</li>
+                  <li>Â• Analyze usage patterns</li>
+                  <li>Â• Fix bugs and improve performance</li>
+                  <li>Â• Develop new features</li>
                 </ul>
               </div>
             </div>
@@ -112,19 +112,19 @@ const PrivacyPage = () => {
             <div>
               <h3 className="font-bold mb-3 text-blue-400">Security Measures</h3>
               <ul className="text-slate-200 text-sm space-y-2">
-                <li>• Encryption of data in transit and at rest</li>
-                <li>• Regular security audits and updates</li>
-                <li>• Access controls and authentication</li>
-                <li>• Secure hosting on Cloudflare infrastructure</li>
+                <li>Â• Encryption of data in transit and at rest</li>
+                <li>Â• Regular security audits and updates</li>
+                <li>Â• Access controls and authentication</li>
+                <li>Â• Secure hosting on Cloudflare infrastructure</li>
               </ul>
             </div>
             <div>
               <h3 className="font-bold mb-3 text-green-400">Data Retention</h3>
               <ul className="text-slate-200 text-sm space-y-2">
-                <li>• Account data: Until account deletion</li>
-                <li>• Chat messages: 30 days maximum</li>
-                <li>• Usage logs: 90 days maximum</li>
-                <li>• Analytics data: Anonymized after 1 year</li>
+                <li>Â• Account data: Until account deletion</li>
+                <li>Â• Chat messages: 30 days maximum</li>
+                <li>Â• Usage logs: 90 days maximum</li>
+                <li>Â• Analytics data: Anonymized after 1 year</li>
               </ul>
             </div>
           </div>

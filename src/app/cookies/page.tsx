@@ -48,10 +48,10 @@ const CookiesPage = () => {
               <div>
                 <h4 className="font-semibold text-blue-400 mb-2">Purpose</h4>
                 <ul className="text-sm space-y-1 ml-4">
-                  <li>• Authentication and login sessions</li>
-                  <li>• Security and fraud prevention</li>
-                  <li>• Basic website functionality</li>
-                  <li>• Load balancing and performance</li>
+                  <li>Â• Authentication and login sessions</li>
+                  <li>Â• Security and fraud prevention</li>
+                  <li>Â• Basic website functionality</li>
+                  <li>Â• Load balancing and performance</li>
                 </ul>
               </div>
               <div>
@@ -73,10 +73,10 @@ const CookiesPage = () => {
               <div>
                 <h4 className="font-semibold text-blue-400 mb-2">Purpose</h4>
                 <ul className="text-sm space-y-1 ml-4">
-                  <li>• Theme and display preferences</li>
-                  <li>• Language and region settings</li>
-                  <li>• Video quality preferences</li>
-                  <li>• Chat and notification settings</li>
+                  <li>Â• Theme and display preferences</li>
+                  <li>Â• Language and region settings</li>
+                  <li>Â• Video quality preferences</li>
+                  <li>Â• Chat and notification settings</li>
                 </ul>
               </div>
               <div>
@@ -100,10 +100,10 @@ const CookiesPage = () => {
                 Help us understand how visitors interact with our website by collecting and reporting information anonymously.
               </p>
               <ul className="text-slate-200 text-sm space-y-1 ml-4">
-                <li>• Page views and user journeys</li>
-                <li>• Popular content and features</li>
-                <li>• Error tracking and debugging</li>
-                <li>• Performance optimization</li>
+                <li>Â• Page views and user journeys</li>
+                <li>Â• Popular content and features</li>
+                <li>Â• Error tracking and debugging</li>
+                <li>Â• Performance optimization</li>
               </ul>
             </div>
             <div>
@@ -112,10 +112,10 @@ const CookiesPage = () => {
                 Collect information about how you use our website to help us improve performance and user experience.
               </p>
               <ul className="text-slate-200 text-sm space-y-1 ml-4">
-                <li>• Loading times and speed metrics</li>
-                <li>• Feature usage statistics</li>
-                <li>• Browser and device information</li>
-                <li>• Network performance data</li>
+                <li>Â• Loading times and speed metrics</li>
+                <li>Â• Feature usage statistics</li>
+                <li>Â• Browser and device information</li>
+                <li>Â• Network performance data</li>
               </ul>
             </div>
           </div>
@@ -160,10 +160,10 @@ const CookiesPage = () => {
                 You can control cookies through your browser settings. Most browsers allow you to:
               </p>
               <ul className="text-slate-200 text-sm space-y-1 ml-4">
-                <li>• View and delete existing cookies</li>
-                <li>• Block cookies from specific sites</li>
-                <li>• Block third-party cookies</li>
-                <li>• Clear cookies when closing browser</li>
+                <li>Â• View and delete existing cookies</li>
+                <li>Â• Block cookies from specific sites</li>
+                <li>Â• Block third-party cookies</li>
+                <li>Â• Clear cookies when closing browser</li>
               </ul>
             </div>
             <div>
@@ -172,10 +172,10 @@ const CookiesPage = () => {
                 We provide controls for managing your preferences directly on our platform:
               </p>
               <ul className="text-slate-200 text-sm space-y-1 ml-4">
-                <li>• Cookie consent management</li>
-                <li>• Analytics opt-out options</li>
-                <li>• Preference reset tools</li>
-                <li>• Privacy dashboard access</li>
+                <li>Â• Cookie consent management</li>
+                <li>Â• Analytics opt-out options</li>
+                <li>Â• Preference reset tools</li>
+                <li>Â• Privacy dashboard access</li>
               </ul>
             </div>
           </div>

@@ -262,10 +262,10 @@ const GuestModeDialog = ({
                         Guest Account Benefits:
                       </p>
                       <ul className="text-slate-300 space-y-0.5">
-                        <li>• Participate in chat immediately</li>
-                        <li>• No registration required</li>
-                        <li>• 24-hour session duration</li>
-                        <li>• Upgrade to full account anytime</li>
+                        <li>â€¢ Participate in chat immediately</li>
+                        <li>â€¢ No registration required</li>
+                        <li>â€¢ 24-hour session duration</li>
+                        <li>â€¢ Upgrade to full account anytime</li>
                       </ul>
                     </div>
                   </div>
@@ -294,10 +294,10 @@ const GuestModeDialog = ({
                         Full Account Benefits:
                       </p>
                       <ul className="text-slate-300 space-y-0.5">
-                        <li>• Permanent account with no expiration</li>
-                        <li>• Custom profile and preferences</li>
-                        <li>• Access to additional features</li>
-                        <li>• Message history and favorites</li>
+                        <li>â€¢ Permanent account with no expiration</li>
+                        <li>â€¢ Custom profile and preferences</li>
+                        <li>â€¢ Access to additional features</li>
+                        <li>â€¢ Message history and favorites</li>
                       </ul>
                     </div>
                   </div>

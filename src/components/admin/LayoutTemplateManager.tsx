@@ -370,7 +370,7 @@ const LayoutTemplateCard = ({
         <div className="mb-3">
           <h4 className="font-medium text-white mb-1">{layout.name}</h4>
           <p className="text-sm text-slate-400">
-            {layout.rows}×{layout.cols} • {layout.cells.length} cells
+            {layout.rows}Ã—{layout.cols} Â• {layout.cells.length} cells
           </p>
         </div>
 

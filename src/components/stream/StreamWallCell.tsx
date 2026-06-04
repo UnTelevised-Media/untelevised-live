@@ -154,7 +154,7 @@ const StreamWallCell = ({
 
           {stream.metadata?.quality && (
             <div className="text-xs opacity-70">
-              {stream.metadata.quality.resolution} •{" "}
+              {stream.metadata.quality.resolution} â€¢{" "}
               {Math.round(stream.metadata.quality.bitrate / 1000)}k
             </div>
           )}

@@ -43,27 +43,27 @@ const RulesPage = () => {
             </div>
             <ul className="space-y-3 text-slate-200">
               <li className="flex items-start">
-                <span className="text-green-500 mr-2">•</span>
+                <span className="text-green-500 mr-2">Â•</span>
                 Be respectful and kind to all community members
               </li>
               <li className="flex items-start">
-                <span className="text-green-500 mr-2">•</span>
+                <span className="text-green-500 mr-2">Â•</span>
                 No harassment, hate speech, or discriminatory language
               </li>
               <li className="flex items-start">
-                <span className="text-green-500 mr-2">•</span>
+                <span className="text-green-500 mr-2">Â•</span>
                 Keep conversations relevant to the stream content
               </li>
               <li className="flex items-start">
-                <span className="text-green-500 mr-2">•</span>
+                <span className="text-green-500 mr-2">Â•</span>
                 No spam, excessive caps, or repetitive messages
               </li>
               <li className="flex items-start">
-                <span className="text-green-500 mr-2">•</span>
+                <span className="text-green-500 mr-2">Â•</span>
                 Respect moderators and follow their instructions
               </li>
               <li className="flex items-start">
-                <span className="text-green-500 mr-2">•</span>
+                <span className="text-green-500 mr-2">Â•</span>
                 No sharing of personal information or doxxing
               </li>
             </ul>
@@ -77,27 +77,27 @@ const RulesPage = () => {
             </div>
             <ul className="space-y-3 text-slate-200">
               <li className="flex items-start">
-                <span className="text-purple-500 mr-2">•</span>
+                <span className="text-purple-500 mr-2">Â•</span>
                 Content must comply with platform terms of service
               </li>
               <li className="flex items-start">
-                <span className="text-purple-500 mr-2">•</span>
+                <span className="text-purple-500 mr-2">Â•</span>
                 No illegal, harmful, or dangerous content
               </li>
               <li className="flex items-start">
-                <span className="text-purple-500 mr-2">•</span>
+                <span className="text-purple-500 mr-2">Â•</span>
                 Respect copyright and intellectual property rights
               </li>
               <li className="flex items-start">
-                <span className="text-purple-500 mr-2">•</span>
+                <span className="text-purple-500 mr-2">Â•</span>
                 Age-appropriate content for general audiences
               </li>
               <li className="flex items-start">
-                <span className="text-purple-500 mr-2">•</span>
+                <span className="text-purple-500 mr-2">Â•</span>
                 No misleading or false information
               </li>
               <li className="flex items-start">
-                <span className="text-purple-500 mr-2">•</span>
+                <span className="text-purple-500 mr-2">Â•</span>
                 Quality content that adds value to the community
               </li>
             </ul>
@@ -148,19 +148,19 @@ const RulesPage = () => {
             <div>
               <h3 className="font-bold mb-2 text-blue-400">How to Report</h3>
               <ul className="text-slate-300 text-sm space-y-1">
-                <li>• Use the report button in chat</li>
-                <li>• Contact moderators directly</li>
-                <li>• Send a message through our contact form</li>
-                <li>• Email our support team</li>
+                <li>Â• Use the report button in chat</li>
+                <li>Â• Contact moderators directly</li>
+                <li>Â• Send a message through our contact form</li>
+                <li>Â• Email our support team</li>
               </ul>
             </div>
             <div>
               <h3 className="font-bold mb-2 text-green-400">What to Include</h3>
               <ul className="text-slate-300 text-sm space-y-1">
-                <li>• Username of the violator</li>
-                <li>• Description of the violation</li>
-                <li>• Screenshots or evidence if available</li>
-                <li>• Time and date of the incident</li>
+                <li>Â• Username of the violator</li>
+                <li>Â• Description of the violation</li>
+                <li>Â• Screenshots or evidence if available</li>
+                <li>Â• Time and date of the incident</li>
               </ul>
             </div>
           </div>

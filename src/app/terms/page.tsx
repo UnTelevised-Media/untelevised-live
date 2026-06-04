@@ -54,10 +54,10 @@ const TermsPage = () => {
                   Platform Features
                 </h4>
                 <ul className="text-sm space-y-1 ml-4">
-                  <li>• Live video streaming aggregation</li>
-                  <li>• Real-time chat and community interaction</li>
-                  <li>• User accounts and profiles</li>
-                  <li>• Content moderation and safety tools</li>
+                  <li>Â• Live video streaming aggregation</li>
+                  <li>Â• Real-time chat and community interaction</li>
+                  <li>Â• User accounts and profiles</li>
+                  <li>Â• Content moderation and safety tools</li>
                 </ul>
               </div>
             </div>
@@ -74,9 +74,9 @@ const TermsPage = () => {
                   Account Security
                 </h4>
                 <ul className="text-sm space-y-1 ml-4">
-                  <li>• Maintain confidentiality of account credentials</li>
-                  <li>• Notify us of unauthorized access</li>
-                  <li>• Use accurate and current information</li>
+                  <li>Â• Maintain confidentiality of account credentials</li>
+                  <li>Â• Notify us of unauthorized access</li>
+                  <li>Â• Use accurate and current information</li>
                 </ul>
               </div>
               <div>
@@ -84,9 +84,9 @@ const TermsPage = () => {
                   Acceptable Use
                 </h4>
                 <ul className="text-sm space-y-1 ml-4">
-                  <li>• Follow community guidelines and rules</li>
-                  <li>• Respect other users and content creators</li>
-                  <li>• Use the platform for lawful purposes only</li>
+                  <li>Â• Follow community guidelines and rules</li>
+                  <li>Â• Respect other users and content creators</li>
+                  <li>Â• Use the platform for lawful purposes only</li>
                 </ul>
               </div>
             </div>
@@ -105,10 +105,10 @@ const TermsPage = () => {
                 Content Violations
               </h3>
               <ul className="text-slate-200 text-sm space-y-2">
-                <li>• Posting illegal, harmful, or offensive content</li>
-                <li>• Copyright infringement or unauthorized use</li>
-                <li>• Harassment, hate speech, or discrimination</li>
-                <li>• Spam, misleading, or deceptive content</li>
+                <li>Â• Posting illegal, harmful, or offensive content</li>
+                <li>Â• Copyright infringement or unauthorized use</li>
+                <li>Â• Harassment, hate speech, or discrimination</li>
+                <li>Â• Spam, misleading, or deceptive content</li>
               </ul>
             </div>
             <div>
@@ -116,10 +116,10 @@ const TermsPage = () => {
                 Technical Violations
               </h3>
               <ul className="text-slate-200 text-sm space-y-2">
-                <li>• Attempting to hack or compromise security</li>
-                <li>• Using automated tools or bots</li>
-                <li>• Interfering with platform functionality</li>
-                <li>• Reverse engineering or unauthorized access</li>
+                <li>Â• Attempting to hack or compromise security</li>
+                <li>Â• Using automated tools or bots</li>
+                <li>Â• Interfering with platform functionality</li>
+                <li>Â• Reverse engineering or unauthorized access</li>
               </ul>
             </div>
           </div>

@@ -51,12 +51,12 @@ const DMCAPage = () => {
                   Required Information
                 </h4>
                 <ul className="text-sm space-y-1 ml-4">
-                  <li>• Your physical or electronic signature</li>
-                  <li>• Description of the copyrighted work</li>
-                  <li>• Location of the infringing material</li>
-                  <li>• Your contact information</li>
-                  <li>• Statement of good faith belief</li>
-                  <li>• Statement of accuracy under penalty of perjury</li>
+                  <li>Â• Your physical or electronic signature</li>
+                  <li>Â• Description of the copyrighted work</li>
+                  <li>Â• Location of the infringing material</li>
+                  <li>Â• Your contact information</li>
+                  <li>Â• Statement of good faith belief</li>
+                  <li>Â• Statement of accuracy under penalty of perjury</li>
                 </ul>
               </div>
             </div>
@@ -71,10 +71,10 @@ const DMCAPage = () => {
               <div>
                 <h4 className="font-semibold text-blue-400 mb-2">Timeline</h4>
                 <ul className="text-sm space-y-1 ml-4">
-                  <li>• Review notice within 24-48 hours</li>
-                  <li>• Remove or disable access if valid</li>
-                  <li>• Notify the user who posted content</li>
-                  <li>• Process counter-notices if received</li>
+                  <li>Â• Review notice within 24-48 hours</li>
+                  <li>Â• Remove or disable access if valid</li>
+                  <li>Â• Notify the user who posted content</li>
+                  <li>Â• Process counter-notices if received</li>
                 </ul>
               </div>
               <div>
@@ -82,10 +82,10 @@ const DMCAPage = () => {
                   Actions Taken
                 </h4>
                 <ul className="text-sm space-y-1 ml-4">
-                  <li>• Content removal or access blocking</li>
-                  <li>• User notification of takedown</li>
-                  <li>• Account warnings or restrictions</li>
-                  <li>• Repeat offender account termination</li>
+                  <li>Â• Content removal or access blocking</li>
+                  <li>Â• User notification of takedown</li>
+                  <li>Â• Account warnings or restrictions</li>
+                  <li>Â• Repeat offender account termination</li>
                 </ul>
               </div>
             </div>
@@ -105,19 +105,19 @@ const DMCAPage = () => {
                 Required Elements
               </h3>
               <ul className="text-slate-200 text-sm space-y-2">
-                <li>• Your physical or electronic signature</li>
-                <li>• Identification of removed content and its location</li>
-                <li>• Statement under penalty of perjury</li>
-                <li>• Consent to jurisdiction of federal court</li>
+                <li>Â• Your physical or electronic signature</li>
+                <li>Â• Identification of removed content and its location</li>
+                <li>Â• Statement under penalty of perjury</li>
+                <li>Â• Consent to jurisdiction of federal court</li>
               </ul>
             </div>
             <div>
               <h3 className="font-bold mb-3 text-green-400">Process</h3>
               <ul className="text-slate-200 text-sm space-y-2">
-                <li>• We forward counter-notice to complainant</li>
-                <li>• 10-14 business day waiting period</li>
-                <li>• Content restored if no court action filed</li>
-                <li>• Notification sent to all parties</li>
+                <li>Â• We forward counter-notice to complainant</li>
+                <li>Â• 10-14 business day waiting period</li>
+                <li>Â• Content restored if no court action filed</li>
+                <li>Â• Notification sent to all parties</li>
               </ul>
             </div>
           </div>
