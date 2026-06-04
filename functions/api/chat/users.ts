@@ -86,7 +86,8 @@ async function saveChatUsers(
   roomId: string,
   users: ChatUser[]
 ): Promise<void> {
-  await cache.put(`chat:users:${roomId}`, JSON.stringify(users));
+  // 2-hour TTL — longer than the 1-hour inactivity filter so stale data auto-expires
+  await cache.put(`chat:users:${roomId}`, JSON.stringify(users), { expirationTtl: 7200 });
 }
 
 async function addUserToRoom(

@@ -6,7 +6,6 @@
 import { requirePermission } from "../../lib/auth-middleware";
 
 interface Env {
-  CACHE: KVNamespace;
   DB: D1Database;
   JWT_SECRET: string;
   "UNTELEVISED-LIVE"?: AnalyticsEngineDataset;
@@ -48,6 +47,30 @@ interface StreamWallAction {
   position?: number;
 }
 
+interface DbSubmission {
+  id: string;
+  url: string;
+  title: string;
+  type: string;
+  submitted_by: string | null;
+  submitted_at: string;
+  status: string;
+  reviewed_by: string | null;
+  reviewed_at: string | null;
+  rejection_reason: string | null;
+}
+
+interface DbStream {
+  id: string;
+  title: string;
+  url: string;
+  type: string;
+  status: string;
+  approved_at: string | null;
+  is_on_wall: number;
+  wall_position: number | null;
+}
+
 // Helper functions
 function createSuccessResponse(data: any, message?: string) {
   return new Response(
@@ -78,158 +101,178 @@ function createErrorResponse(message: string, details?: any, status = 500) {
   );
 }
 
-async function getPendingSubmissions(
-  cache: KVNamespace
-): Promise<StreamSubmission[]> {
-  const submissionsData = await cache.get("admin:submissions:pending");
-  return submissionsData ? JSON.parse(submissionsData) : [];
+function rowToSubmission(row: DbSubmission): StreamSubmission {
+  return {
+    id: row.id,
+    title: row.title,
+    url: row.url,
+    type: row.type as StreamSubmission["type"],
+    submittedBy: row.submitted_by ?? "",
+    submittedAt: row.submitted_at,
+    status: row.status as StreamSubmission["status"],
+    rejectionReason: row.rejection_reason ?? undefined,
+    reviewedBy: row.reviewed_by ?? undefined,
+    reviewedAt: row.reviewed_at ?? undefined,
+  };
 }
 
-async function getApprovedStreams(
-  cache: KVNamespace
-): Promise<ApprovedStream[]> {
-  const streamsData = await cache.get("admin:streams:approved");
-  return streamsData ? JSON.parse(streamsData) : [];
+function rowToApprovedStream(row: DbStream): ApprovedStream {
+  return {
+    id: row.id,
+    title: row.title,
+    url: row.url,
+    type: row.type as ApprovedStream["type"],
+    status: row.status as ApprovedStream["status"],
+    approvedAt: row.approved_at!,
+    isOnStreamWall: row.is_on_wall === 1,
+    streamWallPosition: row.wall_position ?? undefined,
+  };
 }
 
-async function getStreamWallStreams(
-  cache: KVNamespace
-): Promise<ApprovedStream[]> {
-  const streams = await getApprovedStreams(cache);
-  return streams
-    .filter((stream) => stream.isOnStreamWall)
-    .sort((a, b) => (a.streamWallPosition ?? 0) - (b.streamWallPosition ?? 0));
+async function getPendingSubmissions(db: D1Database): Promise<StreamSubmission[]> {
+  const result = await db
+    .prepare("SELECT * FROM stream_submissions WHERE status = 'pending' ORDER BY submitted_at DESC")
+    .all<DbSubmission>();
+  return (result.results ?? []).map(rowToSubmission);
 }
 
-async function savePendingSubmissions(
-  cache: KVNamespace,
-  submissions: StreamSubmission[]
-): Promise<void> {
-  await cache.put("admin:submissions:pending", JSON.stringify(submissions));
+async function getApprovedStreams(db: D1Database): Promise<ApprovedStream[]> {
+  const result = await db
+    .prepare("SELECT * FROM streams WHERE approved_at IS NOT NULL ORDER BY approved_at DESC")
+    .all<DbStream>();
+  return (result.results ?? []).map(rowToApprovedStream);
 }
 
-async function saveApprovedStreams(
-  cache: KVNamespace,
-  streams: ApprovedStream[]
-): Promise<void> {
-  await cache.put("admin:streams:approved", JSON.stringify(streams));
+async function getStreamWallStreams(db: D1Database): Promise<ApprovedStream[]> {
+  const result = await db
+    .prepare("SELECT * FROM streams WHERE is_on_wall = 1 ORDER BY wall_position ASC")
+    .all<DbStream>();
+  return (result.results ?? []).map(rowToApprovedStream);
 }
 
 async function approveSubmission(
-  cache: KVNamespace,
-  submissionId: string
+  db: D1Database,
+  submissionId: string,
+  reviewedBy: string
 ): Promise<ApprovedStream | null> {
-  const submissions = await getPendingSubmissions(cache);
-  const submissionIndex = submissions.findIndex((s) => s.id === submissionId);
+  const submission = await db
+    .prepare("SELECT * FROM stream_submissions WHERE id = ? AND status = 'pending'")
+    .bind(submissionId)
+    .first<DbSubmission>();
 
-  if (submissionIndex === -1) {
-    return null;
-  }
-
-  const submission = submissions[submissionIndex];
   if (!submission) {
     return null;
   }
 
-  // Remove from pending
-  submissions.splice(submissionIndex, 1);
-  await savePendingSubmissions(cache, submissions);
+  const now = new Date().toISOString();
+  const streamId = submission.id;
 
-  // Add to approved
-  const approvedStream: ApprovedStream = {
-    id: submission.id,
+  await db.batch([
+    db.prepare(`
+      UPDATE stream_submissions
+      SET status = 'approved', reviewed_by = ?, reviewed_at = ?
+      WHERE id = ?
+    `).bind(reviewedBy, now, submissionId),
+
+    db.prepare(`
+      INSERT INTO streams (id, title, url, type, status, submitted_by, approved_at, is_on_wall, created_at, updated_at)
+      VALUES (?, ?, ?, ?, 'offline', ?, ?, 0, ?, ?)
+    `).bind(streamId, submission.title, submission.url, submission.type, submission.submitted_by, now, now, now),
+  ]);
+
+  return {
+    id: streamId,
     title: submission.title,
     url: submission.url,
-    type: submission.type,
+    type: submission.type as ApprovedStream["type"],
     status: "offline",
-    approvedAt: new Date().toISOString(),
+    approvedAt: now,
     isOnStreamWall: false,
   };
-
-  const approvedStreams = await getApprovedStreams(cache);
-  approvedStreams.push(approvedStream);
-  await saveApprovedStreams(cache, approvedStreams);
-
-  return approvedStream;
 }
 
 async function rejectSubmission(
-  cache: KVNamespace,
+  db: D1Database,
   submissionId: string,
-  reason: string
+  reason: string,
+  reviewedBy: string
 ): Promise<boolean> {
-  const submissions = await getPendingSubmissions(cache);
-  const submissionIndex = submissions.findIndex((s) => s.id === submissionId);
+  const result = await db
+    .prepare(`
+      UPDATE stream_submissions
+      SET status = 'rejected', rejection_reason = ?, reviewed_by = ?, reviewed_at = ?
+      WHERE id = ? AND status = 'pending'
+    `)
+    .bind(reason, reviewedBy, new Date().toISOString(), submissionId)
+    .run();
 
-  if (submissionIndex === -1) {
-    return false;
-  }
-
-  const submission = submissions[submissionIndex];
-  if (!submission) {
-    return false;
-  }
-
-  // Update submission status
-  submission.status = "rejected";
-  submission.rejectionReason = reason;
-  submission.reviewedAt = new Date().toISOString();
-
-  await savePendingSubmissions(cache, submissions);
-  return true;
+  return (result.meta.changes ?? 0) > 0;
 }
 
 async function addToStreamWall(
-  cache: KVNamespace,
+  db: D1Database,
   streamId: string
 ): Promise<ApprovedStream | null> {
-  const streams = await getApprovedStreams(cache);
-  const streamIndex = streams.findIndex((s) => s.id === streamId);
+  const stream = await db
+    .prepare("SELECT * FROM streams WHERE id = ? AND approved_at IS NOT NULL")
+    .bind(streamId)
+    .first<DbStream>();
 
-  if (streamIndex === -1) {
-    return null;
-  }
-
-  const stream = streams[streamIndex];
   if (!stream) {
     return null;
   }
 
   // Find next available position
-  const wallStreams = streams.filter((s) => s.isOnStreamWall);
-  const nextPosition =
-    wallStreams.length > 0
-      ? Math.max(...wallStreams.map((s) => s.streamWallPosition ?? 0)) + 1
-      : 1;
+  const maxRow = await db
+    .prepare("SELECT MAX(wall_position) as max_pos FROM streams WHERE is_on_wall = 1")
+    .first<{ max_pos: number | null }>();
 
-  stream.isOnStreamWall = true;
-  stream.streamWallPosition = nextPosition;
+  const nextPosition = (maxRow?.max_pos ?? 0) + 1;
 
-  await saveApprovedStreams(cache, streams);
-  return stream;
+  await db
+    .prepare("UPDATE streams SET is_on_wall = 1, wall_position = ?, updated_at = ? WHERE id = ?")
+    .bind(nextPosition, new Date().toISOString(), streamId)
+    .run();
+
+  return {
+    id: stream.id,
+    title: stream.title,
+    url: stream.url,
+    type: stream.type as ApprovedStream["type"],
+    status: stream.status as ApprovedStream["status"],
+    approvedAt: stream.approved_at!,
+    isOnStreamWall: true,
+    streamWallPosition: nextPosition,
+  };
 }
 
 async function removeFromStreamWall(
-  cache: KVNamespace,
+  db: D1Database,
   streamId: string
 ): Promise<ApprovedStream | null> {
-  const streams = await getApprovedStreams(cache);
-  const streamIndex = streams.findIndex((s) => s.id === streamId);
+  const stream = await db
+    .prepare("SELECT * FROM streams WHERE id = ? AND approved_at IS NOT NULL")
+    .bind(streamId)
+    .first<DbStream>();
 
-  if (streamIndex === -1) {
-    return null;
-  }
-
-  const stream = streams[streamIndex];
   if (!stream) {
     return null;
   }
 
-  stream.isOnStreamWall = false;
-  stream.streamWallPosition = undefined;
+  await db
+    .prepare("UPDATE streams SET is_on_wall = 0, wall_position = NULL, updated_at = ? WHERE id = ?")
+    .bind(new Date().toISOString(), streamId)
+    .run();
 
-  await saveApprovedStreams(cache, streams);
-  return stream;
+  return {
+    id: stream.id,
+    title: stream.title,
+    url: stream.url,
+    type: stream.type as ApprovedStream["type"],
+    status: stream.status as ApprovedStream["status"],
+    approvedAt: stream.approved_at!,
+    isOnStreamWall: false,
+  };
 }
 
 // GET /api/admin/streams - Get admin stream data
@@ -243,17 +286,15 @@ export async function onRequestGet(context: { request: Request; env: Env }) {
 
     switch (type) {
       case "pending":
-        const pendingSubmissions = await getPendingSubmissions(
-          context.env.CACHE
-        );
+        const pendingSubmissions = await getPendingSubmissions(context.env.DB);
         return createSuccessResponse({ submissions: pendingSubmissions });
 
       case "approved":
-        const approvedStreams = await getApprovedStreams(context.env.CACHE);
+        const approvedStreams = await getApprovedStreams(context.env.DB);
         return createSuccessResponse({ streams: approvedStreams });
 
       case "stream-wall":
-        const streamWallStreams = await getStreamWallStreams(context.env.CACHE);
+        const streamWallStreams = await getStreamWallStreams(context.env.DB);
         return createSuccessResponse({ streams: streamWallStreams });
 
       default:
@@ -272,6 +313,8 @@ export async function onRequestGet(context: { request: Request; env: Env }) {
 export async function onRequestPost(context: { request: Request; env: Env }) {
   const authResult = await requirePermission("stream.manage")(context.request, context.env);
   if (!authResult.success) { return authResult.response; }
+
+  const reviewerId = authResult.auth.user.id;
 
   try {
     const body = await context.request.json();
@@ -292,14 +335,14 @@ export async function onRequestPost(context: { request: Request; env: Env }) {
 
         if (reviewData.action === "approve") {
           const stream = await approveSubmission(
-            context.env.CACHE,
-            reviewData.submissionId
+            context.env.DB,
+            reviewData.submissionId,
+            reviewerId
           );
           if (!stream) {
             return createErrorResponse("Submission not found", null, 404);
           }
 
-          // Log analytics event
           try {
             await context.env["UNTELEVISED-LIVE"]?.writeDataPoint({
               blobs: ["stream_approved", reviewData.submissionId],
@@ -310,10 +353,7 @@ export async function onRequestPost(context: { request: Request; env: Env }) {
             console.warn("Failed to log analytics:", analyticsError);
           }
 
-          return createSuccessResponse(
-            { stream },
-            "Stream approved successfully"
-          );
+          return createSuccessResponse({ stream }, "Stream approved successfully");
         } else {
           if (!reviewData.rejectionReason) {
             return createErrorResponse(
@@ -324,15 +364,15 @@ export async function onRequestPost(context: { request: Request; env: Env }) {
           }
 
           const success = await rejectSubmission(
-            context.env.CACHE,
+            context.env.DB,
             reviewData.submissionId,
-            reviewData.rejectionReason
+            reviewData.rejectionReason,
+            reviewerId
           );
           if (!success) {
             return createErrorResponse("Submission not found", null, 404);
           }
 
-          // Log analytics event
           try {
             await context.env["UNTELEVISED-LIVE"]?.writeDataPoint({
               blobs: ["stream_rejected", reviewData.submissionId],
@@ -358,29 +398,17 @@ export async function onRequestPost(context: { request: Request; env: Env }) {
         }
 
         if (wallData.action === "add") {
-          const stream = await addToStreamWall(
-            context.env.CACHE,
-            wallData.streamId
-          );
+          const stream = await addToStreamWall(context.env.DB, wallData.streamId);
           if (!stream) {
             return createErrorResponse("Stream not found", null, 404);
           }
-          return createSuccessResponse(
-            { stream },
-            "Stream added to wall successfully"
-          );
+          return createSuccessResponse({ stream }, "Stream added to wall successfully");
         } else {
-          const stream = await removeFromStreamWall(
-            context.env.CACHE,
-            wallData.streamId
-          );
+          const stream = await removeFromStreamWall(context.env.DB, wallData.streamId);
           if (!stream) {
             return createErrorResponse("Stream not found", null, 404);
           }
-          return createSuccessResponse(
-            { stream },
-            "Stream removed from wall successfully"
-          );
+          return createSuccessResponse({ stream }, "Stream removed from wall successfully");
         }
 
       default:
