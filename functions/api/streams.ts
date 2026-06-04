@@ -4,7 +4,7 @@
  */
 
 interface Env {
-  CACHE: KVNamespace;
+  DB: D1Database;
   "UNTELEVISED-LIVE"?: AnalyticsEngineDataset;
 }
 
@@ -56,6 +56,38 @@ interface CreateStreamRequest {
   quality?: string;
   thumbnail?: string;
   metadata?: StreamMetadata;
+}
+
+interface DbStream {
+  id: string;
+  title: string;
+  url: string;
+  type: string;
+  status: string;
+  quality: string | null;
+  thumbnail: string | null;
+  metadata: string | null;
+  submitted_by: string | null;
+  approved_at: string | null;
+  is_on_wall: number;
+  wall_position: number | null;
+  created_at: string;
+  updated_at: string;
+}
+
+function rowToStream(row: DbStream): Stream {
+  return {
+    id: row.id,
+    title: row.title,
+    url: row.url,
+    type: row.type as Stream["type"],
+    status: row.status as Stream["status"],
+    quality: row.quality ?? undefined,
+    thumbnail: row.thumbnail ?? undefined,
+    metadata: row.metadata ? JSON.parse(row.metadata) : undefined,
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
 }
 
 // Helper function to create JSON responses
@@ -182,33 +214,6 @@ function isValidFileUrl(url: string): boolean {
   }
 }
 
-// Get all streams from KV storage
-async function getAllStreams(kv: KVNamespace): Promise<Stream[]> {
-  try {
-    const streamsList = await kv.list({ prefix: "stream:" });
-    const streams: Stream[] = [];
-
-    for (const key of streamsList.keys) {
-      const streamData = await kv.get(key.name);
-      if (streamData) {
-        try {
-          streams.push(JSON.parse(streamData));
-        } catch (e) {
-          console.error(`Failed to parse stream data for ${key.name}:`, e);
-        }
-      }
-    }
-
-    return streams.sort(
-      (a, b) =>
-        new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
-    );
-  } catch (error) {
-    console.error("Error fetching streams from KV:", error);
-    return [];
-  }
-}
-
 // Extract metadata for new stream types
 function extractStreamMetadata(url: string, type: string): StreamMetadata {
   const metadata: StreamMetadata = {
@@ -294,11 +299,6 @@ function extractFileUrlMetadata(
   return metadata;
 }
 
-// Save stream to KV storage
-async function saveStream(kv: KVNamespace, stream: Stream): Promise<void> {
-  await kv.put(`stream:${stream.id}`, JSON.stringify(stream));
-}
-
 export async function onRequestGet(context: { request: Request; env: Env }) {
   const { request, env } = context;
 
@@ -306,30 +306,43 @@ export async function onRequestGet(context: { request: Request; env: Env }) {
     const url = new URL(request.url);
     const status = url.searchParams.get("status");
     const type = url.searchParams.get("type");
-    const limit = parseInt(url.searchParams.get("limit") ?? "50");
-    const offset = parseInt(url.searchParams.get("offset") ?? "0");
+    const limit = Math.min(parseInt(url.searchParams.get("limit") ?? "50"), 100);
+    const offset = Math.max(parseInt(url.searchParams.get("offset") ?? "0"), 0);
 
-    let streams = await getAllStreams(env.CACHE);
+    // Build WHERE clause dynamically
+    const conditions: string[] = [];
+    const bindings: (string | number)[] = [];
 
-    // Apply filters
     if (status) {
-      streams = streams.filter((stream) => stream.status === status);
+      conditions.push("status = ?");
+      bindings.push(status);
     }
-
     if (type) {
-      streams = streams.filter((stream) => stream.type === type);
+      conditions.push("type = ?");
+      bindings.push(type);
     }
 
-    // Apply pagination
-    const paginatedStreams = streams.slice(offset, offset + limit);
+    const where = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
+
+    const [rowsResult, countResult] = await Promise.all([
+      env.DB.prepare(`SELECT * FROM streams ${where} ORDER BY updated_at DESC LIMIT ? OFFSET ?`)
+        .bind(...bindings, limit, offset)
+        .all<DbStream>(),
+      env.DB.prepare(`SELECT COUNT(*) as total FROM streams ${where}`)
+        .bind(...bindings)
+        .first<{ total: number }>(),
+    ]);
+
+    const streams = (rowsResult.results ?? []).map(rowToStream);
+    const total = countResult?.total ?? 0;
 
     return createSuccessResponse({
-      data: paginatedStreams,
+      data: streams,
       pagination: {
-        total: streams.length,
+        total,
         limit,
         offset,
-        hasNext: offset + limit < streams.length,
+        hasNext: offset + limit < total,
         hasPrev: offset > 0,
       },
     });
@@ -368,7 +381,7 @@ export async function onRequestPost(context: { request: Request; env: Env }) {
     const extractedMetadata = extractStreamMetadata(url, type);
     const finalMetadata = { ...extractedMetadata, ...body.metadata };
 
-    // Create new stream
+    const now = new Date().toISOString();
     const stream: Stream = {
       id: generateStreamId(),
       title: title.trim(),
@@ -378,12 +391,25 @@ export async function onRequestPost(context: { request: Request; env: Env }) {
       quality: quality ?? "auto",
       thumbnail,
       metadata: finalMetadata,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
+      createdAt: now,
+      updatedAt: now,
     };
 
-    // Save to KV storage
-    await saveStream(env.CACHE, stream);
+    await env.DB.prepare(`
+      INSERT INTO streams (id, title, url, type, status, quality, thumbnail, metadata, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).bind(
+      stream.id,
+      stream.title,
+      stream.url,
+      stream.type,
+      stream.status,
+      stream.quality ?? null,
+      stream.thumbnail ?? null,
+      JSON.stringify(stream.metadata),
+      stream.createdAt,
+      stream.updatedAt
+    ).run();
 
     // Log analytics event
     try {
@@ -394,7 +420,6 @@ export async function onRequestPost(context: { request: Request; env: Env }) {
       });
     } catch (analyticsError) {
       console.error("Failed to log analytics:", analyticsError);
-      // Don't fail the request if analytics fails
     }
 
     return createSuccessResponse({

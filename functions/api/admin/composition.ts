@@ -1,10 +1,14 @@
 /**
  * Cloudflare Pages Function for Admin Composition API
  * Handles GET /api/admin/composition, POST /api/admin/composition, DELETE /api/admin/composition
+ *
+ * composition:status stays in KV — it's transient machine state (running/stopped/error).
+ * composition:config moves to D1 — it's persistent admin configuration that must survive restarts.
  */
 
 interface Env {
   CACHE: KVNamespace;
+  DB: D1Database;
   "UNTELEVISED-LIVE": AnalyticsEngineDataset;
   STREAM_STATE: DurableObjectNamespace;
 }
@@ -66,6 +70,7 @@ function createErrorResponse(message: string, details?: any, status = 500) {
   });
 }
 
+// composition:status — transient, stays in KV
 async function getCompositionStatus(cache: KVNamespace): Promise<CompositionStatus> {
   const statusData = await cache.get("composition:status");
   if (!statusData) {
@@ -78,23 +83,28 @@ async function saveCompositionStatus(cache: KVNamespace, status: CompositionStat
   await cache.put("composition:status", JSON.stringify(status));
 }
 
-async function getCompositionConfig(cache: KVNamespace): Promise<CompositionConfig | null> {
-  const configData = await cache.get("composition:config");
-  if (!configData) {
-    return null;
-  }
-  return JSON.parse(configData);
+// composition:config — persistent, stored in D1
+async function getCompositionConfig(db: D1Database): Promise<CompositionConfig | null> {
+  const row = await db
+    .prepare("SELECT value FROM composition_config WHERE key = 'current'")
+    .first<{ value: string }>();
+  return row ? JSON.parse(row.value) : null;
 }
 
-async function saveCompositionConfig(cache: KVNamespace, config: CompositionConfig): Promise<void> {
-  await cache.put("composition:config", JSON.stringify(config));
+async function saveCompositionConfig(db: D1Database, config: CompositionConfig): Promise<void> {
+  await db.prepare(`
+    INSERT INTO composition_config (key, value, updated_at) VALUES ('current', ?, ?)
+    ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
+  `).bind(JSON.stringify(config), new Date().toISOString()).run();
 }
 
 // GET /api/admin/composition - Get composition engine status
 export async function onRequestGet(context: { env: Env }) {
   try {
-    const status = await getCompositionStatus(context.env.CACHE);
-    const config = await getCompositionConfig(context.env.CACHE);
+    const [status, config] = await Promise.all([
+      getCompositionStatus(context.env.CACHE),
+      getCompositionConfig(context.env.DB),
+    ]);
 
     return createSuccessResponse({
       status: status.status,
@@ -126,10 +136,10 @@ export async function onRequestPost(context: { request: Request; env: Env }) {
       );
     }
 
-    // Save configuration
-    await saveCompositionConfig(context.env.CACHE, body);
+    // Save configuration to D1
+    await saveCompositionConfig(context.env.DB, body);
 
-    // Update status to starting
+    // Update status to starting (KV — transient)
     const status: CompositionStatus = {
       status: "starting",
       startedAt: new Date().toISOString(),
@@ -178,14 +188,13 @@ export async function onRequestPost(context: { request: Request; env: Env }) {
 // DELETE /api/admin/composition - Stop composition engine
 export async function onRequestDelete(context: { env: Env }) {
   try {
-    // Update status to stopping
+    // Update status to stopping (KV — transient)
     const stoppingStatus: CompositionStatus = {
       status: "stopping",
     };
     await saveCompositionStatus(context.env.CACHE, stoppingStatus);
 
     // In a real implementation, this would stop the actual composition engine
-    // For now, we'll simulate it by updating the status to stopped
     setTimeout(async () => {
       const stoppedStatus: CompositionStatus = {
         status: "stopped",

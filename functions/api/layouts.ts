@@ -4,7 +4,7 @@
  */
 
 interface Env {
-  CACHE: KVNamespace;
+  DB: D1Database;
   "UNTELEVISED-LIVE": AnalyticsEngineDataset;
 }
 
@@ -27,6 +27,16 @@ interface GridLayout {
   cells: GridCell[];
   createdAt?: string;
   updatedAt?: string;
+}
+
+interface DbGridLayout {
+  id: string;
+  name: string;
+  rows: number;
+  cols: number;
+  cells: string; // JSON
+  created_at: string;
+  updated_at: string;
 }
 
 // Helper functions
@@ -53,19 +63,16 @@ function createErrorResponse(message: string, details?: any, status = 500) {
   });
 }
 
-async function getAllLayouts(cache: KVNamespace): Promise<GridLayout[]> {
-  const layoutsData = await cache.get("grid:layouts:all");
-  if (!layoutsData) {
-    return getDefaultLayouts();
-  }
-  const stored = JSON.parse(layoutsData);
-  return [...getDefaultLayouts(), ...stored];
-}
-
-async function saveCustomLayouts(cache: KVNamespace, layouts: GridLayout[]): Promise<void> {
-  // Only save custom layouts (not defaults)
-  const customLayouts = layouts.filter(layout => !layout.id.startsWith("default-"));
-  await cache.put("grid:layouts:all", JSON.stringify(customLayouts));
+function rowToLayout(row: DbGridLayout): GridLayout {
+  return {
+    id: row.id,
+    name: row.name,
+    rows: row.rows,
+    cols: row.cols,
+    cells: JSON.parse(row.cells),
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
 }
 
 function getDefaultLayouts(): GridLayout[] {
@@ -171,13 +178,14 @@ export async function onRequestGet(context: { request: Request; env: Env }) {
     const url = new URL(context.request.url);
     const includeDefault = url.searchParams.get("includeDefault") !== "false";
 
-    let allLayouts = await getAllLayouts(context.env.CACHE);
+    const result = await context.env.DB
+      .prepare("SELECT * FROM grid_layouts ORDER BY created_at ASC")
+      .all<DbGridLayout>();
 
-    if (!includeDefault) {
-      allLayouts = allLayouts.filter(
-        (layout) => !layout.id.startsWith("default-")
-      );
-    }
+    const customLayouts = (result.results ?? []).map(rowToLayout);
+    const allLayouts = includeDefault
+      ? [...getDefaultLayouts(), ...customLayouts]
+      : customLayouts;
 
     return createSuccessResponse(allLayouts);
   } catch (error) {
@@ -213,12 +221,9 @@ export async function onRequestPost(context: { request: Request; env: Env }) {
       );
     }
 
-    const layoutId = generateLayoutId();
-
     // Generate cells if not provided
     let layoutCells: GridCell[];
     if (body.cells && Array.isArray(body.cells)) {
-      // Ensure cells have required fields
       layoutCells = body.cells.map((cell) => ({
         ...cell,
         isActive: cell.isActive ?? false,
@@ -242,19 +247,29 @@ export async function onRequestPost(context: { request: Request; env: Env }) {
       }
     }
 
+    const now = new Date().toISOString();
     const layout: GridLayout = {
-      id: layoutId,
+      id: generateLayoutId(),
       name: body.name,
       rows: body.rows,
       cols: body.cols,
       cells: layoutCells,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
+      createdAt: now,
+      updatedAt: now,
     };
 
-    const allLayouts = await getAllLayouts(context.env.CACHE);
-    allLayouts.push(layout);
-    await saveCustomLayouts(context.env.CACHE, allLayouts);
+    await context.env.DB.prepare(`
+      INSERT INTO grid_layouts (id, name, rows, cols, cells, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+    `).bind(
+      layout.id,
+      layout.name,
+      layout.rows,
+      layout.cols,
+      JSON.stringify(layout.cells),
+      layout.createdAt,
+      layout.updatedAt
+    ).run();
 
     // Log analytics event
     try {
@@ -280,12 +295,13 @@ export async function onRequestPost(context: { request: Request; env: Env }) {
 // DELETE /api/layouts - Delete all custom layouts
 export async function onRequestDelete(context: { env: Env }) {
   try {
-    const allLayouts = await getAllLayouts(context.env.CACHE);
-    const customLayouts = allLayouts.filter(layout => !layout.id.startsWith("default-"));
-    const deletedCount = customLayouts.length;
+    const countResult = await context.env.DB
+      .prepare("SELECT COUNT(*) as total FROM grid_layouts")
+      .first<{ total: number }>();
 
-    // Clear custom layouts
-    await context.env.CACHE.delete("grid:layouts:all");
+    const deletedCount = countResult?.total ?? 0;
+
+    await context.env.DB.prepare("DELETE FROM grid_layouts").run();
 
     // Log analytics event
     try {
