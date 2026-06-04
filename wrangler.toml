@@ -18,6 +18,7 @@ NEXT_PUBLIC_SUPABASE_URL = "https://tewnvjowrdfzvqcsfwgx.supabase.co"
 [[kv_namespaces]]
 binding = "CACHE"
 id = "007de9f64a3a477784d5cc41187a0fda"
+preview_id = "007de9f64a3a477784d5cc41187a0fda"
 
 # D1 Database (users, chat messages, moderation, filters, appeals)
 [[d1_databases]]
