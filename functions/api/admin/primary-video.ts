@@ -236,13 +236,14 @@ export async function onRequestPatch(context: { request: Request; env: Env }) {
       message: "Primary video configuration updated successfully",
     });
   } catch (error) {
-    console.error("Error updating primary video config:", error);
+    const detail = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+    console.error("Error updating primary video config:", detail);
 
     if (error instanceof SyntaxError) {
       return createErrorResponse("Invalid JSON in request body", null, 400);
     }
 
-    return createErrorResponse("Failed to update primary video configuration", null, 500);
+    return createErrorResponse(`Failed to update primary video configuration: ${detail}`, null, 500);
   }
 }
 
