@@ -1,375 +1,108 @@
 /**
- * Cloudflare Pages Function for Moderation Appeals API
- * Handles GET /api/moderation/appeals, POST /api/moderation/appeals, PUT /api/moderation/appeals/:id
+ * GET /api/moderation/appeals         – list appeals
+ * POST /api/moderation/appeals        – submit appeal
+ * PUT /api/moderation/appeals/:id     – review appeal
  */
 
-import {
-  createSuccessResponse,
-  createErrorResponse,
-} from "../../lib/response-helpers";
+import { createSuccessResponse, createErrorResponse } from "../../lib/response-helpers";
 import { authenticate, requirePermission } from "../../lib/auth-middleware";
+import { getAllAppeals, getAppealById, insertAppeal, updateAppeal, insertModerationAction, upsertModerationProfile } from "../../lib/db";
 
 interface Env {
+  DB: D1Database;
   CACHE: KVNamespace;
+  JWT_SECRET: string;
   "UNTELEVISED-LIVE": AnalyticsEngineDataset;
 }
 
-interface ModerationAppeal {
-  id: string;
-  userId: string;
-  username: string;
-  banId: string;
-  reason: string;
-  message: string;
-  status: "pending" | "approved" | "denied";
-  submittedAt: string;
-  reviewedAt?: string;
-  reviewedBy?: string;
-  reviewerNotes?: string;
-}
+function generateId() { return `appeal_${Date.now()}_${Math.random().toString(36).substring(2, 15)}`; }
 
-interface CreateAppealRequest {
-  banId: string;
-  reason: string;
-  message: string;
-}
+export async function onRequestGet(context: { request: Request; env: Env }) {
+  const url = new URL(context.request.url);
+  const userId = url.searchParams.get("userId");
 
-interface ReviewAppealRequest {
-  status: "approved" | "denied";
-  reviewerNotes?: string;
-}
-
-// Helper functions
-async function generateAppealId(): Promise<string> {
-  return `appeal_${Date.now()}_${Math.random().toString(36).substring(2, 15)}`;
-}
-
-async function getAllAppeals(cache: KVNamespace): Promise<ModerationAppeal[]> {
-  const appealsData = await cache.get("moderation:appeals");
-  return appealsData ? JSON.parse(appealsData) : [];
-}
-
-async function saveAppeals(
-  cache: KVNamespace,
-  appeals: ModerationAppeal[]
-): Promise<void> {
-  await cache.put("moderation:appeals", JSON.stringify(appeals));
-}
-
-async function getAppealById(
-  cache: KVNamespace,
-  appealId: string
-): Promise<ModerationAppeal | null> {
-  const appeals = await getAllAppeals(cache);
-  return appeals.find((a) => a.id === appealId) ?? null;
-}
-
-async function getBanById(
-  cache: KVNamespace,
-  banId: string
-): Promise<any | null> {
-  // Get ban from moderation log
-  const logData = await cache.get("moderation:log");
-  if (!logData) return null;
-
-  const log = JSON.parse(logData);
-  const banAction = log.find(
-    (action: any) => action.id === banId && action.type === "user.ban"
-  );
-
-  return banAction ?? null;
-}
-
-async function getUserById(
-  cache: KVNamespace,
-  userId: string
-): Promise<any | null> {
-  const userData = await cache.get(`user:${userId}`);
-  return userData ? JSON.parse(userData) : null;
-}
-
-async function unbanUser(
-  cache: KVNamespace,
-  userId: string,
-  reviewerId: string
-): Promise<void> {
-  // Create unban action
-  const unbanAction = {
-    id: `unban_${Date.now()}_${Math.random().toString(36).substring(2, 15)}`,
-    type: "user.unban",
-    targetType: "user",
-    targetId: userId,
-    moderatorId: reviewerId,
-    moderatorUsername: "system", // Will be updated with actual username
-    reason: "Appeal approved",
-    timestamp: new Date().toISOString(),
-  };
-
-  // Add to moderation log
-  const logData = await cache.get("moderation:log");
-  const log = logData ? JSON.parse(logData) : [];
-  log.unshift(unbanAction);
-
-  // Keep only last 1000 actions
-  if (log.length > 1000) {
-    log.splice(1000);
+  if (userId) {
+    const auth = await authenticate(context.request, context.env);
+    if (!auth.success) return auth.response;
+    if (auth.auth.user.id !== userId) return createErrorResponse("Unauthorized", null, 403);
+    const appeals = await getAllAppeals(context.env.DB, undefined, userId);
+    return createSuccessResponse({ appeals, count: appeals.length });
   }
 
-  await cache.put("moderation:log", JSON.stringify(log));
+  const auth = await requirePermission("moderation.appeals.manage")(context.request, context.env);
+  if (!auth.success) return auth.response;
 
-  // Update user moderation profile
-  const profileKey = `moderation:profile:${userId}`;
-  const existingProfile = await cache.get(profileKey);
-  if (existingProfile) {
-    const profile = JSON.parse(existingProfile);
-    // Mark all active bans as inactive
-    profile.bans = profile.bans.map((ban: any) => ({
-      ...ban,
-      isActive: false,
-    }));
-    await cache.put(profileKey, JSON.stringify(profile));
-  }
+  const status = url.searchParams.get("status") ?? undefined;
+  const appeals = await getAllAppeals(context.env.DB, status) as any[];
+  const pending = (await getAllAppeals(context.env.DB, "pending")).length;
+
+  return createSuccessResponse({ appeals, count: appeals.length, pendingCount: pending });
 }
 
-// GET /api/moderation/appeals - Get all appeals (admin/moderator only)
-export async function onRequestGet(context: {
-  request: Request;
-  env: Env;
-}): Promise<Response> {
+export async function onRequestPost(context: { request: Request; env: Env }) {
+  const auth = await authenticate(context.request, context.env);
+  if (!auth.success) return auth.response;
+
   try {
-    const url = new URL(context.request.url);
-    const userId = url.searchParams.get("userId");
+    const { user } = auth.auth;
+    const body = await context.request.json() as { banId?: string; reason?: string; message?: string };
+    if (!body.banId || !body.reason || !body.message) return createErrorResponse("Missing required fields: banId, reason, message", null, 400);
 
-    if (userId) {
-      // User requesting their own appeals
-      const authResult = await authenticate(context.request, context.env);
-      if (!authResult.success) {
-        return authResult.response;
-      }
+    // Check for existing pending appeal on this ban
+    const allAppeals = await getAllAppeals(context.env.DB) as any[];
+    const existing = allAppeals.find(a => a.ban_id === body.banId && a.status === "pending");
+    if (existing) return createErrorResponse("You already have a pending appeal for this ban", { appealId: existing.id }, 409);
 
-      if (authResult.auth.user.id !== userId) {
-        return createErrorResponse("Unauthorized", null, 403);
-      }
+    const id = generateId();
+    await insertAppeal(context.env.DB, { id, user_id: user.id, username: user.username, ban_id: body.banId, reason: body.reason, message: body.message.trim() });
 
-      const appeals = await getAllAppeals(context.env.CACHE);
-      const userAppeals = appeals.filter((a) => a.userId === userId);
+    try { await context.env["UNTELEVISED-LIVE"].writeDataPoint({ blobs: ["moderation_appeal_submitted", user.id], doubles: [Date.now()], indexes: ["moderation", "appeals"] }); } catch { /* non-fatal */ }
 
-      return createSuccessResponse({
-        appeals: userAppeals,
-        count: userAppeals.length,
-      });
-    } else {
-      // Admin/moderator requesting all appeals
-      const authResult = await requirePermission("moderation.appeals.manage")(
-        context.request,
-        context.env
-      );
-
-      if (!authResult.success) {
-        return authResult.response;
-      }
-
-      const appeals = await getAllAppeals(context.env.CACHE);
-      const status = url.searchParams.get("status");
-
-      const filteredAppeals = status
-        ? appeals.filter((a) => a.status === status)
-        : appeals;
-
-      return createSuccessResponse({
-        appeals: filteredAppeals,
-        count: filteredAppeals.length,
-        pendingCount: appeals.filter((a) => a.status === "pending").length,
-      });
-    }
+    return createSuccessResponse({ id, userId: user.id, username: user.username, banId: body.banId, reason: body.reason, message: body.message, status: "pending" }, "Appeal submitted successfully");
   } catch (error) {
-    console.error("Error fetching appeals:", error);
-    return createErrorResponse("Failed to fetch appeals");
-  }
-}
-
-// POST /api/moderation/appeals - Submit a new appeal
-export async function onRequestPost(context: {
-  request: Request;
-  env: Env;
-}): Promise<Response> {
-  try {
-    // Authenticate user
-    const authResult = await authenticate(context.request, context.env);
-    if (!authResult.success) {
-      return authResult.response;
-    }
-
-    const { user } = authResult.auth;
-    const body = (await context.request.json()) as CreateAppealRequest;
-
-    // Validate request
-    if (!body.banId || !body.reason || !body.message) {
-      return createErrorResponse(
-        "Missing required fields: banId, reason, message",
-        null,
-        400
-      );
-    }
-
-    // Verify the ban exists and belongs to this user
-    const ban = await getBanById(context.env.CACHE, body.banId);
-    if (!ban) {
-      return createErrorResponse("Ban not found", null, 404);
-    }
-
-    if (ban.targetId !== user.id) {
-      return createErrorResponse(
-        "You can only appeal your own bans",
-        null,
-        403
-      );
-    }
-
-    // Check if user already has a pending appeal for this ban
-    const existingAppeals = await getAllAppeals(context.env.CACHE);
-    const existingAppeal = existingAppeals.find(
-      (a) => a.banId === body.banId && a.status === "pending"
-    );
-
-    if (existingAppeal) {
-      return createErrorResponse(
-        "You already have a pending appeal for this ban",
-        { appealId: existingAppeal.id },
-        409
-      );
-    }
-
-    // Create new appeal
-    const newAppeal: ModerationAppeal = {
-      id: await generateAppealId(),
-      userId: user.id,
-      username: user.username,
-      banId: body.banId,
-      reason: body.reason,
-      message: body.message.trim(),
-      status: "pending",
-      submittedAt: new Date().toISOString(),
-    };
-
-    // Save appeal
-    existingAppeals.push(newAppeal);
-    await saveAppeals(context.env.CACHE, existingAppeals);
-
-    // Log analytics event
-    try {
-      await context.env["UNTELEVISED-LIVE"].writeDataPoint({
-        blobs: ["moderation_appeal_submitted", user.id],
-        doubles: [Date.now()],
-        indexes: ["moderation", "appeals"],
-      });
-    } catch (analyticsError) {
-      console.warn("Failed to log analytics:", analyticsError);
-    }
-
-    return createSuccessResponse(newAppeal, "Appeal submitted successfully");
-  } catch (error) {
-    console.error("Error submitting appeal:", error);
+    console.error("Appeal submit error:", error);
     return createErrorResponse("Failed to submit appeal");
   }
 }
 
-// PUT /api/moderation/appeals/:id - Review an appeal (admin/moderator only)
-export async function onRequestPut(context: {
-  request: Request;
-  env: Env;
-  params: { id: string };
-}): Promise<Response> {
+export async function onRequestPut(context: { request: Request; env: Env; params: { id: string } }) {
+  const auth = await requirePermission("moderation.appeals.manage")(context.request, context.env);
+  if (!auth.success) return auth.response;
+
   try {
-    // Authenticate and check permissions
-    const authResult = await requirePermission("moderation.appeals.manage")(
-      context.request,
-      context.env
-    );
-
-    if (!authResult.success) {
-      return authResult.response;
-    }
-
-    const { user } = authResult.auth;
+    const { user } = auth.auth;
     const appealId = context.params.id;
-    const body = (await context.request.json()) as ReviewAppealRequest;
+    const body = await context.request.json() as { status?: string; reviewerNotes?: string };
 
-    // Validate request
     if (!body.status || !["approved", "denied"].includes(body.status)) {
-      return createErrorResponse(
-        "Invalid status. Must be 'approved' or 'denied'",
-        null,
-        400
-      );
+      return createErrorResponse("Invalid status. Must be 'approved' or 'denied'", null, 400);
     }
 
-    // Get existing appeals
-    const appeals = await getAllAppeals(context.env.CACHE);
-    const appealIndex = appeals.findIndex((a) => a.id === appealId);
+    const appeal = await getAppealById(context.env.DB, appealId) as any;
+    if (!appeal) return createErrorResponse("Appeal not found", null, 404);
+    if (appeal.status !== "pending") return createErrorResponse("Appeal has already been reviewed", { currentStatus: appeal.status }, 409);
 
-    if (appealIndex === -1) {
-      return createErrorResponse("Appeal not found", null, 404);
-    }
+    const now = new Date().toISOString();
+    await updateAppeal(context.env.DB, appealId, { status: body.status, reviewed_at: now, reviewed_by: user.id, reviewer_notes: body.reviewerNotes ?? null });
 
-    const appeal = appeals[appealIndex];
-    if (!appeal) {
-      return createErrorResponse("Appeal not found", {}, 404);
-    }
-
-    if (appeal.status !== "pending") {
-      return createErrorResponse(
-        "Appeal has already been reviewed",
-        { currentStatus: appeal.status },
-        409
-      );
-    }
-
-    // Update appeal
-    const updatedAppeal: ModerationAppeal = {
-      id: appeal.id,
-      userId: appeal.userId,
-      username: appeal.username,
-      banId: appeal.banId,
-      reason: appeal.reason,
-      message: appeal.message,
-      status: body.status,
-      submittedAt: appeal.submittedAt,
-
-      reviewedAt: new Date().toISOString(),
-      reviewedBy: user.id,
-      reviewerNotes: body.reviewerNotes,
-    };
-
-    appeals[appealIndex] = updatedAppeal;
-    await saveAppeals(context.env.CACHE, appeals);
-
-    // If approved, unban the user
     if (body.status === "approved") {
-      await unbanUser(context.env.CACHE, updatedAppeal.userId, user.id);
-    }
-
-    // Log analytics event
-    try {
-      await context.env["UNTELEVISED-LIVE"].writeDataPoint({
-        blobs: [
-          "moderation_appeal_reviewed",
-          body.status,
-          updatedAppeal.userId,
-        ],
-        doubles: [Date.now()],
-        indexes: ["moderation", "appeals"],
+      await upsertModerationProfile(context.env.DB, appeal.user_id, { is_banned: 0, ban_expires_at: null, last_moderated_at: now });
+      await insertModerationAction(context.env.DB, {
+        id: `unban_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`,
+        type: "user.unban",
+        target_type: "user",
+        target_id: appeal.user_id,
+        moderator_id: user.id,
+        moderator_username: user.username,
+        reason: "Appeal approved",
       });
-    } catch (analyticsError) {
-      console.warn("Failed to log analytics:", analyticsError);
     }
 
-    return createSuccessResponse(
-      updatedAppeal,
-      `Appeal ${body.status} successfully`
-    );
+    try { await context.env["UNTELEVISED-LIVE"].writeDataPoint({ blobs: ["moderation_appeal_reviewed", body.status, appeal.user_id], doubles: [Date.now()], indexes: ["moderation", "appeals"] }); } catch { /* non-fatal */ }
+
+    return createSuccessResponse({ id: appealId, status: body.status, reviewedAt: now, reviewedBy: user.id }, `Appeal ${body.status} successfully`);
   } catch (error) {
-    console.error("Error reviewing appeal:", error);
+    console.error("Appeal review error:", error);
     return createErrorResponse("Failed to review appeal");
   }
 }

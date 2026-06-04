@@ -52,7 +52,7 @@ type AdminStream = Stream & {
 };
 
 const AdminDashboard = () => {
-  const { state } = useUser();
+  const { state, hasPermission } = useUser();
   const user = state.currentUser;
   const isLoading = state.isLoading;
   const router = useRouter();
@@ -78,11 +78,7 @@ const AdminDashboard = () => {
       return;
     }
 
-    const userIsAdmin = user?.role === "admin";
-    const hasAdminAccess =
-      user?.permissions?.includes("admin.access" as Permission) ?? false;
-
-    if (!userIsAdmin && !hasAdminAccess) {
+    if (!hasPermission("admin.access")) {
       router.push("/");
       return;
     }
@@ -203,12 +199,7 @@ const AdminDashboard = () => {
   const hasToken =
     typeof window !== "undefined" && localStorage.getItem("authToken");
 
-  if (
-    (!user && !hasToken) ||
-    (user &&
-      user.role !== "admin" &&
-      !user.permissions?.includes("admin.access" as Permission))
-  ) {
+  if ((!user && !hasToken) || (user && !hasPermission("admin.access"))) {
     return (
       <div className="container mx-auto p-6">
         <div className="flex items-center justify-center min-h-[400px]">

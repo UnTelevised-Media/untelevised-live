@@ -6,6 +6,7 @@ pages_build_output_dir = "dist"
 # Environment variables
 [vars]
 ENVIRONMENT = "production"
+JWT_SECRET = "09ed3fdc1a9ea1717c088718bed6ecc44065e8c2ad8aa356e71827d840fb5077"
 NEXT_PUBLIC_APP_URL = "https://untelevised.live"
 NEXT_PUBLIC_R2_PUBLIC_URL = "https://pub-4a8241ce12974c76a04af4ecce3c0863.r2.dev"
 R2_PUBLIC_URL = "https://pub-4a8241ce12974c76a04af4ecce3c0863.r2.dev"
@@ -13,10 +14,17 @@ DEFAULT_HLS_URL = "https://live.untelevised.live/hls.m3u8"
 NEXT_PUBLIC_WEBSOCKET_URL = "wss://untelevised.live"
 NEXT_PUBLIC_SUPABASE_URL = "https://tewnvjowrdfzvqcsfwgx.supabase.co"
 
-# KV Namespaces
+# KV Namespaces (retained for guest sessions and ephemeral viewer/chat session tracking)
 [[kv_namespaces]]
 binding = "CACHE"
 id = "007de9f64a3a477784d5cc41187a0fda"
+
+# D1 Database (users, chat messages, moderation, filters, appeals)
+[[d1_databases]]
+binding = "DB"
+database_name = "untelevised-live-db"
+database_id = "89538288-7121-4d5a-97d8-09f398596c62"
+migrations_dir = "migrations"
 
 # R2 Buckets
 [[r2_buckets]]

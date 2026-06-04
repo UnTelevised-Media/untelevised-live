@@ -1,0 +1,13 @@
+#:schema node_modules/wrangler/config-schema.json
+name = "untelevised-chat-cleanup"
+main = "chat-cleanup.ts"
+compatibility_date = "2024-09-01"
+
+# Midnight CST = 06:00 UTC
+[triggers]
+crons = ["0 6 * * *"]
+
+# Must bind to the same KV namespace as the Pages project
+[[kv_namespaces]]
+binding = "CACHE"
+id = "007de9f64a3a477784d5cc41187a0fda"

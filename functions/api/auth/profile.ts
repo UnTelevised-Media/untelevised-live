@@ -1,337 +1,118 @@
 /**
- * Cloudflare Pages Function for User Profile API
- * Handles GET /api/auth/profile, PUT /api/auth/profile
+ * GET /api/auth/profile  – get current user profile
+ * PUT /api/auth/profile  – update display name / email
  */
 
-import {
-  authenticate,
-  requireAdmin,
-  AuthContext,
-} from "../../lib/auth-middleware";
+import { authenticate, requireAdmin } from "../../lib/auth-middleware";
+import { getUserById, updateUser, getUserByEmail } from "../../lib/db";
 
 interface Env {
+  DB: D1Database;
   CACHE: KVNamespace;
+  JWT_SECRET: string;
   "UNTELEVISED-LIVE": AnalyticsEngineDataset;
 }
 
-interface User {
-  id: string;
-  username: string;
-  email?: string;
-  displayName: string;
-  role: "viewer" | "moderator" | "admin";
-  permissions: string[];
-  isGuest: boolean;
-  passwordHash: string;
-  createdAt: string;
-  lastActiveAt: string;
+function ok(data: object) {
+  return new Response(JSON.stringify({ success: true, ...data, timestamp: new Date().toISOString() }), {
+    status: 200,
+    headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, PUT, OPTIONS", "Access-Control-Allow-Headers": "Content-Type, Authorization" },
+  });
 }
-
-interface UpdateProfileRequest {
-  displayName?: string;
-  email?: string;
-}
-
-interface UpdateRoleRequest {
-  userId: string;
-  role: "viewer" | "moderator" | "admin";
-}
-
-// Helper functions
-function createSuccessResponse(data: any) {
-  return new Response(
-    JSON.stringify({
-      success: true,
-      ...data,
-      timestamp: new Date().toISOString(),
-    }),
-    {
-      status: 200,
-      headers: {
-        "Content-Type": "application/json",
-        "Access-Control-Allow-Origin": "*",
-        "Access-Control-Allow-Methods": "GET, PUT, OPTIONS",
-        "Access-Control-Allow-Headers": "Content-Type, Authorization",
-      },
-    }
-  );
-}
-
-function createErrorResponse(error: string, details?: any, status = 400) {
-  return new Response(
-    JSON.stringify({
-      success: false,
-      error,
-      details,
-      timestamp: new Date().toISOString(),
-    }),
-    {
-      status,
-      headers: {
-        "Content-Type": "application/json",
-        "Access-Control-Allow-Origin": "*",
-        "Access-Control-Allow-Methods": "GET, PUT, OPTIONS",
-        "Access-Control-Allow-Headers": "Content-Type, Authorization",
-      },
-    }
-  );
-}
-
-// Get user permissions based on role
-function getUserPermissions(role: string): string[] {
-  const rolePermissions: Record<string, string[]> = {
-    viewer: ["chat.send"],
-    moderator: ["chat.send", "chat.moderate", "user.kick", "user.timeout"],
-    admin: [
-      "chat.send",
-      "chat.moderate",
-      "user.kick",
-      "user.timeout",
-      "user.ban",
-      "user.role.assign",
-      "admin.access",
-      "video.mode.switch",
-      "video.layout.manage",
-      "video.streams.assign",
-      "stream.manage",
-      "stream.create",
-      "announcement.manage",
-      "settings.manage",
-    ],
-  };
-
-  return rolePermissions[role] ?? rolePermissions.viewer ?? [];
-}
-
-// Get user by ID
-async function getUserById(
-  kv: KVNamespace,
-  userId: string
-): Promise<User | null> {
-  try {
-    const userData = await kv.get(`user:${userId}`);
-    if (!userData) {
-      return null;
-    }
-    return JSON.parse(userData) as User;
-  } catch (error) {
-    console.error("Error getting user by ID:", error);
-    return null;
-  }
-}
-
-// Update user profile
-async function updateUserProfile(
-  kv: KVNamespace,
-  userId: string,
-  updates: UpdateProfileRequest
-): Promise<User | null> {
-  try {
-    const user = await getUserById(kv, userId);
-    if (!user) {
-      return null;
-    }
-
-    // Update fields
-    if (updates.displayName !== undefined) {
-      user.displayName = updates.displayName;
-    }
-    if (updates.email !== undefined) {
-      // Remove old email mapping if it exists
-      if (user.email) {
-        await kv.delete(`user:email:${user.email.toLowerCase()}`);
-      }
-
-      // Add new email mapping if provided
-      if (updates.email) {
-        await kv.put(`user:email:${updates.email.toLowerCase()}`, userId);
-      }
-
-      user.email = updates.email;
-    }
-
-    user.lastActiveAt = new Date().toISOString();
-
-    // Save updated user
-    await kv.put(`user:${userId}`, JSON.stringify(user));
-
-    return user;
-  } catch (error) {
-    console.error("Error updating user profile:", error);
-    return null;
-  }
-}
-
-// Update user role (admin only)
-async function updateUserRole(
-  kv: KVNamespace,
-  targetUserId: string,
-  newRole: "viewer" | "moderator" | "admin"
-): Promise<User | null> {
-  try {
-    const user = await getUserById(kv, targetUserId);
-    if (!user) {
-      return null;
-    }
-
-    user.role = newRole;
-    user.permissions = getUserPermissions(newRole);
-    user.lastActiveAt = new Date().toISOString();
-
-    // Save updated user
-    await kv.put(`user:${targetUserId}`, JSON.stringify(user));
-
-    return user;
-  } catch (error) {
-    console.error("Error updating user role:", error);
-    return null;
-  }
-}
-
-// Validate profile update request
-function validateProfileUpdate(body: any): body is UpdateProfileRequest {
-  if (!body || typeof body !== "object") {
-    return false;
-  }
-
-  if (body.displayName !== undefined) {
-    if (typeof body.displayName !== "string" || body.displayName.length > 50) {
-      return false;
-    }
-  }
-
-  if (body.email !== undefined) {
-    if (
-      body.email !== null &&
-      (typeof body.email !== "string" ||
-        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email))
-    ) {
-      return false;
-    }
-  }
-
-  return true;
-}
-
-// Validate role update request
-function validateRoleUpdate(body: any): body is UpdateRoleRequest {
-  return (
-    body &&
-    typeof body.userId === "string" &&
-    typeof body.role === "string" &&
-    ["viewer", "moderator", "admin"].includes(body.role)
-  );
-}
-
-// GET /api/auth/profile - Get current user profile
-export async function onRequestGet(context: { request: Request; env: Env }) {
-  const { request, env } = context;
-
-  const authResult = await authenticate(request, env);
-  if (!authResult.success) {
-    return authResult.response;
-  }
-
-  const { user } = authResult.auth;
-
-  // Return user data without password hash
-  const { passwordHash, ...userWithoutPassword } = user as any;
-
-  return createSuccessResponse({
-    user: userWithoutPassword,
+function err(error: string, details?: unknown, status = 400) {
+  return new Response(JSON.stringify({ success: false, error, details, timestamp: new Date().toISOString() }), {
+    status,
+    headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, PUT, OPTIONS", "Access-Control-Allow-Headers": "Content-Type, Authorization" },
   });
 }
 
-// PUT /api/auth/profile - Update user profile
+export async function onRequestGet(context: { request: Request; env: Env }) {
+  const auth = await authenticate(context.request, context.env);
+  if (!auth.success) return auth.response;
+
+  // Always re-fetch from D1 so role/permissions are never stale from an old JWT
+  const fresh = await getUserById(context.env.DB, auth.auth.user.id);
+  if (!fresh) return err("User not found", null, 404);
+
+  const permissions: string[] = JSON.parse(fresh.permissions);
+  return ok({
+    user: {
+      id: fresh.id,
+      username: fresh.username,
+      email: fresh.email,
+      displayName: fresh.display_name,
+      role: fresh.role,
+      permissions,
+      isGuest: fresh.is_guest === 1,
+      avatar: fresh.avatar,
+      createdAt: fresh.created_at,
+      lastActiveAt: fresh.last_active_at,
+    },
+  });
+}
+
 export async function onRequestPut(context: { request: Request; env: Env }) {
   const { request, env } = context;
-
-  const authResult = await authenticate(request, env);
-  if (!authResult.success) {
-    return authResult.response;
-  }
+  const auth = await authenticate(request, env);
+  if (!auth.success) return auth.response;
 
   try {
-    const body = await request.json();
+    const body = await request.json() as Record<string, unknown>;
     const url = new URL(request.url);
-    const isRoleUpdate = url.searchParams.get("action") === "update-role";
 
-    if (isRoleUpdate) {
-      // Role update requires admin privileges
-      const adminAuthResult = await requireAdmin()(request, env);
-      if (!adminAuthResult.success) {
-        return adminAuthResult.response;
+    if (url.searchParams.get("action") === "update-role") {
+      const adminAuth = await requireAdmin()(request, env);
+      if (!adminAuth.success) return adminAuth.response;
+
+      const { userId, role } = body as { userId: string; role: string };
+      if (!userId || !role || !["viewer","trusted","curator","moderator","streamer","admin","owner"].includes(role)) {
+        return err("Invalid role update request", null, 400);
       }
 
-      if (!validateRoleUpdate(body)) {
-        return createErrorResponse("Invalid role update request", null, 400);
-      }
+      const target = await getUserById(env.DB, userId);
+      if (!target) return err("User not found", null, 404);
 
-      const { userId, role } = body;
-      const updatedUser = await updateUserRole(env.CACHE, userId, role);
+      await updateUser(env.DB, userId, { role, last_active_at: new Date().toISOString() });
 
-      if (!updatedUser) {
-        return createErrorResponse("User not found", null, 404);
-      }
-
-      // Log analytics event
       try {
-        await env["UNTELEVISED-LIVE"].writeDataPoint({
-          blobs: ["user_role_updated", userId, role],
-          doubles: [Date.now()],
-          indexes: ["admin"],
-        });
-      } catch (analyticsError) {
-        console.error("Failed to log analytics:", analyticsError);
-      }
+        await env["UNTELEVISED-LIVE"].writeDataPoint({ blobs: ["user_role_updated", userId, role], doubles: [Date.now()], indexes: ["admin"] });
+      } catch { /* non-fatal */ }
 
-      const { passwordHash, ...userWithoutPassword } = updatedUser;
-
-      return createSuccessResponse({
-        user: userWithoutPassword,
-        message: `User role updated to ${role}`,
-      });
-    } else {
-      // Profile update
-      if (!validateProfileUpdate(body)) {
-        return createErrorResponse("Invalid profile update request", null, 400);
-      }
-
-      const updatedUser = await updateUserProfile(
-        env.CACHE,
-        authResult.auth.user.id,
-        body
-      );
-
-      if (!updatedUser) {
-        return createErrorResponse("Failed to update profile", null, 500);
-      }
-
-      const { passwordHash, ...userWithoutPassword } = updatedUser;
-
-      return createSuccessResponse({
-        user: userWithoutPassword,
-        message: "Profile updated successfully",
-      });
+      return ok({ user: { id: target.id, username: target.username, role }, message: `User role updated to ${role}` });
     }
+
+    // Profile update
+    const updates: Record<string, unknown> = {};
+    const { displayName, email } = body as { displayName?: string; email?: string };
+
+    if (displayName !== undefined) {
+      if (typeof displayName !== "string" || displayName.length > 50) return err("Invalid display name", null, 400);
+      updates.display_name = displayName;
+    }
+    if (email !== undefined) {
+      if (email !== null) {
+        if (typeof email !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return err("Invalid email", null, 400);
+        const existing = await getUserByEmail(env.DB, email);
+        if (existing && existing.id !== auth.auth.user.id) return err("Email already in use", null, 409);
+      }
+      updates.email = email ?? null;
+    }
+
+    updates.last_active_at = new Date().toISOString();
+    await updateUser(env.DB, auth.auth.user.id, updates);
+
+    const updated = await getUserById(env.DB, auth.auth.user.id);
+    return ok({ user: { id: updated!.id, username: updated!.username, email: updated!.email, displayName: updated!.display_name, role: updated!.role }, message: "Profile updated successfully" });
   } catch (error) {
-    console.error("Error updating profile:", error);
-
-    if (error instanceof SyntaxError) {
-      return createErrorResponse("Invalid JSON in request body", null, 400);
-    }
-
-    return createErrorResponse("Profile update failed", null, 500);
+    console.error("Profile update error:", error);
+    if (error instanceof SyntaxError) return err("Invalid JSON", null, 400);
+    return err("Profile update failed", null, 500);
   }
 }
 
 export async function onRequestOptions() {
   return new Response(null, {
     status: 200,
-    headers: {
-      "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Methods": "GET, PUT, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type, Authorization",
-    },
+    headers: { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Methods": "GET, PUT, OPTIONS", "Access-Control-Allow-Headers": "Content-Type, Authorization" },
   });
 }

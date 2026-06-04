@@ -92,17 +92,6 @@ async function getChatRoomStats(env: Env, roomId: string) {
         return isActive && isAuthenticatedUser;
       }).length;
 
-      // Clean up expired sessions
-      const activeSessions = sessions.filter((session) => {
-        const lastActive = new Date(session.lastActiveAt).getTime();
-        return now - lastActive < sessionTimeout;
-      });
-
-      if (activeSessions.length !== sessions.length) {
-        await env.CACHE.put(chatSessionsKey, JSON.stringify(activeSessions), {
-          expirationTtl: 300, // 5 minutes
-        });
-      }
     }
 
     return { activeChatters };
@@ -131,13 +120,6 @@ async function getViewerStats(env: Env) {
         const lastActive = new Date(session.lastActiveAt).getTime();
         return now - lastActive < sessionTimeout;
       });
-
-      // Update the active sessions in KV (cleanup expired ones)
-      if (activeSessions.length !== sessions.length) {
-        await env.CACHE.put(activeSessionsKey, JSON.stringify(activeSessions), {
-          expirationTtl: 300, // 5 minutes
-        });
-      }
 
       totalViewers = activeSessions.length;
     }
@@ -210,6 +192,19 @@ async function updateViewerSession(
       (s) => s.sessionId === sessionData.sessionId
     );
 
+    const TWO_MINUTES = 2 * 60 * 1000;
+    const lastWriteTime =
+      existingIndex >= 0
+        ? new Date(sessions[existingIndex]!.lastActiveAt).getTime()
+        : 0;
+    const isNewSession = existingIndex < 0;
+    const isDue = Date.now() - lastWriteTime > TWO_MINUTES;
+
+    if (!isNewSession && !isDue) {
+      // Session exists and was written recently — skip the KV write
+      return;
+    }
+
     const sessionEntry: ViewerSession = {
       userId: sessionData.userId,
       sessionId: sessionData.sessionId,
@@ -221,10 +216,8 @@ async function updateViewerSession(
     };
 
     if (existingIndex >= 0) {
-      // Update existing session
       sessions[existingIndex] = sessionEntry;
     } else {
-      // Add new session
       sessions.push(sessionEntry);
     }
 
@@ -235,7 +228,6 @@ async function updateViewerSession(
       return lastActive > cutoff;
     });
 
-    // Store updated sessions
     await env.CACHE.put(activeSessionsKey, JSON.stringify(sessions), {
       expirationTtl: 600, // 10 minutes
     });
