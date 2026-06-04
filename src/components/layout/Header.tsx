@@ -8,15 +8,16 @@ import { cn } from "@/lib/utils";
 import {
   Menu,
   X,
-  Bell,
   User,
   LogOut,
   ChevronDown,
-  Tv2,
-  Radio,
   Flame,
   Music,
   BookOpen,
+  LayoutDashboard,
+  MonitorPlay,
+  CalendarDays,
+  ShieldAlert,
 } from "lucide-react";
 import Socials from "./Socials";
 
@@ -162,8 +163,15 @@ const MobilePlainLink = ({
 
 // -- Main component -------------------------------------------------------------
 
+const ADMIN_LINKS: { href: string; label: string; icon: React.ReactNode; permission: string }[] = [
+  { href: "/admin",          label: "Dashboard",      icon: <LayoutDashboard className="w-3.5 h-3.5" />, permission: "admin.access" },
+  { href: "/admin/video",    label: "Video Controls", icon: <MonitorPlay     className="w-3.5 h-3.5" />, permission: "video.mode.switch" },
+  { href: "/admin/schedule", label: "Schedule",       icon: <CalendarDays    className="w-3.5 h-3.5" />, permission: "settings.manage" },
+  { href: "/moderation",     label: "Moderation",     icon: <ShieldAlert     className="w-3.5 h-3.5" />, permission: "moderation.log.view" },
+];
+
 const Header = ({ logoSlot }: { logoSlot: React.ReactNode }) => {
-  const { state, logout } = useUser();
+  const { state, logout, hasPermission } = useUser();
   const user = state.currentUser;
   const { state: chatState } = useChat();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -256,7 +264,30 @@ const Header = ({ logoSlot }: { logoSlot: React.ReactNode }) => {
                       className="fixed inset-0 z-10"
                       onClick={() => setIsUserMenuOpen(false)}
                     />
-                    <div className="absolute right-0 top-full mt-1.5 w-44 bg-slate-950 border border-slate-700 shadow-2xl z-20 overflow-hidden">
+                    <div className="absolute right-0 top-full mt-1.5 w-52 bg-slate-950 border border-slate-700 shadow-2xl z-20 overflow-hidden">
+                      {(() => {
+                        const visibleLinks = ADMIN_LINKS.filter(l => hasPermission(l.permission));
+                        if (visibleLinks.length === 0) { return null; }
+                        return (
+                          <>
+                            <p className="px-3 pt-2.5 pb-1 text-[10px] font-black uppercase tracking-widest text-untele/70">
+                              Admin
+                            </p>
+                            {visibleLinks.map((link) => (
+                              <Link
+                                key={link.href}
+                                href={link.href}
+                                className="flex items-center gap-2.5 px-3 py-2 text-sm text-slate-300 hover:text-white hover:bg-slate-900 transition-colors"
+                                onClick={() => setIsUserMenuOpen(false)}
+                              >
+                                {link.icon}
+                                {link.label}
+                              </Link>
+                            ))}
+                            <div className="border-t border-slate-800 my-1" />
+                          </>
+                        );
+                      })()}
                       <Link
                         href="/profile"
                         className="flex items-center gap-2.5 px-3 py-2.5 text-sm text-slate-200 hover:text-white hover:bg-slate-900 transition-colors"
@@ -338,6 +369,31 @@ const Header = ({ logoSlot }: { logoSlot: React.ReactNode }) => {
                 />
               ))}
             </div>
+
+            {(() => {
+              const visibleLinks = ADMIN_LINKS.filter(l => hasPermission(l.permission));
+              if (visibleLinks.length === 0) { return null; }
+              return (
+                <div className="mt-4 border-t border-slate-800 pt-4">
+                  <p className="mb-2 px-3 text-[10px] font-black uppercase tracking-widest text-untele/70">
+                    Admin
+                  </p>
+                  <div className="flex flex-col gap-1">
+                    {visibleLinks.map((link) => (
+                      <Link
+                        key={link.href}
+                        href={link.href}
+                        onClick={closeMenu}
+                        className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-900 transition-all"
+                      >
+                        {link.icon}
+                        {link.label}
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              );
+            })()}
 
             <div className="mt-4 border-t border-slate-800 pt-4">
               <p className="mb-2 px-3 text-[10px] font-black uppercase tracking-widest text-slate-500">

@@ -18,29 +18,45 @@ const ModerationPage = () => {
   const { hasPermission, state } = useUser();
   const [error] = useState<string | null>(null);
 
-  const isAuthenticated = !!state.currentUser;
-
   const canModerate = hasPermission("chat.moderate");
   const canViewStats = hasPermission("moderation.log.view");
   const canManageUsers = hasPermission("user.role.assign");
 
-  if (!isAuthenticated) {
+  // Wait for auth to initialise before deciding access
+  if (state.isLoading) {
     return (
       <div className="min-h-screen bg-black flex items-center justify-center">
-        <div className="bg-slate-950 border border-slate-800  p-8 max-w-md w-full mx-4">
+        <div className="text-center">
+          <div className="w-10 h-10 border-2 border-slate-800 border-t-untele rounded-full animate-spin mx-auto mb-3" />
+          <p className="text-slate-400 text-sm">Loading...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!state.currentUser) {
+    const hasToken = typeof window !== "undefined" && localStorage.getItem("authToken");
+    if (hasToken) {
+      return (
+        <div className="min-h-screen bg-black flex items-center justify-center">
+          <div className="text-center">
+            <div className="w-10 h-10 border-2 border-slate-800 border-t-untele rounded-full animate-spin mx-auto mb-3" />
+            <p className="text-slate-400 text-sm">Verifying credentials...</p>
+          </div>
+        </div>
+      );
+    }
+    return (
+      <div className="min-h-screen bg-black flex items-center justify-center">
+        <div className="bg-slate-950 border border-slate-800 p-8 max-w-md w-full mx-4">
           <div className="text-center">
             <div className="w-16 h-16 bg-untele/10 border border-untele/30 rounded-full flex items-center justify-center mx-auto mb-4">
               <Shield className="w-8 h-8 text-untele" />
             </div>
             <h1 className="text-2xl font-black text-white mb-2">Access Denied</h1>
-            <p className="text-slate-400 mb-6">
-              You need moderator permissions to access this dashboard.
-            </p>
-            <a
-              href="/login"
-              className="w-full bg-untele hover:bg-red-700 text-white font-black uppercase tracking-widest text-xs py-2 px-4 transition-colors inline-block text-center"
-            >
-              Login as Moderator
+            <p className="text-slate-400 mb-6">You need moderator permissions to access this dashboard.</p>
+            <a href="/login" className="w-full bg-untele hover:bg-red-700 text-white font-black uppercase tracking-widest text-xs py-2 px-4 transition-colors inline-block text-center">
+              Sign In
             </a>
           </div>
         </div>

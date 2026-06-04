@@ -8,6 +8,7 @@ import { requirePermission } from "../../lib/auth-middleware";
 
 interface Env {
   CACHE: KVNamespace;
+  JWT_SECRET: string;
   "UNTELEVISED-LIVE": AnalyticsEngineDataset;
 }
 

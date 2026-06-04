@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
 import { useUser } from "@/stores/user-store";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -31,7 +30,7 @@ import Link from "next/link";
 const ProfilePage = () => {
   const { state, updateUser } = useUser();
   const user = state.currentUser;
-  const router = useRouter();
+  const isAuthLoading = state.isLoading;
 
   const [formData, setFormData] = useState({
     displayName: "",
@@ -55,19 +54,16 @@ const ProfilePage = () => {
   >({});
 
   useEffect(() => {
-    if (!user) {
-      router.push("/login");
-      return;
+    if (user) {
+      setFormData({
+        displayName: user.displayName ?? "",
+        email: user.email ?? "",
+        currentPassword: "",
+        newPassword: "",
+        confirmPassword: "",
+      });
     }
-
-    setFormData({
-      displayName: user.displayName ?? "",
-      email: user.email ?? "",
-      currentPassword: "",
-      newPassword: "",
-      confirmPassword: "",
-    });
-  }, [user, router]);
+  }, [user]);
 
   const validateForm = () => {
     const errors: Record<string, string> = {};
@@ -232,10 +228,30 @@ const ProfilePage = () => {
     }
   };
 
+  if (isAuthLoading) {
+    return (
+      <div className="min-h-screen bg-black flex items-center justify-center">
+        <div className="text-center">
+          <div className="w-10 h-10 border-2 border-slate-800 border-t-untele rounded-full animate-spin mx-auto mb-3" />
+          <div className="text-slate-400 text-sm">Loading...</div>
+        </div>
+      </div>
+    );
+  }
+
   if (!user) {
     return (
       <div className="min-h-screen bg-black flex items-center justify-center">
-        <div className="text-slate-400">Loading...</div>
+        <div className="text-center">
+          <div className="w-16 h-16 bg-untele/10 border border-untele/30 rounded-full flex items-center justify-center mx-auto mb-4">
+            <User className="w-8 h-8 text-untele" />
+          </div>
+          <h2 className="text-xl font-semibold text-white mb-2">Sign In Required</h2>
+          <p className="text-slate-400 mb-6">You need to be signed in to view your profile.</p>
+          <Link href="/login" className="px-6 py-2 bg-untele hover:bg-red-700 text-white text-sm font-black uppercase tracking-widest transition-all">
+            Sign In
+          </Link>
+        </div>
       </div>
     );
   }

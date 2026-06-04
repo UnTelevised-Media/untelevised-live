@@ -3,8 +3,11 @@
  * Provides authentication and authorization for API endpoints
  */
 
+import { verifyJWT } from "./jwt";
+
 interface Env {
   CACHE: KVNamespace;
+  JWT_SECRET: string;
   "UNTELEVISED-LIVE": AnalyticsEngineDataset;
 }
 
@@ -13,7 +16,7 @@ export interface AuthUser {
   username: string;
   displayName: string;
   email?: string;
-  role: "viewer" | "moderator" | "admin";
+  role: "viewer" | "trusted" | "curator" | "moderator" | "streamer" | "admin" | "owner";
   permissions: string[];
   isGuest: boolean;
   avatar?: string;
@@ -66,33 +69,31 @@ function extractToken(request: Request): string | null {
 // Validate session token and get user data
 async function validateSessionToken(
   kv: KVNamespace,
-  token: string
+  token: string,
+  jwtSecret: string
 ): Promise<AuthUser | null> {
   try {
-    // Check if it's a guest token
+    // Guest tokens are still KV-stored (low-volume, short-lived)
     if (token.startsWith("gst_")) {
       return await validateGuestToken(kv, token);
     }
 
-    // Check if it's a user token
-    const userId = await kv.get(`session:${token}`);
-    if (!userId) {
-      return null;
-    }
+    // User tokens are signed JWTs — no KV lookup needed
+    const payload = await verifyJWT(token, jwtSecret);
+    if (!payload) return null;
 
-    // Get user data
-    const userData = await kv.get(`user:${userId}`);
-    if (!userData) {
-      return null;
-    }
-
-    const user = JSON.parse(userData) as AuthUser;
-
-    // Update last active timestamp
-    user.lastActiveAt = new Date().toISOString();
-    await kv.put(`user:${userId}`, JSON.stringify(user));
-
-    return user;
+    return {
+      id: payload.sub,
+      username: payload.username,
+      displayName: payload.displayName,
+      email: payload.email,
+      role: payload.role as AuthUser["role"],
+      permissions: payload.permissions,
+      isGuest: payload.isGuest,
+      avatar: payload.avatar,
+      createdAt: "",
+      lastActiveAt: new Date().toISOString(),
+    };
   } catch (error) {
     console.error("Token validation error:", error);
     return null;
@@ -135,30 +136,19 @@ async function validateGuestToken(
   }
 }
 
-// Get user permissions based on role
-function getUserPermissions(role: string): string[] {
-  const rolePermissions: Record<string, string[]> = {
-    viewer: ["chat.send"],
-    moderator: ["chat.send", "chat.moderate", "user.kick", "user.timeout"],
-    admin: [
-      "chat.send",
-      "chat.moderate",
-      "user.kick",
-      "user.timeout",
-      "user.ban",
-      "user.role.assign",
-      "admin.access",
-      "video.mode.switch",
-      "video.layout.manage",
-      "video.streams.assign",
-      "stream.manage",
-      "stream.create",
-      "announcement.manage",
-      "settings.manage",
-    ],
-  };
+// Authoritative role → permission map (keep in sync with roles.ts)
+const ROLE_PERMISSIONS: Record<string, string[]> = {
+  viewer:    ["chat.send","stream.view","reaction.add"],
+  trusted:   ["chat.send","stream.view","stream.suggest","stream.vote","reaction.add"],
+  curator:   ["chat.send","stream.view","stream.suggest","stream.vote","stream.create","reaction.add"],
+  moderator: ["chat.send","chat.moderate","chat.delete","chat.timeout","chat.ban","chat.slowmode","stream.view","stream.suggest","stream.vote","user.timeout","user.kick","user.ban","user.profile.moderate","user.history.view","moderation.log.view","reaction.add"],
+  streamer:  ["chat.send","chat.moderate","stream.view","stream.create","stream.manage","stream.suggest","stream.vote","user.timeout","user.kick","announcement.suggest","reaction.add"],
+  admin:     ["chat.send","chat.moderate","chat.delete","chat.timeout","chat.ban","chat.slowmode","chat.filter.manage","stream.view","stream.create","stream.manage","stream.suggest","stream.vote","user.ban","user.kick","user.timeout","user.role.assign","user.profile.moderate","user.history.view","moderation.log.view","moderation.appeals.manage","admin.access","video.mode.switch","video.layout.manage","video.streams.assign","layout.create","announcement.manage","settings.manage","reaction.add"],
+  owner:     ["chat.send","chat.moderate","chat.delete","chat.timeout","chat.ban","chat.slowmode","chat.filter.manage","stream.view","stream.create","stream.manage","stream.suggest","stream.vote","user.ban","user.kick","user.timeout","user.role.assign","user.profile.moderate","user.history.view","moderation.log.view","moderation.appeals.manage","admin.access","video.mode.switch","video.layout.manage","video.streams.assign","video.composite.control","layout.create","announcement.manage","settings.manage","reaction.add"],
+};
 
-  return rolePermissions[role] ?? rolePermissions.viewer ?? [];
+function getUserPermissions(role: string): string[] {
+  return ROLE_PERMISSIONS[role] ?? ROLE_PERMISSIONS.viewer ?? [];
 }
 
 // Create auth context from user
@@ -167,8 +157,8 @@ function createAuthContext(user: AuthUser): AuthContext {
     user,
     hasPermission: (permission: string) =>
       user.permissions.includes(permission),
-    isAdmin: () => user.role === "admin",
-    isModerator: () => user.role === "moderator" || user.role === "admin",
+    isAdmin: () => user.role === "admin" || user.role === "owner",
+    isModerator: () => ["moderator","admin","owner"].includes(user.role),
   };
 }
 
@@ -188,7 +178,7 @@ export async function authenticate(
     };
   }
 
-  const user = await validateSessionToken(env.CACHE, token);
+  const user = await validateSessionToken(env.CACHE, token, env.JWT_SECRET);
 
   if (!user) {
     return {
@@ -277,7 +267,7 @@ export async function optionalAuth(
     return { auth: null };
   }
 
-  const user = await validateSessionToken(env.CACHE, token);
+  const user = await validateSessionToken(env.CACHE, token, env.JWT_SECRET);
 
   if (!user) {
     return { auth: null };

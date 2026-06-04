@@ -7,6 +7,7 @@ import { authenticate } from "../../lib/auth-middleware";
 
 interface Env {
   CACHE: KVNamespace;
+  JWT_SECRET: string;
   "UNTELEVISED-LIVE": AnalyticsEngineDataset;
 }
 
@@ -39,26 +40,23 @@ function extractToken(request: Request): string | null {
   return authHeader.substring(7);
 }
 
-// Invalidate session token
+// Clean up guest token data from KV; JWT user tokens are stateless and expire on their own
 async function invalidateSession(
   kv: KVNamespace,
   token: string
 ): Promise<void> {
   try {
-    // Remove session from KV storage
-    await kv.delete(`session:${token}`);
-
-    // If it's a guest token, also remove guest data
     if (token.startsWith("gst_")) {
       const guestId = await kv.get(`guest:token:${token}`);
       if (guestId) {
         await kv.delete(`guest:token:${token}`);
         await kv.delete(`guest:${guestId}`);
       }
+      await kv.delete(`session:${token}`);
     }
+    // JWT user tokens: no server-side state to delete; client discards the token
   } catch (error) {
     console.error("Error invalidating session:", error);
-    // Don't throw error - logout should succeed even if cleanup fails
   }
 }
 

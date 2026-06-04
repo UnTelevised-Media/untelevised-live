@@ -7,20 +7,17 @@ import StreamManagementPanel from "@/components/admin/StreamManagementPanel";
 
 import { useUser } from "@/stores/user-store";
 import { useVideoMode } from "@/hooks/useVideoMode";
-import { VideoDisplayMode, VideoModeConfig, Permission } from "@/types";
+import { VideoDisplayMode, VideoModeConfig } from "@/types";
 import { Monitor, Grid3X3, AlertTriangle, Clock, Activity, Shield } from "lucide-react";
 
 const AdminVideoPage = () => {
   const { currentMode } = useVideoMode();
-  const { state } = useUser();
+  const { state, hasPermission } = useUser();
   const user = state.currentUser;
   const isUserLoading = state.isLoading;
 
-  const isAdmin = user?.role === "admin";
-  const hasAdminAccess =
-    user?.permissions?.includes("admin.access" as Permission) ?? false;
-  const canManageVideo =
-    user?.permissions?.includes("video.mode.switch" as Permission) ?? false;
+  const hasAdminAccess = hasPermission("admin.access");
+  const canManageVideo = hasPermission("video.mode.switch");
 
   const [lastUpdate, setLastUpdate] = useState<Date | null>(null);
 
@@ -87,7 +84,7 @@ const AdminVideoPage = () => {
     );
   }
 
-  if (!isAdmin && !hasAdminAccess && !canManageVideo) {
+  if (!hasAdminAccess && !canManageVideo) {
     return (
       <div className="container mx-auto px-4 py-8">
         <div className="flex items-center justify-center min-h-[400px]">
@@ -119,13 +116,7 @@ const AdminVideoPage = () => {
       </div>
 
       {/* Admin Role Manager - Show if user is not admin */}
-      {!isAdmin && !hasAdminAccess && (
-        <div className="mb-8">
-          <AdminRoleManager />
-        </div>
-      )}
-
-      {!isAdmin && !hasAdminAccess && !canManageVideo ? (
+      {!hasAdminAccess && !canManageVideo ? (
         <div className="bg-slate-950 border border-slate-800  p-8 text-center">
           <div className="w-16 h-16 bg-yellow-500/10 border border-yellow-500/30 rounded-full flex items-center justify-center mx-auto mb-4">
             <AlertTriangle className="w-8 h-8 text-yellow-500" />

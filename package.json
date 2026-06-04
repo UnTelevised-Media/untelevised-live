@@ -6,8 +6,9 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "deploy": "pnpm run build && cross-env CLOUDFLARE_API_TOKEN= wrangler pages deploy dist",
-    "pages:deploy": "wrangler pages deploy dist",
+    "deploy": "pnpm run build && wrangler pages deploy dist && pnpm run deploy:worker",
+    "deploy:worker": "wrangler deploy --config workers/wrangler.toml",
+    "deploy:pages": "wrangler pages deploy dist",
     "lint": "eslint .",
     "type-check": "tsc --noEmit"
   },

@@ -3,12 +3,11 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useUser } from "@/stores/user-store";
-import { Permission } from "@/types";
 import { Shield, Loader2 } from "lucide-react";
 import { ScheduleManager } from "@/components/admin/ScheduleManager";
 
 const AdminSchedulePage = () => {
-  const { state } = useUser();
+  const { state, hasPermission } = useUser();
   const { currentUser: user, isLoading } = state;
   const router = useRouter();
 
@@ -19,10 +18,8 @@ const AdminSchedulePage = () => {
     if (!user && !hasToken) { router.push("/login"); return; }
     if (!user && hasToken) { return; }
 
-    const isAdmin = user?.role === "admin" || user?.role === "owner";
-    const hasAccess = user?.permissions?.includes("admin.access" as Permission) ?? false;
-    if (!isAdmin && !hasAccess) { router.push("/"); return; }
-  }, [user, isLoading, router]);
+    if (!hasPermission("admin.access") && !hasPermission("settings.manage")) { router.push("/"); return; }
+  }, [user, isLoading, router, hasPermission]);
 
   // Loading state
   if (isLoading) {
@@ -53,11 +50,8 @@ const AdminSchedulePage = () => {
     );
   }
 
-  const isAdmin = user?.role === "admin" || user?.role === "owner";
-  const hasAccess = user?.permissions?.includes("admin.access" as Permission) ?? false;
-
   // Access denied
-  if (!isAdmin && !hasAccess) {
+  if (!hasPermission("admin.access") && !hasPermission("settings.manage")) {
     return (
       <div className="container mx-auto p-6 flex items-center justify-center min-h-[400px]">
         <div className="text-center">

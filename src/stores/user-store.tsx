@@ -407,42 +407,69 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
   );
 
   const loadUserFromToken = useCallback(async (): Promise<void> => {
-    // Check if we're in a browser environment
-    if (typeof window === "undefined") {
-      setLoading(false);
-      return;
-    }
+    if (typeof window === "undefined") { setLoading(false); return; }
 
     const token = localStorage.getItem("authToken");
+    if (!token) { setUser(null); setAuthenticated(false); setLoading(false); return; }
 
-    if (!token) {
-      // No token, allow anonymous access without creating guest user
+    // ── Step 1: decode JWT locally for instant user data ─────────────────────
+    // This sets the user immediately without waiting for a network call,
+    // eliminating the race condition that caused premature redirects.
+    try {
+      const parts = token.split(".");
+      if (parts.length === 3) {
+        const pad = (s: string) => s + "=".repeat((4 - (s.length % 4)) % 4);
+        const payload = JSON.parse(atob(pad(parts[1]!.replace(/-/g, "+").replace(/_/g, "/"))));
+        if (typeof payload === "object" && payload !== null && payload.exp > Date.now() / 1000) {
+          const immediateUser: User = {
+            id: payload.sub as string,
+            username: payload.username as string,
+            displayName: payload.displayName as string,
+            email: payload.email as string | undefined,
+            avatar: payload.avatar as string | undefined,
+            role: payload.role as UserRole,
+            permissions: (payload.permissions ?? []) as Permission[],
+            isGuest: payload.isGuest as boolean ?? false,
+            preferences: defaultPreferences,
+            createdAt: new Date((payload.iat as number) * 1000),
+            lastActiveAt: new Date(),
+          } as User;
+          setUser(immediateUser);
+          setLoading(false);
+        } else {
+          // Token is expired
+          localStorage.removeItem("authToken");
+          setUser(null);
+          setAuthenticated(false);
+          setLoading(false);
+          return;
+        }
+      }
+    } catch {
+      // Malformed token
+      localStorage.removeItem("authToken");
       setUser(null);
       setAuthenticated(false);
       setLoading(false);
       return;
     }
 
-    setLoading(true);
-    setError(null);
-
+    // ── Step 2: refresh from profile API in background ────────────────────────
+    // Picks up any role/permission changes made server-side since the JWT was issued.
+    // Only clears the token on 401 (genuinely invalid); ignores 404/500 so a
+    // temporary server error never silently logs the user out.
     try {
       const response = await fetch("/api/auth/profile", {
         method: "GET",
-        headers: {
-          Authorization: `Bearer ${token}`,
-          "Content-Type": "application/json",
-        },
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
       });
 
       if (response.ok) {
         const data: unknown = await response.json();
-
         if (isSuccessResponse(data) && (data as { user?: unknown }).user) {
           const responseData = data as unknown as UserResponse;
-
           const userData = responseData.user;
-          const user: User = {
+          const refreshedUser: User = {
             id: userData.id,
             username: userData.username,
             displayName: userData.displayName,
@@ -450,39 +477,21 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
             avatar: (userData as { avatar?: string }).avatar,
             role: userData.role as UserRole,
             permissions: userData.permissions as Permission[],
-            preferences: {
-              theme: "dark",
-              chatNotifications: true,
-              streamNotifications: true,
-              autoplay: true,
-              defaultVolume: 0.7,
-              preferredQuality: "auto",
-            },
+            preferences: defaultPreferences,
             createdAt: new Date(userData.createdAt),
             lastActiveAt: new Date(userData.lastActiveAt),
-          };
-
-          setUser(user);
+          } as User;
+          setUser(refreshedUser);
         }
-      } else {
-        // Auth failed, clear token and allow anonymous access
-        console.warn("Authentication failed, clearing token");
-        if (typeof window !== "undefined") {
-          localStorage.removeItem("authToken");
-        }
+      } else if (response.status === 401) {
+        // Genuinely invalid token — log out
+        localStorage.removeItem("authToken");
         setUser(null);
         setAuthenticated(false);
       }
-    } catch (error) {
-      // Network or other error, clear token and allow anonymous access
-      console.warn("Auth request failed, clearing token:", error);
-      if (typeof window !== "undefined") {
-        localStorage.removeItem("authToken");
-      }
-      setUser(null);
-      setAuthenticated(false);
-    } finally {
-      setLoading(false);
+      // Any other status (404, 500, etc.) — keep the JWT-decoded user, don't log out
+    } catch {
+      // Network error — keep the JWT-decoded user, don't log out
     }
   }, [setUser, setLoading, setError, setAuthenticated]);
 

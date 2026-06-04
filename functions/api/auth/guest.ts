@@ -201,9 +201,12 @@ export async function onRequestGet(context: { request: Request; env: Env }) {
       return createErrorResponse("Invalid or expired session token", null, 401);
     }
 
-    // Update last active timestamp
-    guestUser.lastActive = new Date().toISOString();
-    await saveGuestUser(env.CACHE, guestUser);
+    // Only write back if lastActive is stale (> 5 minutes) to avoid per-request KV writes
+    const FIVE_MINUTES = 5 * 60 * 1000;
+    if (Date.now() - new Date(guestUser.lastActive).getTime() > FIVE_MINUTES) {
+      guestUser.lastActive = new Date().toISOString();
+      await saveGuestUser(env.CACHE, guestUser);
+    }
 
     // Return user data without sensitive information
     return createSuccessResponse({
