@@ -212,7 +212,7 @@ const ChatPanel = () => {
     user.role === "moderator" || user.role === "admin" || user.role === "owner"
   ));
 
-  const { state: chatState, sendMessage, removeMessage, markDeleted, resetUnreadCount } = useChat();
+  const { state: chatState, sendMessage, markDeleted, resetUnreadCount } = useChat();
 
   const [message, setMessage]             = useState("");
   const [isTyping, setIsTyping]           = useState(false);
@@ -318,12 +318,14 @@ const ChatPanel = () => {
   const handleDeleteMessage = useCallback(async (msgId: string) => {
     const token = localStorage.getItem("authToken");
     if (!token || !isModerator) return;
-    const res = await fetch("/api/chat/moderation", {
+    // Optimistically mark deleted in admin's view immediately
+    markDeleted([msgId]);
+    fetch("/api/chat/moderation", {
       method: "POST",
       headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
       body: JSON.stringify({ action: "message.delete", targetType: "message", targetId: msgId }),
     });
-    if (res.ok) markDeleted([msgId]);
+    // Other clients pick it up via the 2-second deletion poll
   }, [isModerator, markDeleted]);
 
   // ── report message ──────────────────────────────────────────────────────────

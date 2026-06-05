@@ -537,14 +537,36 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
 
   // Send viewer heartbeat every 30 seconds
   useEffect(() => {
-    // Initial heartbeat
     sendViewerHeartbeat();
-
-    // Set up regular heartbeats
     const heartbeatInterval = setInterval(sendViewerHeartbeat, 30000);
-
     return () => clearInterval(heartbeatInterval);
   }, [sendViewerHeartbeat]);
+
+  // Fast deletion sync — poll every 2 seconds so mod deletions propagate to
+  // all viewers in near-real-time without waiting for the message poll cycle.
+  const deletionSinceRef = useRef<string>(new Date().toISOString());
+  useEffect(() => {
+    const poll = async () => {
+      if (document.hidden) return;
+      try {
+        const res = await fetch(
+          `/api/chat/deletions?roomId=${state.roomId ?? "main"}&since=${deletionSinceRef.current}`
+        );
+        if (res.ok) {
+          const data = await res.json() as { deletedIds?: string[] };
+          const ids = data.deletedIds ?? [];
+          if (ids.length > 0) {
+            dispatch({ type: "MARK_DELETED", payload: ids });
+          }
+          deletionSinceRef.current = new Date().toISOString();
+        }
+      } catch { /* non-fatal */ }
+    };
+
+    const interval = setInterval(poll, 2000);
+    return () => clearInterval(interval);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.roomId]);
 
   const getUser = useCallback(
     (userId: string) => {
