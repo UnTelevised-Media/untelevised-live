@@ -25,8 +25,11 @@ interface FileUrlPlayerProps {
   controls?: boolean;
   onPlay?: () => void;
   onPause?: () => void;
+  onEnded?: () => void;
   onError?: (error: string) => void;
   onQualityChange?: (quality: StreamQuality) => void;
+  onTimeUpdate?: (currentTime: number) => void;
+  onDurationChange?: (duration: number) => void;
 }
 
 const FileUrlPlayer = ({
@@ -38,8 +41,11 @@ const FileUrlPlayer = ({
   controls = true,
   onPlay,
   onPause,
+  onEnded,
   onError,
   onQualityChange,
+  onTimeUpdate,
+  onDurationChange,
 }: FileUrlPlayerProps) => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -198,13 +204,19 @@ const FileUrlPlayer = ({
   const autoplayRef = useRef(autoplay);
   const onPlayRef = useRef(onPlay);
   const onPauseRef = useRef(onPause);
+  const onEndedRef = useRef(onEnded);
   const onErrorRef = useRef(onError);
   const onQualityChangeRef = useRef(onQualityChange);
+  const onTimeUpdateRef = useRef(onTimeUpdate);
+  const onDurationChangeRef = useRef(onDurationChange);
   useEffect(() => { autoplayRef.current = autoplay; }, [autoplay]);
   useEffect(() => { onPlayRef.current = onPlay; }, [onPlay]);
   useEffect(() => { onPauseRef.current = onPause; }, [onPause]);
+  useEffect(() => { onEndedRef.current = onEnded; }, [onEnded]);
   useEffect(() => { onErrorRef.current = onError; }, [onError]);
   useEffect(() => { onQualityChangeRef.current = onQualityChange; }, [onQualityChange]);
+  useEffect(() => { onTimeUpdateRef.current = onTimeUpdate; }, [onTimeUpdate]);
+  useEffect(() => { onDurationChangeRef.current = onDurationChange; }, [onDurationChange]);
 
   // Initialize video player — only re-runs when the URL changes
   useEffect(() => {
@@ -238,6 +250,7 @@ const FileUrlPlayer = ({
 
     const handleLoadedMetadata = () => {
       setDuration(video.duration);
+      onDurationChangeRef.current?.(video.duration);
       if (onQualityChangeRef.current && video.videoWidth && video.videoHeight) {
         onQualityChangeRef.current({
           resolution: `${video.videoWidth}x${video.videoHeight}`,
@@ -247,9 +260,13 @@ const FileUrlPlayer = ({
       }
     };
 
-    const handleTimeUpdate = () => setCurrentTime(video.currentTime);
+    const handleTimeUpdate = () => {
+      setCurrentTime(video.currentTime);
+      onTimeUpdateRef.current?.(video.currentTime);
+    };
     const handlePlay = () => { setIsPlaying(true); onPlayRef.current?.(); };
     const handlePause = () => { setIsPlaying(false); onPauseRef.current?.(); };
+    const handleEnded = () => { setIsPlaying(false); onEndedRef.current?.(); };
 
     const handleVideoError = (event: Event) => {
       const el = event.target as HTMLVideoElement;
@@ -286,6 +303,7 @@ const FileUrlPlayer = ({
     video.addEventListener("timeupdate", handleTimeUpdate);
     video.addEventListener("play", handlePlay);
     video.addEventListener("pause", handlePause);
+    video.addEventListener("ended", handleEnded);
     video.addEventListener("error", handleVideoError);
     document.addEventListener("fullscreenchange", handleFullscreenChange);
 
@@ -296,6 +314,7 @@ const FileUrlPlayer = ({
       video.removeEventListener("timeupdate", handleTimeUpdate);
       video.removeEventListener("play", handlePlay);
       video.removeEventListener("pause", handlePause);
+      video.removeEventListener("ended", handleEnded);
       video.removeEventListener("error", handleVideoError);
       document.removeEventListener("fullscreenchange", handleFullscreenChange);
     };

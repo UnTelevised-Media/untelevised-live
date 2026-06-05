@@ -721,7 +721,33 @@ export type BroadcastType =
   | "radio"
   | "community-event"
   | "special-event"
-  | "off-air";
+  | "off-air"
+  | "rmtv";
+
+// Music video metadata parsed from filename
+export interface MusicVideoMetadata {
+  artist: string;
+  title: string;
+  featuring?: string;
+  remix?: string;
+  album?: string;
+  releaseYear?: number;
+}
+
+// A single music video item from R2
+export interface MusicVideoItem {
+  key: string;
+  publicUrl: string;
+  metadata: MusicVideoMetadata;
+}
+
+// State shape for the music video player
+export interface MusicVideoPlayerState {
+  isActive: boolean;
+  currentVideo: MusicVideoItem | null;
+  currentTime: number;
+  duration: number;
+}
 
 export interface ScheduleSlot {
   id: string;
