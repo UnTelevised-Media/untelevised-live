@@ -53,7 +53,7 @@ export function MusicVideoOverlay({ metadata, currentTime, duration }: MusicVide
       )}
 
       {/* Bottom-right: RMTV logo — 90px mobile, 116px desktop */}
-      <div className="absolute bottom-4 right-4 z-20">
+      <div className="absolute bottom-2 right-2 z-20">
         <Image
           src="/RMTV-Logo.png"
           alt="RM.tv"
