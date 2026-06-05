@@ -1,10 +1,17 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import dynamic from "next/dynamic";
 import VideoModeControls from "@/components/admin/VideoModeControls";
 import AdminRoleManager from "@/components/admin/AdminRoleManager";
 import StreamManagementPanel from "@/components/admin/StreamManagementPanel";
 import { RmtvControlPanel } from "@/components/admin/RmtvControlPanel";
+import { BroadcastSchedulerPanel } from "@/components/admin/BroadcastSchedulerPanel";
+
+const VideoDisplayManager = dynamic(
+  () => import("@/components/video/VideoDisplayManager").then((m) => ({ default: m.VideoDisplayManager })),
+  { ssr: false }
+);
 
 import { useUser } from "@/stores/user-store";
 import { useVideoMode } from "@/hooks/useVideoMode";
@@ -130,6 +137,26 @@ const AdminVideoPage = () => {
         </div>
       ) : (
         <div className="space-y-8">
+          {/* Live output preview — shows exactly what viewers see */}
+          <div>
+            <h2 className="text-sm font-black uppercase tracking-widest text-slate-400 mb-3">
+              Live Output Preview
+            </h2>
+            <div className="aspect-video w-full bg-black border border-slate-800 overflow-hidden">
+              <VideoDisplayManager
+                className="w-full h-full"
+                showModeIndicator={true}
+                allowModeSwitch={false}
+              />
+            </div>
+          </div>
+
+          {/* Broadcast Scheduler — general schedule-driven autoplay */}
+          <BroadcastSchedulerPanel />
+
+          {/* RM.tv — music video specific controls */}
+          <RmtvControlPanel />
+
           {/* Stream Management Panel */}
           <StreamManagementPanel />
 

@@ -87,6 +87,29 @@ export const VideoDisplayManager = ({
     }
   }, [manualMvMode, setAutoPlayBySchedule]);
 
+  // Music video mode takes priority — check BEFORE the !currentMode guard so
+  // manual mode works immediately even while the primary stream config is loading.
+  if (isMusicVideoActive) {
+    return (
+      <div className={cn("relative flex flex-col", className)}>
+        {showModeIndicator && (
+          <div className="absolute top-3 left-3 z-30">
+            <div className="glass-dark flex items-center gap-2 px-3 py-1.5 text-xs font-black uppercase tracking-widest text-slate-300 border border-slate-700/50">
+              <Tv2 className="w-3.5 h-3.5 text-orange-400" />
+              RM.tv
+            </div>
+          </div>
+        )}
+        <div className="w-full h-full min-h-[400px]">
+          <MusicVideoPlayer
+            className="w-full h-full"
+            onExit={handleExitMusicVideo}
+          />
+        </div>
+      </div>
+    );
+  }
+
   if (!currentMode) {
     return (
       <div className={cn("relative w-full h-full", className)}>
@@ -101,16 +124,6 @@ export const VideoDisplayManager = ({
   }
 
   const renderVideoDisplay = () => {
-    // Music video mode takes priority over any normal stream mode
-    if (isMusicVideoActive) {
-      return (
-        <MusicVideoPlayer
-          className="w-full h-full"
-          onExit={handleExitMusicVideo}
-        />
-      );
-    }
-
     switch (currentMode.mode) {
       case "primary":
         if (!currentMode.primaryVideo) {
@@ -191,22 +204,16 @@ export const VideoDisplayManager = ({
 
   return (
     <div className={cn("relative flex flex-col", className)}>
-      {/* Mode indicator */}
+      {/* Mode indicator — RM.tv handled by its own early-return above */}
       {showModeIndicator && (
         <div className="absolute top-3 left-3 z-30">
           <div className="glass-dark flex items-center gap-2 px-3 py-1.5 text-xs font-black uppercase tracking-widest text-slate-300 border border-slate-700/50">
-            {isMusicVideoActive ? (
-              <Tv2 className="w-3.5 h-3.5 text-orange-400" />
-            ) : currentMode.mode === "primary" ? (
+            {currentMode.mode === "primary" ? (
               <Monitor className="w-3.5 h-3.5 text-untele" />
             ) : (
               <Grid3X3 className="w-3.5 h-3.5 text-untele" />
             )}
-            {isMusicVideoActive
-              ? "RM.tv"
-              : currentMode.mode === "primary"
-              ? "Primary"
-              : "Stream Wall"}
+            {currentMode.mode === "primary" ? "Primary" : "Stream Wall"}
           </div>
         </div>
       )}
