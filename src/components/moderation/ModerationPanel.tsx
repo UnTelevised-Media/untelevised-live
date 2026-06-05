@@ -161,7 +161,7 @@ const ModerationPanel = ({
       const res = await fetch("/api/chat/moderation", {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ action, targetType: "user", targetId: targetUsername ?? actionUsername, roomId: _roomId, duration, reason: reason ?? actionReason || undefined }),
+        body: JSON.stringify({ action, targetType: "user", targetId: (targetUsername ?? actionUsername), roomId: _roomId, duration, reason: (reason ?? actionReason) || undefined }),
       });
       const data = await res.json() as { success?: boolean; error?: string };
       if (res.ok && data.success) {
