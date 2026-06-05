@@ -124,41 +124,41 @@ export function MusicVideoPlayer({ className }: MusicVideoPlayerProps) {
         duration={duration}
       />
 
-      {/* User controls: play/pause + volume only — fades in on hover */}
+      {/* User controls — top-right, vertical stack, fades in on hover */}
       <div
         className={cn(
-          "absolute bottom-0 left-0 right-0 z-20 transition-opacity duration-300",
-          "bg-gradient-to-t from-black/60 to-transparent px-4 pb-4 pt-8",
+          "absolute top-4 right-4 z-20 transition-opacity duration-300",
+          "flex flex-col items-center gap-3",
           showControls ? "opacity-100" : "opacity-0 pointer-events-none"
         )}
       >
-        <div className="flex items-center gap-3">
-          <button
-            onClick={togglePlay}
-            className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors"
-          >
-            {isPlaying ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5" />}
-          </button>
+        <button
+          onClick={togglePlay}
+          className="p-2.5 rounded-full bg-black/50 hover:bg-black/70 text-white transition-colors backdrop-blur-sm"
+        >
+          {isPlaying ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5" />}
+        </button>
 
-          <button
-            onClick={toggleMute}
-            className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors"
-          >
-            {isMuted || volume === 0
-              ? <VolumeX className="w-4 h-4" />
-              : <Volume2 className="w-4 h-4" />}
-          </button>
+        <button
+          onClick={toggleMute}
+          className="p-2.5 rounded-full bg-black/50 hover:bg-black/70 text-white transition-colors backdrop-blur-sm"
+        >
+          {isMuted || volume === 0
+            ? <VolumeX className="w-4 h-4" />
+            : <Volume2 className="w-4 h-4" />}
+        </button>
 
-          <input
-            type="range"
-            min={0}
-            max={1}
-            step={0.05}
-            value={isMuted ? 0 : volume}
-            onChange={(e) => handleVolume(Number(e.target.value))}
-            className="w-24 h-1 bg-white/30 rounded-lg appearance-none cursor-pointer"
-          />
-        </div>
+        {/* Vertical volume slider */}
+        <input
+          type="range"
+          min={0}
+          max={1}
+          step={0.05}
+          value={isMuted ? 0 : volume}
+          onChange={(e) => handleVolume(Number(e.target.value))}
+          style={{ writingMode: "vertical-lr", direction: "rtl" }}
+          className="h-20 w-1.5 bg-white/30 rounded-lg appearance-none cursor-pointer accent-white"
+        />
       </div>
     </div>
   );
