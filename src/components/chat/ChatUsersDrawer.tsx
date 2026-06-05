@@ -67,11 +67,10 @@ export default function ChatUsersDrawer({ open, onClose, roomId, currentUserId, 
   }, [roomId]);
 
   useEffect(() => {
-    if (open) {
-      fetchUsers();
-      const interval = setInterval(fetchUsers, 30000);
-      return () => clearInterval(interval);
-    }
+    if (!open) return;
+    fetchUsers();
+    const interval = setInterval(fetchUsers, 30000);
+    return () => clearInterval(interval);
   }, [open, fetchUsers]);
 
   const performModAction = useCallback(async (
