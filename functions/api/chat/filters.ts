@@ -11,7 +11,6 @@ import { getAllFilters, getFilterById, insertFilter, updateFilter, deleteFilter 
 
 interface Env {
   DB: D1Database;
-  CACHE: KVNamespace;
   JWT_SECRET: string;
   "UNTELEVISED-LIVE": AnalyticsEngineDataset;
 }
@@ -25,13 +24,31 @@ function validatePattern(type: string, pattern: string): { valid: boolean; error
   return { valid: true };
 }
 
+function normaliseFilter(f: any) {
+  return {
+    id: f.id,
+    type: f.type,
+    pattern: f.pattern,
+    action: f.action,
+    severity: f.severity,
+    isActive: f.is_active === 1 || f.is_active === true,
+    duration: f.duration ?? null,
+    reason: f.reason ?? "",
+    createdBy: f.created_by ?? null,
+    createdAt: f.created_at,
+    updatedAt: f.updated_at,
+  };
+}
+
 export async function onRequestGet(context: { request: Request; env: Env }) {
   const auth = await requirePermission("chat.filter.manage")(context.request, context.env);
   if (!auth.success) return auth.response;
 
   try {
-    const filters = await getAllFilters(context.env.DB);
-    return createSuccessResponse({ filters, count: filters.length, activeCount: (filters as any[]).filter(f => f.is_active).length });
+    const raw = await getAllFilters(context.env.DB) as any[];
+    const filters = raw.map(normaliseFilter);
+    // Return the array directly as `data` so the frontend can read result.data as ChatFilter[]
+    return createSuccessResponse(filters);
   } catch (error) {
     return createErrorResponse("Failed to fetch chat filters");
   }
@@ -43,7 +60,8 @@ export async function onRequestPost(context: { request: Request; env: Env }) {
 
   try {
     const body = await context.request.json() as { type?: string; pattern?: string; action?: string; severity?: string; isActive?: boolean; duration?: number; reason?: string };
-    if (!body.type || !body.pattern || !body.action || !body.severity) return createErrorResponse("Missing required fields: type, pattern, action, severity", null, 400);
+    if (!body.type || !body.pattern || !body.action) return createErrorResponse("Missing required fields: type, pattern, action", null, 400);
+    const severity = body.severity ?? "low";
 
     const pv = validatePattern(body.type, body.pattern);
     if (!pv.valid) return createErrorResponse(pv.error ?? "Invalid pattern", null, 400);
@@ -53,11 +71,11 @@ export async function onRequestPost(context: { request: Request; env: Env }) {
     if (dupe) return createErrorResponse("A filter with this pattern already exists", { existingFilterId: dupe.id }, 409);
 
     const id = generateId();
-    await insertFilter(context.env.DB, { id, type: body.type, pattern: body.pattern.trim(), action: body.action, severity: body.severity, is_active: body.isActive !== false ? 1 : 0, duration: body.duration, reason: body.reason, created_by: auth.auth.user.id });
+    await insertFilter(context.env.DB, { id, type: body.type, pattern: body.pattern.trim(), action: body.action, severity, is_active: body.isActive !== false ? 1 : 0, duration: body.duration, reason: body.reason, created_by: auth.auth.user.id });
 
     try { await context.env["UNTELEVISED-LIVE"].writeDataPoint({ blobs: ["chat_filter_created", body.type, body.action], doubles: [Date.now()], indexes: ["moderation", "filters"] }); } catch { /* non-fatal */ }
 
-    return createSuccessResponse({ id, ...body }, "Chat filter created successfully");
+    return createSuccessResponse(normaliseFilter({ id, type: body.type, pattern: body.pattern.trim(), action: body.action, severity, is_active: body.isActive !== false ? 1 : 0, duration: body.duration ?? null, reason: body.reason ?? "", created_by: auth.auth.user.id, created_at: new Date().toISOString(), updated_at: new Date().toISOString() }), "Chat filter created successfully");
   } catch (error) {
     return createErrorResponse("Failed to create chat filter");
   }

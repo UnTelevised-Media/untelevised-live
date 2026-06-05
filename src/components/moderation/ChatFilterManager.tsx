@@ -27,6 +27,7 @@ interface FilterForm {
   pattern: string;
   type: "word" | "regex" | "link" | "spam";
   action: "delete" | "timeout" | "warn" | "flag";
+  severity: "low" | "medium" | "high";
   duration?: number;
   reason: string;
   isActive: boolean;
@@ -43,6 +44,7 @@ const ChatFilterManager = ({ className }: ChatFilterManagerProps) => {
     pattern: "",
     type: "word",
     action: "delete",
+    severity: "low",
     reason: "",
     isActive: true,
   });
@@ -65,13 +67,11 @@ const ChatFilterManager = ({ className }: ChatFilterManagerProps) => {
       });
 
       if (response.ok) {
-        const result = (await response.json()) as {
-          success?: boolean;
-          data?: ChatFilter[];
-          error?: string;
-        };
+        const result = await response.json() as { success?: boolean; data?: ChatFilter[]; error?: string };
         if (result.success) {
-          setFilters(result.data ?? []);
+          // API returns the filters array directly as data
+          const raw = result.data;
+          setFilters(Array.isArray(raw) ? raw : []);
           setError(null);
         } else {
           setError(result.error ?? "Failed to fetch filters");
@@ -111,8 +111,8 @@ const ChatFilterManager = ({ className }: ChatFilterManagerProps) => {
           pattern: formData.pattern.trim(),
           type: formData.type,
           action: formData.action,
-          duration:
-            formData.action === "timeout" ? formData.duration : undefined,
+          severity: formData.severity,
+          duration: formData.action === "timeout" ? formData.duration : undefined,
           reason: formData.reason.trim(),
           isActive: formData.isActive,
         }),
@@ -183,8 +183,9 @@ const ChatFilterManager = ({ className }: ChatFilterManagerProps) => {
       pattern: filter.pattern,
       type: filter.type,
       action: filter.action,
+      severity: (filter.severity as FilterForm["severity"]) ?? "low",
       duration: filter.duration,
-      reason: filter.reason,
+      reason: filter.reason ?? "",
       isActive: filter.isActive,
     });
     setIsEditing(filter.id);
@@ -196,6 +197,7 @@ const ChatFilterManager = ({ className }: ChatFilterManagerProps) => {
       pattern: "",
       type: "word",
       action: "delete",
+      severity: "low",
       reason: "",
       isActive: true,
     });
@@ -364,6 +366,19 @@ const ChatFilterManager = ({ className }: ChatFilterManagerProps) => {
                   <option value="timeout">Timeout User</option>
                   <option value="warn">Warn User</option>
                   <option value="flag">Flag for Review</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-sm text-slate-400 mb-2">Severity</label>
+                <select
+                  value={formData.severity}
+                  onChange={(e) => setFormData((prev) => ({ ...prev, severity: e.target.value as FilterForm["severity"] }))}
+                  className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded text-white focus:outline-none focus:border-untele/60"
+                >
+                  <option value="low">Low</option>
+                  <option value="medium">Medium</option>
+                  <option value="high">High</option>
                 </select>
               </div>
 
