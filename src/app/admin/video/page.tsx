@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import VideoModeControls from "@/components/admin/VideoModeControls";
 import AdminRoleManager from "@/components/admin/AdminRoleManager";
 import StreamManagementPanel from "@/components/admin/StreamManagementPanel";
+import { RmtvControlPanel } from "@/components/admin/RmtvControlPanel";
 
 import { useUser } from "@/stores/user-store";
 import { useVideoMode } from "@/hooks/useVideoMode";
@@ -168,6 +169,9 @@ const AdminVideoPage = () => {
               </div>
             </div>
           )}
+
+          {/* RM.tv Music Video Controls */}
+          <RmtvControlPanel />
 
           {/* Video Mode Controls */}
           <VideoModeControls

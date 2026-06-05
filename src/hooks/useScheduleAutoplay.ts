@@ -2,7 +2,8 @@
 
 import { useState, useEffect, useCallback } from "react";
 
-const LS_KEY = "rmtv_autoplay_schedule";
+const LS_SCHEDULE_KEY = "rmtv_autoplay_schedule";
+const LS_MANUAL_KEY = "rmtv_manual_mode";
 
 interface ScheduleSlot {
   id: string;
@@ -29,16 +30,38 @@ function checkRmtvActive(slots: ScheduleSlot[]): boolean {
 
 export function useScheduleAutoplay() {
   const [autoPlayBySchedule, setAutoPlayByScheduleState] = useState(false);
+  const [manualMvMode, setManualMvModeState] = useState(false);
   const [isRmtvActive, setIsRmtvActive] = useState(false);
 
   // Read localStorage after hydration to avoid SSR mismatch
   useEffect(() => {
-    setAutoPlayByScheduleState(localStorage.getItem(LS_KEY) === "true");
+    setAutoPlayByScheduleState(localStorage.getItem(LS_SCHEDULE_KEY) === "true");
+    setManualMvModeState(localStorage.getItem(LS_MANUAL_KEY) === "true");
+  }, []);
+
+  // Cross-tab sync: when admin panel or main page writes to localStorage,
+  // the other tab picks it up via the storage event
+  useEffect(() => {
+    const handleStorage = (e: StorageEvent) => {
+      if (e.key === LS_SCHEDULE_KEY) {
+        setAutoPlayByScheduleState(e.newValue === "true");
+      }
+      if (e.key === LS_MANUAL_KEY) {
+        setManualMvModeState(e.newValue === "true");
+      }
+    };
+    window.addEventListener("storage", handleStorage);
+    return () => window.removeEventListener("storage", handleStorage);
   }, []);
 
   const setAutoPlayBySchedule = useCallback((value: boolean) => {
     setAutoPlayByScheduleState(value);
-    localStorage.setItem(LS_KEY, String(value));
+    localStorage.setItem(LS_SCHEDULE_KEY, String(value));
+  }, []);
+
+  const setManualMvMode = useCallback((value: boolean) => {
+    setManualMvModeState(value);
+    localStorage.setItem(LS_MANUAL_KEY, String(value));
   }, []);
 
   useEffect(() => {
@@ -65,5 +88,11 @@ export function useScheduleAutoplay() {
     };
   }, []);
 
-  return { autoPlayBySchedule, setAutoPlayBySchedule, isRmtvActive };
+  return {
+    autoPlayBySchedule,
+    setAutoPlayBySchedule,
+    isRmtvActive,
+    manualMvMode,
+    setManualMvMode,
+  };
 }

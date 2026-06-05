@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 import {
   VideoDisplayMode,
   PrimaryVideoConfig,
@@ -30,9 +30,13 @@ export const VideoDisplayManager = ({
 }: VideoDisplayManagerProps) => {
   const { currentMode, switchMode, updatePrimaryVideo, updateStreamWall } =
     useVideoMode();
-  const { autoPlayBySchedule, setAutoPlayBySchedule, isRmtvActive } =
-    useScheduleAutoplay();
-  const [manualMvMode, setManualMvMode] = useState(false);
+  const {
+    autoPlayBySchedule,
+    setAutoPlayBySchedule,
+    isRmtvActive,
+    manualMvMode,
+    setManualMvMode,
+  } = useScheduleAutoplay();
 
   // Music video mode is active when manually triggered or schedule-driven
   const isMusicVideoActive = manualMvMode || (autoPlayBySchedule && isRmtvActive);
@@ -135,7 +139,7 @@ export const VideoDisplayManager = ({
             autoPlayBySchedule={autoPlayBySchedule}
             onAutoPlayToggle={setAutoPlayBySchedule}
             manualMvActive={manualMvMode}
-            onMvModeToggle={() => setManualMvMode((v) => !v)}
+            onMvModeToggle={() => setManualMvMode(!manualMvMode)}
           />
         );
 
