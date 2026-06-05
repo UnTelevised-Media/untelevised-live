@@ -13,6 +13,8 @@ import {
   XCircle,
   Eye,
   Timer,
+  VolumeX,
+  CheckCircle,
 } from "lucide-react";
 import AppealSystem from "./AppealSystem";
 import ModerationLogs from "./ModerationLogs";
@@ -51,9 +53,12 @@ const ModerationPanel = ({
   const [stats, setStats] = useState<ModerationStats | null>(null);
   const [, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<
-    "actions" | "filters" | "appeals" | "logs"
-  >("actions");
+  const [activeTab, setActiveTab] = useState<"actions" | "filters" | "appeals" | "logs">("actions");
+  const [actionUsername, setActionUsername] = useState("");
+  const [actionReason, setActionReason] = useState("");
+  const [actionDuration, setActionDuration] = useState(30);
+  const [actionStatus, setActionStatus] = useState<string | null>(null);
+  const [slowModeActive, setSlowModeActive] = useState(false);
 
   const canModerate = hasPermission("chat.moderate");
   const canManageFilters = hasPermission("chat.filter.manage");
@@ -71,7 +76,7 @@ const ModerationPanel = ({
       setIsLoading(true);
       const response = await fetch("/api/moderation", {
         headers: {
-          Authorization: `Bearer ${localStorage.getItem("sessionToken")}`,
+          Authorization: `Bearer ${localStorage.getItem("authToken")}`,
         },
       });
 
@@ -88,18 +93,19 @@ const ModerationPanel = ({
             actionsByType?: Record<string, number>;
           };
         };
-        if (result.success) {
+        if (result.success && result.data) {
+          const d = result.data;
           setStats({
-            totalActions: result.data?.totalModerationActions ?? 0,
-            actionsToday: result.data?.actionsToday ?? 0,
-            activeTimeouts: result.data?.activeTimeouts ?? 0,
-            activeBans: result.data?.activeBans ?? 0,
-            pendingAppeals: result.data?.pendingAppeals ?? 0,
-            actionsByType: result.data?.actionsByType ?? {},
+            totalActions: d.totalActions ?? d.totalModerationActions ?? 0,
+            actionsToday: d.actionsToday ?? 0,
+            activeTimeouts: d.activeTimeouts ?? 0,
+            activeBans: d.activeBans ?? 0,
+            pendingAppeals: d.pendingAppeals ?? 0,
+            actionsByType: d.actionsByType ?? {},
           });
           setError(null);
         } else {
-          setError(result.error ?? "Failed to fetch moderation stats");
+          setError((result as any).error ?? "Failed to fetch moderation stats");
         }
       } else {
         setError("Failed to fetch moderation stats");
@@ -147,9 +153,39 @@ const ModerationPanel = ({
     },
   ];
 
+  const execModAction = async (action: string, targetUsername?: string, duration?: number, reason?: string) => {
+    const token = localStorage.getItem("authToken");
+    if (!token) return;
+    setActionStatus("...");
+    try {
+      const res = await fetch("/api/chat/moderation", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ action, targetType: "user", targetId: targetUsername ?? actionUsername, roomId: _roomId, duration, reason: reason ?? actionReason || undefined }),
+      });
+      const data = await res.json() as { success?: boolean; error?: string };
+      if (res.ok && data.success) {
+        setActionStatus(`✓ ${action.replace("user.", "").replace("room.", "")} done`);
+        setActionUsername("");
+        setActionReason("");
+        fetchModerationStats();
+        setTimeout(() => setActionStatus(null), 3000);
+      } else {
+        setActionStatus(`✗ ${data.error ?? "failed"}`);
+        setTimeout(() => setActionStatus(null), 3000);
+      }
+    } catch {
+      setActionStatus("✗ request failed");
+      setTimeout(() => setActionStatus(null), 3000);
+    }
+  };
+
   const handleQuickAction = async (action: QuickAction) => {
-    // This would open a modal or form for the specific action
-    console.log("Quick action:", action);
+    if (action.action === "room.slowmode.enable") {
+      await execModAction(slowModeActive ? "room.slowmode.disable" : "room.slowmode.enable", undefined, 30);
+      setSlowModeActive(prev => !prev);
+    }
+    // Other quick actions scroll to the form below
   };
 
   if (!canModerate) {
@@ -299,17 +335,116 @@ const ModerationPanel = ({
       {/* Tab Content */}
       <div className="p-4">
         {activeTab === "actions" && (
-          <div className="space-y-4">
-            <div className="text-center py-8">
-              <Shield className="w-12 h-12 text-slate-600 mx-auto mb-4" />
-              <p className="text-slate-400">
-                Moderation actions will appear here
-              </p>
-              <p className="text-sm text-slate-500 mt-2">
-                Use quick actions above or right-click on messages for
-                moderation options
-              </p>
+          <div className="space-y-5">
+            {/* Target input */}
+            <div className="space-y-3">
+              <label className="block text-xs font-bold uppercase tracking-widest text-slate-400">Target Username</label>
+              <input
+                type="text"
+                placeholder="Enter username…"
+                value={actionUsername}
+                onChange={e => setActionUsername(e.target.value)}
+                className="w-full px-3 py-2 bg-slate-900 border border-slate-700 text-white text-sm placeholder-slate-500 focus:outline-none focus:border-untele/60"
+              />
             </div>
+
+            <div className="space-y-3">
+              <label className="block text-xs font-bold uppercase tracking-widest text-slate-400">Reason (optional)</label>
+              <input
+                type="text"
+                placeholder="Reason for action…"
+                value={actionReason}
+                onChange={e => setActionReason(e.target.value)}
+                className="w-full px-3 py-2 bg-slate-900 border border-slate-700 text-white text-sm placeholder-slate-500 focus:outline-none focus:border-untele/60"
+              />
+            </div>
+
+            {/* Timeout duration */}
+            <div className="space-y-2">
+              <label className="block text-xs font-bold uppercase tracking-widest text-slate-400">Timeout Duration</label>
+              <div className="flex gap-2 flex-wrap">
+                {[5, 10, 30, 60, 1440].map(m => (
+                  <button
+                    key={m}
+                    onClick={() => setActionDuration(m)}
+                    className={`px-3 py-1.5 text-xs border transition-colors ${actionDuration === m ? "bg-untele border-untele text-white" : "bg-slate-900 border-slate-700 text-slate-300 hover:border-slate-500"}`}
+                  >
+                    {m < 60 ? `${m}m` : m === 60 ? "1hr" : "24hr"}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Action buttons */}
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                onClick={() => execModAction("user.warn")}
+                disabled={!actionUsername.trim()}
+                className="flex items-center justify-center gap-2 px-3 py-2.5 bg-yellow-700 hover:bg-yellow-600 disabled:bg-slate-800 disabled:text-slate-500 text-white text-sm font-medium transition-colors"
+              >
+                <AlertTriangle className="w-4 h-4" /> Warn
+              </button>
+              <button
+                onClick={() => execModAction("user.mute")}
+                disabled={!actionUsername.trim()}
+                className="flex items-center justify-center gap-2 px-3 py-2.5 bg-amber-700 hover:bg-amber-600 disabled:bg-slate-800 disabled:text-slate-500 text-white text-sm font-medium transition-colors"
+              >
+                <VolumeX className="w-4 h-4" /> Mute
+              </button>
+              <button
+                onClick={() => execModAction("user.timeout", undefined, actionDuration)}
+                disabled={!actionUsername.trim()}
+                className="flex items-center justify-center gap-2 px-3 py-2.5 bg-orange-700 hover:bg-orange-600 disabled:bg-slate-800 disabled:text-slate-500 text-white text-sm font-medium transition-colors"
+              >
+                <Clock className="w-4 h-4" /> Timeout
+              </button>
+              <button
+                onClick={() => execModAction("user.kick")}
+                disabled={!actionUsername.trim()}
+                className="flex items-center justify-center gap-2 px-3 py-2.5 bg-blue-700 hover:bg-blue-600 disabled:bg-slate-800 disabled:text-slate-500 text-white text-sm font-medium transition-colors"
+              >
+                <XCircle className="w-4 h-4" /> Kick
+              </button>
+              <button
+                onClick={() => execModAction("user.ban")}
+                disabled={!actionUsername.trim()}
+                className="col-span-2 flex items-center justify-center gap-2 px-3 py-2.5 bg-red-700 hover:bg-red-600 disabled:bg-slate-800 disabled:text-slate-500 text-white text-sm font-bold transition-colors"
+              >
+                <Ban className="w-4 h-4" /> Ban User
+              </button>
+              <button
+                onClick={() => execModAction("user.unban")}
+                disabled={!actionUsername.trim()}
+                className="col-span-2 flex items-center justify-center gap-2 px-3 py-2 bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-emerald-400 text-sm transition-colors border border-slate-700"
+              >
+                <CheckCircle className="w-4 h-4" /> Unban User
+              </button>
+            </div>
+
+            {actionStatus && (
+              <div className={`px-3 py-2 text-sm font-medium text-center ${actionStatus.startsWith("✓") ? "bg-emerald-900/30 text-emerald-400 border border-emerald-800/50" : "bg-red-900/30 text-red-400 border border-red-800/50"}`}>
+                {actionStatus}
+              </div>
+            )}
+
+            {/* Slow mode quick toggle */}
+            <div className="border-t border-slate-800 pt-4">
+              <button
+                onClick={() => execModAction(slowModeActive ? "room.slowmode.disable" : "room.slowmode.enable", undefined, 30)}
+                className={`w-full flex items-center justify-center gap-2 px-3 py-2.5 text-sm font-medium transition-colors border ${slowModeActive ? "bg-yellow-900/30 text-yellow-400 border-yellow-800/50 hover:bg-yellow-900/50" : "bg-slate-900 text-slate-300 border-slate-700 hover:bg-slate-800"}`}
+              >
+                <Timer className="w-4 h-4" />
+                {slowModeActive ? "Disable Slow Mode" : "Enable Slow Mode (30s)"}
+              </button>
+            </div>
+
+            {/* Clear Chat */}
+            <button
+              onClick={() => execModAction("room.clear", undefined, undefined, "moderator cleared chat")}
+              className="w-full flex items-center justify-center gap-2 px-3 py-2.5 bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-300 text-sm transition-colors"
+            >
+              <MessageSquareX className="w-4 h-4" /> Clear Chat
+            </button>
           </div>
         )}
 

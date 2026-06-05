@@ -169,6 +169,7 @@ export async function insertModerationAction(db: D1Database, action: {
   type: string;
   target_type: string;
   target_id: string;
+  target_username?: string;
   moderator_id: string;
   moderator_username: string;
   reason?: string;
@@ -177,10 +178,11 @@ export async function insertModerationAction(db: D1Database, action: {
   metadata?: object;
 }): Promise<void> {
   await db.prepare(`
-    INSERT INTO moderation_log (id, type, target_type, target_id, moderator_id, moderator_username, reason, duration, expires_at, metadata)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO moderation_log (id, type, target_type, target_id, target_username, moderator_id, moderator_username, reason, duration, expires_at, metadata)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).bind(
     action.id, action.type, action.target_type, action.target_id,
+    action.target_username ?? null,
     action.moderator_id, action.moderator_username,
     action.reason ?? null, action.duration ?? null, action.expires_at ?? null,
     JSON.stringify(action.metadata ?? {})
@@ -297,6 +299,94 @@ export async function upsertModerationProfile(db: D1Database, userId: string, up
       await db.prepare(`UPDATE moderation_profiles SET ${sets.join(", ")} WHERE user_id = ?`).bind(...values).run();
     }
   }
+}
+
+// ── Moderation stats (D1 aggregate queries) ───────────────────────────────────
+
+export interface DbModerationStats {
+  totalActions: number;
+  actionsToday: number;
+  activeTimeouts: number;
+  activeBans: number;
+  pendingAppeals: number;
+  pendingReports: number;
+  actionsByType: Record<string, number>;
+  topModerators: { moderator_id: string; moderator_username: string; action_count: number }[];
+}
+
+export async function getModerationStats(db: D1Database): Promise<DbModerationStats> {
+  const now = new Date().toISOString();
+  const todayStart = new Date(); todayStart.setHours(0, 0, 0, 0);
+
+  const [total, today, timeouts, bans, appeals, reports, byType, topMods] = await Promise.all([
+    db.prepare("SELECT COUNT(*) as c FROM moderation_log").first<{ c: number }>(),
+    db.prepare("SELECT COUNT(*) as c FROM moderation_log WHERE created_at >= ?").bind(todayStart.toISOString()).first<{ c: number }>(),
+    db.prepare("SELECT COUNT(*) as c FROM moderation_log WHERE type = 'user.timeout' AND expires_at > ?").bind(now).first<{ c: number }>(),
+    db.prepare("SELECT COUNT(*) as c FROM moderation_profiles WHERE is_banned = 1").first<{ c: number }>(),
+    db.prepare("SELECT COUNT(*) as c FROM moderation_appeals WHERE status = 'pending'").first<{ c: number }>(),
+    db.prepare("SELECT COUNT(*) as c FROM message_reports WHERE status = 'pending'").first<{ c: number }>(),
+    db.prepare("SELECT type, COUNT(*) as c FROM moderation_log GROUP BY type").all<{ type: string; c: number }>(),
+    db.prepare("SELECT moderator_id, moderator_username, COUNT(*) as action_count FROM moderation_log GROUP BY moderator_id ORDER BY action_count DESC LIMIT 5").all<{ moderator_id: string; moderator_username: string; action_count: number }>(),
+  ]);
+
+  const actionsByType: Record<string, number> = {};
+  for (const row of byType.results) actionsByType[row.type] = row.c;
+
+  return {
+    totalActions: total?.c ?? 0,
+    actionsToday: today?.c ?? 0,
+    activeTimeouts: timeouts?.c ?? 0,
+    activeBans: bans?.c ?? 0,
+    pendingAppeals: appeals?.c ?? 0,
+    pendingReports: reports?.c ?? 0,
+    actionsByType,
+    topModerators: topMods.results,
+  };
+}
+
+export interface DbModerationLogEntry {
+  id: string;
+  type: string;
+  target_type: string;
+  target_id: string;
+  target_username: string | null;
+  moderator_id: string;
+  moderator_username: string;
+  reason: string | null;
+  duration: number | null;
+  expires_at: string | null;
+  metadata: string;
+  created_at: string;
+}
+
+export async function getModerationLogFiltered(db: D1Database, opts: {
+  type?: string;
+  since?: string;
+  limit?: number;
+  offset?: number;
+  search?: string;
+}): Promise<{ entries: DbModerationLogEntry[]; total: number }> {
+  const conditions: string[] = [];
+  const params: unknown[] = [];
+
+  if (opts.type && opts.type !== "all") { conditions.push("type = ?"); params.push(opts.type); }
+  if (opts.since) { conditions.push("created_at >= ?"); params.push(opts.since); }
+  if (opts.search) {
+    conditions.push("(moderator_username LIKE ? OR target_username LIKE ? OR reason LIKE ?)");
+    const q = `%${opts.search}%`;
+    params.push(q, q, q);
+  }
+
+  const where = conditions.length ? `WHERE ${conditions.join(" AND ")}` : "";
+  const limit = opts.limit ?? 50;
+  const offset = opts.offset ?? 0;
+
+  const [rows, countRow] = await Promise.all([
+    db.prepare(`SELECT * FROM moderation_log ${where} ORDER BY created_at DESC LIMIT ? OFFSET ?`).bind(...params, limit, offset).all<DbModerationLogEntry>(),
+    db.prepare(`SELECT COUNT(*) as c FROM moderation_log ${where}`).bind(...params).first<{ c: number }>(),
+  ]);
+
+  return { entries: rows.results, total: countRow?.c ?? 0 };
 }
 
 // ── Active chat users (derived from recent messages) ─────────────────────────

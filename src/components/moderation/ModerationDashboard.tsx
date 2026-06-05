@@ -12,6 +12,7 @@ import {
   BarChart3,
   Calendar,
   RefreshCw,
+  Flag,
 } from "lucide-react";
 
 interface ModerationDashboardProps {
@@ -24,12 +25,9 @@ interface ModerationStats {
   activeTimeouts: number;
   activeBans: number;
   pendingAppeals: number;
+  pendingReports: number;
   actionsByType: Record<string, number>;
-  topModerators: Array<{
-    userId: string;
-    username: string;
-    actionCount: number;
-  }>;
+  topModerators: Array<{ userId: string; username: string; actionCount: number }>;
 }
 
 interface ActivityLog {
@@ -63,7 +61,7 @@ const ModerationDashboard = ({ className }: ModerationDashboardProps) => {
       setIsLoading(true);
       const response = await fetch("/api/moderation", {
         headers: {
-          Authorization: `Bearer ${localStorage.getItem("sessionToken")}`,
+          Authorization: `Bearer ${localStorage.getItem("authToken")}`,
         },
       });
 
@@ -86,20 +84,26 @@ const ModerationDashboard = ({ className }: ModerationDashboardProps) => {
             recentActivity?: Array<ActivityLog>;
           };
         };
-        if (result.success) {
+        if (result.success && result.data) {
+          const d = result.data;
           setStats({
-            totalActions: result.data?.totalModerationActions ?? 0,
-            actionsToday: result.data?.actionsToday ?? 0,
-            activeTimeouts: result.data?.activeTimeouts ?? 0,
-            activeBans: result.data?.activeBans ?? 0,
-            pendingAppeals: result.data?.pendingAppeals ?? 0,
-            actionsByType: result.data?.actionsByType ?? {},
-            topModerators: result.data?.topModerators ?? [],
+            totalActions: d.totalActions ?? d.totalModerationActions ?? 0,
+            actionsToday: d.actionsToday ?? 0,
+            activeTimeouts: d.activeTimeouts ?? 0,
+            activeBans: d.activeBans ?? 0,
+            pendingAppeals: d.pendingAppeals ?? 0,
+            pendingReports: d.pendingReports ?? 0,
+            actionsByType: d.actionsByType ?? {},
+            topModerators: (d.topModerators ?? []).map((m: any) => ({
+              userId: m.moderator_id ?? m.userId,
+              username: m.moderator_username ?? m.username,
+              actionCount: m.action_count ?? m.actionCount ?? 0,
+            })),
           });
-          setRecentActivity(result.data?.recentActivity ?? []);
+          setRecentActivity(d.recentActivity ?? []);
           setError(null);
         } else {
-          setError(result.error ?? "Failed to fetch moderation data");
+          setError((result as any).error ?? "Failed to fetch moderation data");
         }
       } else {
         setError("Failed to fetch moderation data");
@@ -208,7 +212,7 @@ const ModerationDashboard = ({ className }: ModerationDashboardProps) => {
       {/* Stats Grid */}
       {stats && (
         <div className="p-6 border-b border-slate-700">
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6">
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
             <div className="text-center">
               <div className="flex items-center justify-center w-12 h-12 bg-blue-900/20 rounded-lg mx-auto mb-2">
                 <Activity className="w-6 h-6 text-blue-400" />
@@ -253,10 +257,16 @@ const ModerationDashboard = ({ className }: ModerationDashboardProps) => {
               <div className="flex items-center justify-center w-12 h-12 bg-yellow-900/20 rounded-lg mx-auto mb-2">
                 <AlertTriangle className="w-6 h-6 text-yellow-400" />
               </div>
-              <div className="text-2xl font-black text-white">
-                {stats.pendingAppeals}
-              </div>
+              <div className="text-2xl font-black text-white">{stats.pendingAppeals}</div>
               <div className="text-sm text-slate-400">Pending Appeals</div>
+            </div>
+
+            <div className="text-center">
+              <div className="flex items-center justify-center w-12 h-12 bg-amber-900/20 rounded-lg mx-auto mb-2">
+                <Flag className="w-6 h-6 text-amber-400" />
+              </div>
+              <div className="text-2xl font-black text-white">{stats.pendingReports}</div>
+              <div className="text-sm text-slate-400">Pending Reports</div>
             </div>
           </div>
         </div>

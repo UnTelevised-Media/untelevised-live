@@ -45,19 +45,23 @@ const ModerationLogs = ({ className }: ModerationLogsProps) => {
       });
 
       const response = await fetch(`/api/moderation/logs?${params}`, {
-        headers: {
-          Authorization: `Bearer ${localStorage.getItem("sessionToken")}`,
-        },
+        headers: { Authorization: `Bearer ${localStorage.getItem("authToken")}` },
       });
 
       if (response.ok) {
-        const result = (await response.json()) as {
-          success?: boolean;
-          data?: ModerationLog[];
-          error?: string;
-        };
+        const result = await response.json() as { success?: boolean; data?: unknown[]; error?: string };
         if (result.success) {
-          setLogs(result.data ?? []);
+          // Normalise API shape to the ModerationLog type the component expects
+          const mapped = (result.data ?? []).map((e: any) => ({
+            id: e.id,
+            action: e.action ?? { type: e.type },
+            targetUsername: e.targetUsername ?? e.target_username ?? null,
+            moderatorUsername: e.moderatorUsername ?? e.moderator_username ?? "",
+            reason: e.reason ?? null,
+            duration: e.duration ?? null,
+            timestamp: e.timestamp ?? e.created_at,
+          })) as ModerationLog[];
+          setLogs(mapped);
           setError(null);
         } else {
           setError(result.error ?? "Failed to fetch logs");

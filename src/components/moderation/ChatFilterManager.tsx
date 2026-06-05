@@ -60,7 +60,7 @@ const ChatFilterManager = ({ className }: ChatFilterManagerProps) => {
       setIsLoading(true);
       const response = await fetch("/api/chat/filters", {
         headers: {
-          Authorization: `Bearer ${localStorage.getItem("sessionToken")}`,
+          Authorization: `Bearer ${localStorage.getItem("authToken")}`,
         },
       });
 
@@ -105,7 +105,7 @@ const ChatFilterManager = ({ className }: ChatFilterManagerProps) => {
         method,
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${localStorage.getItem("sessionToken")}`,
+          Authorization: `Bearer ${localStorage.getItem("authToken")}`,
         },
         body: JSON.stringify({
           pattern: formData.pattern.trim(),
@@ -154,7 +154,7 @@ const ChatFilterManager = ({ className }: ChatFilterManagerProps) => {
       const response = await fetch(`/api/chat/filters/${filterId}`, {
         method: "DELETE",
         headers: {
-          Authorization: `Bearer ${localStorage.getItem("sessionToken")}`,
+          Authorization: `Bearer ${localStorage.getItem("authToken")}`,
         },
       });
 

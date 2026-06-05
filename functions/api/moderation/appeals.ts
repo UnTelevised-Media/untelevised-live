@@ -10,7 +10,6 @@ import { getAllAppeals, getAppealById, insertAppeal, updateAppeal, insertModerat
 
 interface Env {
   DB: D1Database;
-  CACHE: KVNamespace;
   JWT_SECRET: string;
   "UNTELEVISED-LIVE": AnalyticsEngineDataset;
 }
@@ -33,8 +32,25 @@ export async function onRequestGet(context: { request: Request; env: Env }) {
   if (!auth.success) return auth.response;
 
   const status = url.searchParams.get("status") ?? undefined;
-  const appeals = await getAllAppeals(context.env.DB, status) as any[];
+  const rawAppeals = await getAllAppeals(context.env.DB, status) as any[];
   const pending = (await getAllAppeals(context.env.DB, "pending")).length;
+
+  // Normalise snake_case DB columns to camelCase for the frontend
+  const appeals = rawAppeals.map((a: any) => ({
+    id: a.id,
+    userId: a.user_id,
+    username: a.username,
+    banId: a.ban_id,
+    reason: a.reason,
+    banReason: a.reason,   // alias the frontend uses
+    message: a.message,
+    status: a.status,
+    submittedAt: a.submitted_at,
+    reviewedAt: a.reviewed_at ?? null,
+    reviewedBy: a.reviewed_by ?? null,
+    reviewerNotes: a.reviewer_notes ?? null,
+    reviewNote: a.reviewer_notes ?? null,  // legacy alias
+  }));
 
   return createSuccessResponse({ appeals, count: appeals.length, pendingCount: pending });
 }
@@ -72,7 +88,9 @@ export async function onRequestPut(context: { request: Request; env: Env; params
   try {
     const { user } = auth.auth;
     const appealId = context.params.id;
-    const body = await context.request.json() as { status?: string; reviewerNotes?: string };
+    // Accept both "reviewerNotes" (API standard) and legacy "reviewNote" from older clients
+    const rawBody = await context.request.json() as { status?: string; reviewerNotes?: string; reviewNote?: string; action?: string };
+    const body = { status: rawBody.status ?? rawBody.action, reviewerNotes: rawBody.reviewerNotes ?? rawBody.reviewNote };
 
     if (!body.status || !["approved", "denied"].includes(body.status)) {
       return createErrorResponse("Invalid status. Must be 'approved' or 'denied'", null, 400);

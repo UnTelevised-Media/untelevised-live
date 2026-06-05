@@ -44,18 +44,14 @@ const AppealSystem = ({ className }: AppealSystemProps) => {
       setIsLoading(true);
       const response = await fetch("/api/moderation/appeals", {
         headers: {
-          Authorization: `Bearer ${localStorage.getItem("sessionToken")}`,
+          Authorization: `Bearer ${localStorage.getItem("authToken")}`,
         },
       });
 
       if (response.ok) {
-        const result = (await response.json()) as {
-          success?: boolean;
-          data?: ModerationAppeal[];
-          error?: string;
-        };
+        const result = await response.json() as { success?: boolean; appeals?: ModerationAppeal[]; data?: ModerationAppeal[]; error?: string };
         if (result.success) {
-          setAppeals(result.data ?? []);
+          setAppeals(result.appeals ?? result.data ?? []);
           setError(null);
         } else {
           setError(result.error ?? "Failed to fetch appeals");
@@ -85,11 +81,11 @@ const AppealSystem = ({ className }: AppealSystemProps) => {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${localStorage.getItem("sessionToken")}`,
+          Authorization: `Bearer ${localStorage.getItem("authToken")}`,
         },
         body: JSON.stringify({
-          action,
-          reviewNote: reviewNote.trim(),
+          status: action === "approve" ? "approved" : "denied",
+          reviewerNotes: reviewNote.trim(),
         }),
       });
 
