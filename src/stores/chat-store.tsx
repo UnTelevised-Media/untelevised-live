@@ -195,7 +195,7 @@ interface ChatContextType {
   setActiveChatters: (count: number) => void;
   getUser: (userId: string) => User | undefined;
   getAllUsers: () => User[];
-  sendMessage: (content: string) => Promise<boolean>;
+  sendMessage: (content: string, opts?: { replyTo?: string; mentions?: string[] }) => Promise<boolean>;
 }
 
 const ChatContext = createContext<ChatContextType | undefined>(undefined);
@@ -234,6 +234,8 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
                 timestamp: string;
                 createdAt: string;
                 roomId: string;
+                replyTo?: string;
+                mentions?: string[];
                 [key: string]: unknown;
               };
               return {
@@ -247,6 +249,8 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
                 timestamp: new Date(typedMsg.createdAt),
                 type: "message" as const,
                 roomId: typedMsg.roomId,
+                replyTo: typedMsg.replyTo,
+                mentions: typedMsg.mentions ?? [],
               };
             });
 
@@ -322,6 +326,8 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
                   timestamp: string;
                   createdAt: string;
                   roomId: string;
+                  replyTo?: string;
+                  mentions?: string[];
                   [key: string]: unknown;
                 };
                 return {
@@ -335,6 +341,8 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
                   timestamp: new Date(typedMsg.createdAt),
                   type: "message" as const,
                   roomId: typedMsg.roomId,
+                  replyTo: typedMsg.replyTo,
+                  mentions: typedMsg.mentions ?? [],
                 };
               });
 
@@ -530,7 +538,7 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
   }, [state.users]);
 
   const sendMessage = useCallback(
-    async (content: string): Promise<boolean> => {
+    async (content: string, opts?: { replyTo?: string; mentions?: string[] }): Promise<boolean> => {
       try {
         // Get authentication token from localStorage
         const token = localStorage.getItem("authToken");
@@ -550,6 +558,8 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
           body: JSON.stringify({
             content,
             roomId: state.roomId,
+            replyTo: opts?.replyTo,
+            mentions: opts?.mentions ?? [],
           }),
         });
 
@@ -582,6 +592,8 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
               timestamp: new Date(messageData.createdAt),
               type: "message" as const,
               roomId: messageData.roomId,
+              replyTo: (messageData as { replyTo?: string }).replyTo ?? undefined,
+              mentions: (messageData as { mentions?: string[] }).mentions ?? [],
             };
 
             addMessage(newMessage);
@@ -628,26 +640,8 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
       getAllUsers,
       sendMessage,
     }),
-    [
-      state,
-      addMessage,
-      addMessages,
-      removeMessage,
-      clearMessages,
-      addUser,
-      removeUser,
-      updateUser,
-      setConnected,
-      setLoading,
-      setError,
-      setRoomId,
-      resetUnreadCount,
-      setTotalViewers,
-      setActiveChatters,
-      getUser,
-      getAllUsers,
-      sendMessage,
-    ]
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [state, addMessage, addMessages, removeMessage, clearMessages, addUser, removeUser, updateUser, setConnected, setLoading, setError, setRoomId, resetUnreadCount, setTotalViewers, setActiveChatters, getUser, getAllUsers, sendMessage]
   );
 
   return <ChatContext.Provider value={value}>{children}</ChatContext.Provider>;

@@ -28,9 +28,26 @@ export interface DbChatMessage {
   content: string;
   type: string;
   metadata: string; // JSON
+  reply_to: string | null;
+  mentions: string; // JSON array
   is_deleted: number;
   deleted_by: string | null;
   timestamp: string;
+  created_at: string;
+}
+
+export interface DbMessageReport {
+  id: string;
+  message_id: string;
+  message_content: string;
+  message_author_id: string;
+  reporter_id: string;
+  reporter_username: string;
+  reason: string;
+  notes: string | null;
+  status: string;
+  reviewed_by: string | null;
+  reviewed_at: string | null;
   created_at: string;
 }
 
@@ -118,12 +135,13 @@ export async function getRecentMessages(
 
 export async function insertMessage(db: D1Database, msg: DbChatMessage): Promise<void> {
   await db.prepare(`
-    INSERT INTO chat_messages (id, room_id, user_id, username, display_name, avatar, role, content, type, metadata, is_deleted, deleted_by, timestamp, created_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO chat_messages (id, room_id, user_id, username, display_name, avatar, role, content, type, metadata, reply_to, mentions, is_deleted, deleted_by, timestamp, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).bind(
     msg.id, msg.room_id, msg.user_id, msg.username,
     msg.display_name, msg.avatar, msg.role, msg.content,
-    msg.type, msg.metadata, msg.is_deleted, msg.deleted_by,
+    msg.type, msg.metadata, msg.reply_to ?? null, msg.mentions ?? '[]',
+    msg.is_deleted, msg.deleted_by,
     msg.timestamp, msg.created_at
   ).run();
 }
@@ -269,6 +287,63 @@ export async function upsertModerationProfile(db: D1Database, userId: string, up
       await db.prepare(`UPDATE moderation_profiles SET ${sets.join(", ")} WHERE user_id = ?`).bind(...values).run();
     }
   }
+}
+
+// ── Active chat users (derived from recent messages) ─────────────────────────
+
+export interface DbActiveUser {
+  user_id: string;
+  username: string;
+  display_name: string | null;
+  avatar: string | null;
+  role: string | null;
+  last_message_at: string;
+}
+
+export async function getActiveChatUsers(db: D1Database, roomId: string, windowMinutes = 60): Promise<DbActiveUser[]> {
+  const since = new Date(Date.now() - windowMinutes * 60 * 1000).toISOString();
+  const r = await db.prepare(`
+    SELECT user_id, username, display_name, avatar, role, MAX(timestamp) as last_message_at
+    FROM chat_messages
+    WHERE room_id = ? AND is_deleted = 0 AND timestamp >= ?
+    GROUP BY user_id
+    ORDER BY last_message_at DESC
+    LIMIT 100
+  `).bind(roomId, since).all<DbActiveUser>();
+  return r.results;
+}
+
+// ── Message reports ───────────────────────────────────────────────────────────
+
+export async function insertMessageReport(db: D1Database, report: Omit<DbMessageReport, 'created_at'>): Promise<void> {
+  await db.prepare(`
+    INSERT INTO message_reports (id, message_id, message_content, message_author_id, reporter_id, reporter_username, reason, notes, status)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending')
+  `).bind(
+    report.id, report.message_id, report.message_content,
+    report.message_author_id, report.reporter_id, report.reporter_username,
+    report.reason, report.notes ?? null
+  ).run();
+}
+
+export async function hasUserReportedMessage(db: D1Database, messageId: string, reporterId: string): Promise<boolean> {
+  const row = await db.prepare(
+    "SELECT id FROM message_reports WHERE message_id = ? AND reporter_id = ? LIMIT 1"
+  ).bind(messageId, reporterId).first();
+  return !!row;
+}
+
+export async function getPendingReports(db: D1Database, limit = 50): Promise<DbMessageReport[]> {
+  const r = await db.prepare(
+    "SELECT * FROM message_reports WHERE status = 'pending' ORDER BY created_at DESC LIMIT ?"
+  ).bind(limit).all<DbMessageReport>();
+  return r.results;
+}
+
+export async function updateReportStatus(db: D1Database, reportId: string, status: string, reviewedBy: string): Promise<void> {
+  await db.prepare(
+    "UPDATE message_reports SET status = ?, reviewed_by = ?, reviewed_at = datetime('now') WHERE id = ?"
+  ).bind(status, reviewedBy, reportId).run();
 }
 
 // ── Video Mode Config ─────────────────────────────────────────────────────────

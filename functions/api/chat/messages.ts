@@ -78,6 +78,8 @@ export async function onRequestGet(context: { request: Request; env: Env }) {
       roomId: m.room_id,
       type: m.type,
       metadata: JSON.parse(m.metadata ?? "{}"),
+      replyTo: m.reply_to ?? null,
+      mentions: JSON.parse(m.mentions ?? "[]"),
     }));
 
     return ok({ messages: transformed, roomId, count: transformed.length });
@@ -91,8 +93,8 @@ export async function onRequestPost(context: { request: Request; env: Env }) {
   const { request, env } = context;
 
   try {
-    const body = await request.json() as { content?: string; type?: string; roomId?: string };
-    const { content, type = "message", roomId = "main" } = body;
+    const body = await request.json() as { content?: string; type?: string; roomId?: string; replyTo?: string; mentions?: string[] };
+    const { content, type = "message", roomId = "main", replyTo, mentions = [] } = body;
 
     const user = await getUserFromToken(env.CACHE, env.JWT_SECRET, request.headers.get("Authorization") ?? undefined);
     if (!user) return err("Authentication required", null, 401);
@@ -110,7 +112,9 @@ export async function onRequestPost(context: { request: Request; env: Env }) {
       role: user.role,
       content: content!.trim(),
       type,
-      metadata: JSON.stringify({ emotes: [], mentions: [], isModerated: false }),
+      metadata: JSON.stringify({ emotes: [], isModerated: false }),
+      reply_to: replyTo ?? null,
+      mentions: JSON.stringify(mentions),
       is_deleted: 0,
       deleted_by: null,
       timestamp: now,
@@ -124,7 +128,7 @@ export async function onRequestPost(context: { request: Request; env: Env }) {
     } catch { /* non-fatal */ }
 
     return ok({
-      message: { id: message.id, content: message.content, user: { id: user.id, username: user.username, displayName: user.displayName }, timestamp: now, createdAt: now, roomId, type, metadata: JSON.parse(message.metadata) },
+      message: { id: message.id, content: message.content, user: { id: user.id, username: user.username, displayName: user.displayName }, timestamp: now, createdAt: now, roomId, type, metadata: JSON.parse(message.metadata), replyTo: message.reply_to ?? null, mentions },
       success: true,
     });
   } catch (error) {
