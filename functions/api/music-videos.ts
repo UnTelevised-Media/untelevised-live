@@ -33,7 +33,7 @@ export async function onRequestGet(context: { request: Request; env: Env }) {
     const publicBase = context.env.R2_PUBLIC_URL ?? "https://pub-4a8241ce12974c76a04af4ecce3c0863.r2.dev";
 
     const listResult = await context.env.STORAGE.list({
-      prefix: "music-videos/",
+      prefix: "Music Videos/",
       limit: 1000,
     });
 
@@ -41,7 +41,8 @@ export async function onRequestGet(context: { request: Request; env: Env }) {
       .filter((obj) => isSupportedVideoFile(obj.key))
       .map((obj) => ({
         key: obj.key,
-        publicUrl: `${publicBase}/${obj.key}`,
+        // Encode each path segment so spaces become %20 in the URL
+        publicUrl: `${publicBase}/${obj.key.split("/").map(encodeURIComponent).join("/")}`,
         metadata: parseMusicVideoFilename(obj.key),
       }));
 

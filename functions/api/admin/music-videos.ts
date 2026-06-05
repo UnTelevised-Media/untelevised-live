@@ -47,7 +47,7 @@ export async function onRequestPost(context: { request: Request; env: Env }) {
     // Sanitise filename: strip path separators, keep the rest intact so the
     // metadata parser can read Artist - Title format from the key.
     const safeName = file.name.replace(/[/\\]/g, "_");
-    const key = `music-videos/${safeName}`;
+    const key = `Music Videos/${safeName}`;
 
     const buffer = await file.arrayBuffer();
     await context.env.STORAGE.put(key, buffer, {
@@ -55,7 +55,7 @@ export async function onRequestPost(context: { request: Request; env: Env }) {
     });
 
     const publicBase = context.env.R2_PUBLIC_URL ?? "https://pub-4a8241ce12974c76a04af4ecce3c0863.r2.dev";
-    const publicUrl = `${publicBase}/${key}`;
+    const publicUrl = `${publicBase}/${key.split("/").map(encodeURIComponent).join("/")}`;
     const metadata = parseMusicVideoFilename(key);
 
     return json({ key, publicUrl, metadata }, 201);
@@ -70,8 +70,8 @@ export async function onRequestDelete(context: { request: Request; env: Env }) {
     const url = new URL(context.request.url);
     const key = url.searchParams.get("key");
     if (!key) { return json({ error: "Missing key" }, 400); }
-    if (!key.startsWith("music-videos/")) {
-      return json({ error: "Key must be under music-videos/" }, 400);
+    if (!key.startsWith("Music Videos/")) {
+      return json({ error: "Key must be under Music Videos/" }, 400);
     }
 
     await context.env.STORAGE.delete(key);
