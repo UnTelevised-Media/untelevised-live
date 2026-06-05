@@ -209,7 +209,8 @@ const ChatPanel = () => {
   const user = state.currentUser;
   const isAuthenticated = state.isAuthenticated;
   const isModerator = !!(user && (
-    user.role === "moderator" || user.role === "admin" || user.role === "owner"
+    ["moderator", "admin", "owner"].includes(user.role) ||
+    user.permissions?.includes("chat.moderate")
   ));
 
   const { state: chatState, sendMessage, markDeleted, resetUnreadCount } = useChat();

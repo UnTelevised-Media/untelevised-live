@@ -8,7 +8,6 @@ import { insertModerationAction, upsertModerationProfile, softDeleteMessage } fr
 
 interface Env {
   DB: D1Database;
-  CACHE: KVNamespace;
   JWT_SECRET: string;
   "UNTELEVISED-LIVE": AnalyticsEngineDataset;
   CHAT_ROOM?: DurableObjectNamespace;

@@ -4,7 +4,7 @@
  */
 
 import { createSuccessResponse, createErrorResponse } from "../../lib/response-helpers";
-import { getUserByUsername, getUserByEmail, insertUser, getUserCount } from "../../lib/db";
+import { getUserByUsername, getUserByEmail, insertUser, updateUser, getUserCount } from "../../lib/db";
 
 interface Env {
   DB: D1Database;
@@ -43,9 +43,14 @@ async function ensureAdminUsers(db: D1Database): Promise<{ seeded: string[]; exi
 
   for (const admin of SEED_ADMINS) {
     const already = await getUserByUsername(db, admin.username);
-    if (already) { existing.push(admin.username); continue; }
-    await insertUser(db, { ...admin, role: "admin", permissions: ADMIN_PERMISSIONS, password_hash: hash, avatar: null, is_guest: 0, created_at: now, last_active_at: now });
-    seeded.push(admin.username);
+    if (already) {
+      // Always re-sync role and permissions in case they drifted
+      await updateUser(db, already.id, { role: "admin", permissions: ADMIN_PERMISSIONS, last_active_at: now });
+      existing.push(admin.username);
+    } else {
+      await insertUser(db, { ...admin, role: "admin", permissions: ADMIN_PERMISSIONS, password_hash: hash, avatar: null, is_guest: 0, created_at: now, last_active_at: now });
+      seeded.push(admin.username);
+    }
   }
 
   return { seeded, existing };

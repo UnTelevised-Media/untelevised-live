@@ -3,7 +3,7 @@
  * PUT /api/auth/profile  – update display name / email
  */
 
-import { authenticate, requireAdmin } from "../../lib/auth-middleware";
+import { authenticate, requireAdmin, getUserPermissions } from "../../lib/auth-middleware";
 import { getUserById, updateUser, getUserByEmail } from "../../lib/db";
 
 interface Env {
@@ -30,11 +30,12 @@ export async function onRequestGet(context: { request: Request; env: Env }) {
   const auth = await authenticate(context.request, context.env);
   if (!auth.success) return auth.response;
 
-  // Always re-fetch from D1 so role/permissions are never stale from an old JWT
+  // Always re-fetch from D1 so role is never stale from an old JWT
   const fresh = await getUserById(context.env.DB, auth.auth.user.id);
   if (!fresh) return err("User not found", null, 404);
 
-  const permissions: string[] = JSON.parse(fresh.permissions);
+  // Derive permissions from the current role — never trust the stored column
+  const permissions = getUserPermissions(fresh.role);
   return ok({
     user: {
       id: fresh.id,
@@ -72,7 +73,13 @@ export async function onRequestPut(context: { request: Request; env: Env }) {
       const target = await getUserById(env.DB, userId);
       if (!target) return err("User not found", null, 404);
 
-      await updateUser(env.DB, userId, { role, last_active_at: new Date().toISOString() });
+      // Sync permissions column so the stored value matches the role
+      const newPermissions = getUserPermissions(role);
+      await updateUser(env.DB, userId, {
+        role,
+        permissions: JSON.stringify(newPermissions),
+        last_active_at: new Date().toISOString(),
+      });
 
       try {
         await env["UNTELEVISED-LIVE"].writeDataPoint({ blobs: ["user_role_updated", userId, role], doubles: [Date.now()], indexes: ["admin"] });

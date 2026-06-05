@@ -4,6 +4,7 @@
 
 import { signJWT } from "../../lib/jwt";
 import { getUserByUsername, updateUser } from "../../lib/db";
+import { getUserPermissions } from "../../lib/auth-middleware";
 
 interface Env {
   DB: D1Database;
@@ -51,7 +52,9 @@ export async function onRequestPost(context: { request: Request; env: Env }) {
     const now = new Date().toISOString();
     await updateUser(env.DB, user.id, { last_active_at: now });
 
-    const permissions: string[] = JSON.parse(user.permissions);
+    // Always derive permissions from role — never trust the stored column,
+    // which can be stale if the role was changed after the account was created.
+    const permissions: string[] = getUserPermissions(user.role);
     const token = await signJWT(
       { sub: user.id, username: user.username, displayName: user.display_name, role: user.role, permissions, isGuest: false, email: user.email ?? undefined, avatar: user.avatar ?? undefined },
       env.JWT_SECRET,

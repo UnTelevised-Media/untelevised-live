@@ -139,7 +139,7 @@ async function validateGuestToken(
 }
 
 // Authoritative role → permission map (keep in sync with roles.ts)
-const ROLE_PERMISSIONS: Record<string, string[]> = {
+export const ROLE_PERMISSIONS: Record<string, string[]> = {
   viewer:    ["chat.send","stream.view","reaction.add"],
   trusted:   ["chat.send","stream.view","stream.suggest","stream.vote","reaction.add"],
   curator:   ["chat.send","stream.view","stream.suggest","stream.vote","stream.create","reaction.add"],
@@ -149,7 +149,7 @@ const ROLE_PERMISSIONS: Record<string, string[]> = {
   owner:     ["chat.send","chat.moderate","chat.delete","chat.timeout","chat.ban","chat.slowmode","chat.filter.manage","stream.view","stream.create","stream.manage","stream.suggest","stream.vote","user.ban","user.kick","user.timeout","user.role.assign","user.profile.moderate","user.history.view","moderation.log.view","moderation.appeals.manage","admin.access","video.mode.switch","video.layout.manage","video.streams.assign","video.composite.control","layout.create","announcement.manage","settings.manage","reaction.add"],
 };
 
-function getUserPermissions(role: string): string[] {
+export function getUserPermissions(role: string): string[] {
   return ROLE_PERMISSIONS[role] ?? ROLE_PERMISSIONS.viewer ?? [];
 }
 

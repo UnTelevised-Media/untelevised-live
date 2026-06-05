@@ -558,7 +558,10 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
   };
 
   const isModerator = (): boolean => {
-    return state.currentUser?.role === "moderator" || isAdmin();
+    const u = state.currentUser;
+    if (!u) return false;
+    return ["moderator", "admin", "owner"].includes(u.role) ||
+      (u.permissions?.includes("chat.moderate") ?? false);
   };
 
   const isStreamer = (): boolean => {

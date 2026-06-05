@@ -5,10 +5,10 @@
 
 import { verifyJWT } from "../../lib/jwt";
 import { getRecentMessages, insertMessage, getRecentlyDeletedIds } from "../../lib/db";
+import { getUserPermissions } from "../../lib/auth-middleware";
 
 interface Env {
   DB: D1Database;
-  CACHE: KVNamespace;
   JWT_SECRET: string;
   "UNTELEVISED-LIVE": AnalyticsEngineDataset;
 }
@@ -26,22 +26,21 @@ function generateMessageId(): string {
   return `msg_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
 }
 
-async function getUserFromToken(kv: KVNamespace, jwtSecret: string, authHeader?: string) {
+async function getUserFromToken(jwtSecret: string, authHeader?: string) {
   if (!authHeader?.startsWith("Bearer ")) return null;
   const token = authHeader.substring(7);
-
-  if (token.startsWith("gst_")) {
-    const guestId = await kv.get(`session:${token}`);
-    if (!guestId) return null;
-    const guestData = await kv.get(`guest:${guestId}`);
-    if (!guestData) return null;
-    const guest = JSON.parse(guestData);
-    return { id: guest.id, username: guest.displayName, displayName: guest.displayName, avatar: null as string | null, role: "viewer" };
-  }
-
+  // Guest tokens (gst_) are no longer supported for chat — require a real account
+  if (token.startsWith("gst_")) return null;
   const payload = await verifyJWT(token, jwtSecret);
   if (!payload) return null;
-  return { id: payload.sub, username: payload.username, displayName: payload.displayName, avatar: payload.avatar as string | null ?? null, role: payload.role };
+  return {
+    id: payload.sub,
+    username: payload.username,
+    displayName: payload.displayName,
+    avatar: payload.avatar as string | null ?? null,
+    role: payload.role,
+    permissions: getUserPermissions(payload.role),
+  };
 }
 
 function isValidMessage(content: string): boolean {
@@ -101,7 +100,7 @@ export async function onRequestPost(context: { request: Request; env: Env }) {
     const body = await request.json() as { content?: string; type?: string; roomId?: string; replyTo?: string; mentions?: string[] };
     const { content, type = "message", roomId = "main", replyTo, mentions = [] } = body;
 
-    const user = await getUserFromToken(env.CACHE, env.JWT_SECRET, request.headers.get("Authorization") ?? undefined);
+    const user = await getUserFromToken(env.JWT_SECRET, request.headers.get("Authorization") ?? undefined);
     if (!user) return err("Authentication required", null, 401);
 
     if (!isValidMessage(content ?? "")) return err("Invalid message content", null, 400);
