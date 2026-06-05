@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import {
   VideoDisplayMode,
   PrimaryVideoConfig,
@@ -11,7 +11,9 @@ import {
 import PrimaryVideoPlayer from "./PrimaryVideoPlayer";
 import StreamGrid from "../stream/StreamGrid";
 import { OfflineFallback } from "./OfflineFallback";
+import { MusicVideoPlayer } from "./MusicVideoPlayer";
 import { useVideoMode } from "@/hooks/useVideoMode";
+import { useScheduleAutoplay } from "@/hooks/useScheduleAutoplay";
 import { cn } from "@/lib/utils";
 import { AlertTriangle, Monitor, Grid3X3 } from "lucide-react";
 
@@ -28,6 +30,12 @@ export const VideoDisplayManager = ({
 }: VideoDisplayManagerProps) => {
   const { currentMode, switchMode, updatePrimaryVideo, updateStreamWall } =
     useVideoMode();
+  const { autoPlayBySchedule, setAutoPlayBySchedule, isRmtvActive } =
+    useScheduleAutoplay();
+  const [manualMvMode, setManualMvMode] = useState(false);
+
+  // Music video mode is active when manually triggered or schedule-driven
+  const isMusicVideoActive = manualMvMode || (autoPlayBySchedule && isRmtvActive);
 
   const handlePrimaryVideoConfigChange = useCallback(
     async (config: Partial<PrimaryVideoConfig>) => {
@@ -80,6 +88,16 @@ export const VideoDisplayManager = ({
   }
 
   const renderVideoDisplay = () => {
+    // Music video mode takes priority over any normal stream mode
+    if (isMusicVideoActive) {
+      return (
+        <MusicVideoPlayer
+          className="w-full h-full"
+          onExit={manualMvMode ? () => setManualMvMode(false) : undefined}
+        />
+      );
+    }
+
     switch (currentMode.mode) {
       case "primary":
         if (!currentMode.primaryVideo) {
@@ -105,6 +123,10 @@ export const VideoDisplayManager = ({
             onConfigChange={handlePrimaryVideoConfigChange}
             onError={handleError}
             className="w-full h-full"
+            autoPlayBySchedule={autoPlayBySchedule}
+            onAutoPlayToggle={setAutoPlayBySchedule}
+            manualMvActive={manualMvMode}
+            onMvModeToggle={() => setManualMvMode((v) => !v)}
           />
         );
 

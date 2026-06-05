@@ -7,7 +7,7 @@ import { z } from "zod";
 import {
   Plus, Pencil, Trash2, Wifi, Tv, Film, Newspaper,
   Music, Users, Star, Radio as RadioIcon, ToggleLeft,
-  ToggleRight, AlertCircle, Loader2,
+  ToggleRight, AlertCircle, Loader2, Tv2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -54,6 +54,7 @@ const BROADCAST_TYPES: { value: BroadcastType; label: string }[] = [
   { value: "community-event", label: "Community Event" },
   { value: "special-event",   label: "Special Event" },
   { value: "off-air",         label: "Off Air" },
+  { value: "rmtv",            label: "RM.tv" },
 ];
 
 const TYPE_CONFIG: Record<BroadcastType, {
@@ -68,6 +69,7 @@ const TYPE_CONFIG: Record<BroadcastType, {
   "community-event": { color: "text-teal-400",   borderColor: "border-teal-500",   bgColor: "bg-teal-500/15",   Icon: Users },
   "special-event":   { color: "text-pink-400",   borderColor: "border-pink-500",   bgColor: "bg-pink-500/15",   Icon: Star },
   "off-air":         { color: "text-slate-500",  borderColor: "border-slate-600",  bgColor: "bg-slate-800/60",  Icon: RadioIcon },
+  rmtv:              { color: "text-orange-400", borderColor: "border-orange-500", bgColor: "bg-orange-500/15", Icon: Tv2 },
 };
 
 const fmtHour = (h: number): string => {
@@ -81,7 +83,7 @@ const fmtHour = (h: number): string => {
 const formSchema = z.object({
   title:          z.string().min(1, "Title is required").max(120),
   description:    z.string().max(500).optional(),
-  broadcast_type: z.enum(["live-stream","vod-replay","documentary","news","radio","community-event","special-event","off-air"] as const),
+  broadcast_type: z.enum(["live-stream","vod-replay","documentary","news","radio","community-event","special-event","off-air","rmtv"] as const),
   day_of_week:    z.number().int().min(0).max(6),
   start_hour:     z.number().int().min(0).max(23),
   end_hour:       z.number().int().min(1).max(24),
