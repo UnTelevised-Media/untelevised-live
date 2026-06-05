@@ -14,6 +14,7 @@ import {
   Radio as RadioIcon,
   X,
   AlertCircle,
+  Tv2,
 } from "lucide-react";
 import {
   startOfWeek,
@@ -141,6 +142,14 @@ const TYPE_CONFIG: Record<
     bgColor: "bg-slate-800/60",
     ringColor: "ring-slate-600/40",
     Icon: RadioIcon,
+  },
+  rmtv: {
+    label: "RM.tv",
+    color: "text-orange-400",
+    borderColor: "border-orange-500",
+    bgColor: "bg-orange-500/15",
+    ringColor: "ring-orange-500/40",
+    Icon: Tv2,
   },
 };
 
