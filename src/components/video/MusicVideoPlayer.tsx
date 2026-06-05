@@ -1,140 +1,163 @@
 "use client";
 
-import { useState, useCallback, useMemo } from "react";
-import { SkipForward, Loader2, AlertTriangle, Tv2 } from "lucide-react";
+import { useState, useCallback, useMemo, useRef } from "react";
+import { Play, Pause, Volume2, VolumeX, Loader2, AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Stream } from "@/types";
-import FileUrlPlayer from "./FileUrlPlayer";
+import FileUrlPlayer, { type FileUrlPlayerHandle } from "./FileUrlPlayer";
 import { MusicVideoOverlay } from "./MusicVideoOverlay";
-import { useMusicVideoQueue } from "@/hooks/useMusicVideoQueue";
+import { useSyncedMusicVideo } from "@/hooks/useSyncedMusicVideo";
 
 interface MusicVideoPlayerProps {
   className?: string;
-  muted?: boolean;
-  volume?: number;
-  onExit?: () => void;
 }
 
-export function MusicVideoPlayer({ className, muted = false, volume = 0.8, onExit }: MusicVideoPlayerProps) {
-  const { currentVideo, advance, isLoading, error, total } = useMusicVideoQueue();
+export function MusicVideoPlayer({ className }: MusicVideoPlayerProps) {
+  const { state, advance } = useSyncedMusicVideo();
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [isMuted, setIsMuted] = useState(false);
+  const [volume, setVolumeState] = useState(0.8);
+  const [showControls, setShowControls] = useState(false);
+  const playerRef = useRef<FileUrlPlayerHandle>(null);
+  const controlsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const handleTimeUpdate = useCallback((t: number) => setCurrentTime(t), []);
   const handleDurationChange = useCallback((d: number) => setDuration(d), []);
+  const handlePlay = useCallback(() => setIsPlaying(true), []);
+  const handlePause = useCallback(() => setIsPlaying(false), []);
 
   const handleEnded = useCallback(() => {
+    if (!state) { return; }
     setCurrentTime(0);
     setDuration(0);
-    advance();
-  }, [advance]);
+    advance(state.currentIndex);
+  }, [state, advance]);
 
-  const handleSkip = useCallback(() => {
-    setCurrentTime(0);
-    setDuration(0);
-    advance();
-  }, [advance]);
+  const togglePlay = useCallback(() => {
+    if (isPlaying) {
+      playerRef.current?.pause();
+    } else {
+      playerRef.current?.play();
+    }
+  }, [isPlaying]);
 
-  // Build a Stream shape from the current video URL for FileUrlPlayer
+  const handleVolume = useCallback((v: number) => {
+    setVolumeState(v);
+    setIsMuted(v === 0);
+    playerRef.current?.setVolume(v);
+  }, []);
+
+  const toggleMute = useCallback(() => {
+    const newMuted = !isMuted;
+    setIsMuted(newMuted);
+    playerRef.current?.setVolume(newMuted ? 0 : volume);
+  }, [isMuted, volume]);
+
+  const revealControls = useCallback(() => {
+    setShowControls(true);
+    if (controlsTimerRef.current) { clearTimeout(controlsTimerRef.current); }
+    controlsTimerRef.current = setTimeout(() => setShowControls(false), 3000);
+  }, []);
+
   const stream: Stream | null = useMemo(() => {
-    if (!currentVideo) { return null; }
+    if (!state) { return null; }
     return {
-      id: currentVideo.key,
-      title: `${currentVideo.metadata.artist} – ${currentVideo.metadata.title}`,
-      url: currentVideo.publicUrl,
+      id: state.currentKey,
+      title: `${state.metadata.artist} – ${state.metadata.title}`,
+      url: state.publicUrl,
       type: "file-url",
       status: "live",
     };
-  }, [currentVideo]);
+  }, [state]);
 
-  if (isLoading) {
+  if (!state || !state.isActive) {
     return (
       <div className={cn("relative flex items-center justify-center bg-black w-full h-full", className)}>
         <div className="text-center text-slate-400">
           <Loader2 className="w-8 h-8 animate-spin mx-auto mb-3" />
-          <p className="text-sm">Loading music videos…</p>
+          <p className="text-sm">Connecting to RM.tv…</p>
         </div>
       </div>
     );
   }
 
-  if (error || !stream) {
+  if (!stream) {
     return (
       <div className={cn("relative flex items-center justify-center bg-black w-full h-full", className)}>
         <div className="text-center text-slate-400">
           <AlertTriangle className="w-8 h-8 mx-auto mb-3 text-yellow-500" />
-          <p className="text-sm font-semibold mb-1">No Music Videos Available</p>
-          <p className="text-xs text-slate-500">{error ?? "No videos found in music-videos/"}</p>
-          {onExit && (
-            <button
-              onClick={onExit}
-              className="mt-4 px-3 py-1.5 text-xs bg-slate-800 hover:bg-slate-700 rounded text-white transition-colors"
-            >
-              Exit
-            </button>
-          )}
+          <p className="text-sm">No video available</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className={cn("relative group bg-black w-full h-full overflow-hidden", className)}>
+    <div
+      className={cn("relative bg-black w-full h-full overflow-hidden", className)}
+      onMouseMove={revealControls}
+      onMouseLeave={() => setShowControls(false)}
+    >
       <FileUrlPlayer
+        ref={playerRef}
         stream={stream}
         autoplay
-        muted={muted}
-        volume={volume}
+        muted={isMuted}
+        volume={isMuted ? 0 : volume}
         controls={false}
+        hideFileBadge
+        startTime={state.seekTo}
+        onPlay={handlePlay}
+        onPause={handlePause}
         onEnded={handleEnded}
         onTimeUpdate={handleTimeUpdate}
         onDurationChange={handleDurationChange}
         className="w-full h-full"
       />
 
-      {/* Overlay: logo + song info */}
+      {/* Overlays: logo + song info */}
       <MusicVideoOverlay
-        metadata={currentVideo?.metadata ?? null}
+        metadata={state.metadata}
         currentTime={currentTime}
         duration={duration}
       />
 
-      {/* Top controls bar — visible on hover */}
+      {/* User controls: play/pause + volume only — fades in on hover */}
       <div
         className={cn(
-          "absolute top-0 left-0 right-0 z-30 bg-gradient-to-b from-black/70 to-transparent",
-          "flex items-center justify-between px-4 py-3",
-          "opacity-0 group-hover:opacity-100 transition-opacity duration-300"
+          "absolute bottom-0 left-0 right-0 z-20 transition-opacity duration-300",
+          "bg-gradient-to-t from-black/60 to-transparent px-4 pb-4 pt-8",
+          showControls ? "opacity-100" : "opacity-0 pointer-events-none"
         )}
       >
-        <div className="flex items-center gap-2 text-white">
-          <Tv2 className="w-4 h-4 text-red-400" />
-          <span className="text-xs font-bold uppercase tracking-widest">RM.tv</span>
-          {total > 0 && (
-            <span className="text-xs text-slate-400 ml-1">
-              {total} video{total !== 1 ? "s" : ""}
-            </span>
-          )}
-        </div>
-
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-3">
           <button
-            onClick={handleSkip}
-            title="Skip to next video"
-            className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-white/10 hover:bg-white/20 text-white text-xs transition-colors"
+            onClick={togglePlay}
+            className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors"
           >
-            <SkipForward className="w-3.5 h-3.5" />
-            Next
+            {isPlaying ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5" />}
           </button>
-          {onExit && (
-            <button
-              onClick={onExit}
-              title="Exit music video mode"
-              className="px-2.5 py-1 rounded bg-white/10 hover:bg-white/20 text-white text-xs transition-colors"
-            >
-              Exit
-            </button>
-          )}
+
+          <button
+            onClick={toggleMute}
+            className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition-colors"
+          >
+            {isMuted || volume === 0
+              ? <VolumeX className="w-4 h-4" />
+              : <Volume2 className="w-4 h-4" />}
+          </button>
+
+          <input
+            type="range"
+            min={0}
+            max={1}
+            step={0.05}
+            value={isMuted ? 0 : volume}
+            onChange={(e) => handleVolume(Number(e.target.value))}
+            className="w-24 h-1 bg-white/30 rounded-lg appearance-none cursor-pointer"
+          />
         </div>
       </div>
     </div>

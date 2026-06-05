@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useEffect } from "react";
 import {
   VideoDisplayMode,
   PrimaryVideoConfig,
@@ -12,8 +12,11 @@ import PrimaryVideoPlayer from "./PrimaryVideoPlayer";
 import StreamGrid from "../stream/StreamGrid";
 import { OfflineFallback } from "./OfflineFallback";
 import { MusicVideoPlayer } from "./MusicVideoPlayer";
+import { AdminMusicVideoDrawer } from "./AdminMusicVideoDrawer";
 import { useVideoMode } from "@/hooks/useVideoMode";
 import { useScheduleAutoplay } from "@/hooks/useScheduleAutoplay";
+import { useSyncedMusicVideo } from "@/hooks/useSyncedMusicVideo";
+import { useUser } from "@/stores/user-store";
 import { cn } from "@/lib/utils";
 import { AlertTriangle, Monitor, Grid3X3, Tv2, CalendarClock } from "lucide-react";
 
@@ -23,53 +26,63 @@ interface VideoDisplayManagerProps {
   allowModeSwitch?: boolean;
 }
 
+function getAuthHeaders(): Record<string, string> {
+  const h: Record<string, string> = { "Content-Type": "application/json" };
+  if (typeof window !== "undefined") {
+    const t = localStorage.getItem("authToken");
+    if (t) { h["Authorization"] = `Bearer ${t}`; }
+  }
+  return h;
+}
+
 export const VideoDisplayManager = ({
   className,
   showModeIndicator = true,
   allowModeSwitch = false,
 }: VideoDisplayManagerProps) => {
-  const { currentMode, switchMode, updatePrimaryVideo, updateStreamWall } =
-    useVideoMode();
-  const {
-    autoPlayBySchedule,
-    setAutoPlayBySchedule,
-    isRmtvActive,
-    manualMvMode,
-    setManualMvMode,
-  } = useScheduleAutoplay();
+  const { currentMode, switchMode, updatePrimaryVideo, updateStreamWall } = useVideoMode();
+  const { autoPlayBySchedule, setAutoPlayBySchedule, isRmtvActive } = useScheduleAutoplay();
+  const { state: syncState, refresh: refreshSync } = useSyncedMusicVideo();
+  const { state: userState } = useUser();
 
-  // Music video mode is active when manually triggered or schedule-driven
-  const isMusicVideoActive = manualMvMode || (autoPlayBySchedule && isRmtvActive);
+  const isAdminOrMod = ["admin", "owner", "streamer", "moderator"].includes(
+    userState.currentUser?.role ?? ""
+  );
+  const isAdmin = ["admin", "owner"].includes(userState.currentUser?.role ?? "");
+
+  // True source of music video active state: server KV via synced hook
+  const isMusicVideoActive = syncState?.isActive === true;
+
+  // Schedule-triggered start — only admins can write to the server session
+  useEffect(() => {
+    if (!isAdmin) { return; }
+    if (autoPlayBySchedule && isRmtvActive && !isMusicVideoActive) {
+      fetch("/api/admin/rmtv?action=start", { method: "POST", headers: getAuthHeaders() })
+        .then(() => refreshSync())
+        .catch(() => {/* silent */});
+    }
+  }, [autoPlayBySchedule, isRmtvActive, isMusicVideoActive, isAdmin, refreshSync]);
 
   const handlePrimaryVideoConfigChange = useCallback(
     async (config: Partial<PrimaryVideoConfig>) => {
-      try {
-        await updatePrimaryVideo(config);
-      } catch (err) {
-        console.error("Failed to update primary video config:", err);
-      }
+      try { await updatePrimaryVideo(config); }
+      catch (err) { console.error("Failed to update primary video config:", err); }
     },
     [updatePrimaryVideo]
   );
 
   const handleStreamWallConfigChange = useCallback(
     async (config: Partial<StreamWallConfig>) => {
-      try {
-        await updateStreamWall(config);
-      } catch (err) {
-        console.error("Failed to update stream wall config:", err);
-      }
+      try { await updateStreamWall(config); }
+      catch (err) { console.error("Failed to update stream wall config:", err); }
     },
     [updateStreamWall]
   );
 
   const handleModeSwitch = useCallback(
     async (mode: VideoDisplayMode) => {
-      try {
-        await switchMode(mode);
-      } catch (err) {
-        console.error("Failed to switch video mode:", err);
-      }
+      try { await switchMode(mode); }
+      catch (err) { console.error("Failed to switch video mode:", err); }
     },
     [switchMode]
   );
@@ -78,17 +91,7 @@ export const VideoDisplayManager = ({
     console.error("Video display error:", errorMessage);
   }, []);
 
-  // Exit music video mode: clear manual flag OR disable schedule toggle
-  const handleExitMusicVideo = useCallback(() => {
-    if (manualMvMode) {
-      setManualMvMode(false);
-    } else {
-      setAutoPlayBySchedule(false);
-    }
-  }, [manualMvMode, setAutoPlayBySchedule]);
-
-  // Music video mode takes priority — check BEFORE the !currentMode guard so
-  // manual mode works immediately even while the primary stream config is loading.
+  // Music video mode: render player + admin drawer (if applicable), no normal UI
   if (isMusicVideoActive) {
     return (
       <div className={cn("relative flex flex-col", className)}>
@@ -101,11 +104,10 @@ export const VideoDisplayManager = ({
           </div>
         )}
         <div className="w-full h-full min-h-[400px]">
-          <MusicVideoPlayer
-            className="w-full h-full"
-            onExit={handleExitMusicVideo}
-          />
+          <MusicVideoPlayer className="w-full h-full" />
         </div>
+        {/* Admin/mod drawer — NOT overlaid on video, slides from left */}
+        {isAdminOrMod && <AdminMusicVideoDrawer />}
       </div>
     );
   }
@@ -113,12 +115,7 @@ export const VideoDisplayManager = ({
   if (!currentMode) {
     return (
       <div className={cn("relative w-full h-full", className)}>
-        <OfflineFallback
-          className="w-full h-full"
-          showControls={true}
-          autoplay={true}
-          muted={true}
-        />
+        <OfflineFallback className="w-full h-full" showControls autoplay muted />
       </div>
     );
   }
@@ -133,12 +130,8 @@ export const VideoDisplayManager = ({
                 <div className="w-16 h-16 bg-slate-900 border border-slate-700 flex items-center justify-center mx-auto mb-4">
                   <Monitor className="w-8 h-8 opacity-40" />
                 </div>
-                <h3 className="text-base font-black uppercase tracking-widest text-slate-300 mb-1">
-                  No Stream Configured
-                </h3>
-                <p className="text-sm text-slate-600">
-                  Configure the primary video in the admin dashboard
-                </p>
+                <h3 className="text-base font-black uppercase tracking-widest text-slate-300 mb-1">No Stream Configured</h3>
+                <p className="text-sm text-slate-600">Configure the primary video in the admin dashboard</p>
               </div>
             </div>
           );
@@ -151,8 +144,6 @@ export const VideoDisplayManager = ({
             className="w-full h-full"
             autoPlayBySchedule={autoPlayBySchedule}
             onAutoPlayToggle={setAutoPlayBySchedule}
-            manualMvActive={manualMvMode}
-            onMvModeToggle={() => setManualMvMode(!manualMvMode)}
           />
         );
 
@@ -164,12 +155,8 @@ export const VideoDisplayManager = ({
                 <div className="w-16 h-16 bg-slate-900 border border-slate-700 flex items-center justify-center mx-auto mb-4">
                   <Grid3X3 className="w-8 h-8 opacity-40" />
                 </div>
-                <h3 className="text-base font-black uppercase tracking-widest text-slate-300 mb-1">
-                  Stream Wall Not Configured
-                </h3>
-                <p className="text-sm text-slate-600">
-                  Configure the stream wall in the admin dashboard
-                </p>
+                <h3 className="text-base font-black uppercase tracking-widest text-slate-300 mb-1">Stream Wall Not Configured</h3>
+                <p className="text-sm text-slate-600">Configure the stream wall in the admin dashboard</p>
               </div>
             </div>
           );
@@ -192,9 +179,7 @@ export const VideoDisplayManager = ({
           <div className="flex items-center justify-center h-full bg-black text-slate-500">
             <div className="text-center">
               <AlertTriangle className="w-10 h-10 mx-auto mb-3 text-untele/40" />
-              <h3 className="text-base font-black uppercase tracking-widest text-slate-300 mb-1">
-                Unknown Mode
-              </h3>
+              <h3 className="text-base font-black uppercase tracking-widest text-slate-300 mb-1">Unknown Mode</h3>
               <p className="text-sm text-slate-600">{currentMode.mode}</p>
             </div>
           </div>
@@ -204,15 +189,13 @@ export const VideoDisplayManager = ({
 
   return (
     <div className={cn("relative flex flex-col", className)}>
-      {/* Mode indicator — RM.tv handled by its own early-return above */}
+      {/* Mode indicator */}
       {showModeIndicator && (
         <div className="absolute top-3 left-3 z-30">
           <div className="glass-dark flex items-center gap-2 px-3 py-1.5 text-xs font-black uppercase tracking-widest text-slate-300 border border-slate-700/50">
-            {currentMode.mode === "primary" ? (
-              <Monitor className="w-3.5 h-3.5 text-untele" />
-            ) : (
-              <Grid3X3 className="w-3.5 h-3.5 text-untele" />
-            )}
+            {currentMode.mode === "primary"
+              ? <Monitor className="w-3.5 h-3.5 text-untele" />
+              : <Grid3X3 className="w-3.5 h-3.5 text-untele" />}
             {currentMode.mode === "primary" ? "Primary" : "Stream Wall"}
           </div>
         </div>
@@ -221,36 +204,27 @@ export const VideoDisplayManager = ({
       {/* Mode switch (admin) */}
       {allowModeSwitch && (
         <div className="absolute top-3 right-3 z-30 flex gap-1">
-          <button
-            onClick={() => handleModeSwitch("primary")}
-            className={cn(
-              "p-2 rounded-lg transition-all text-sm",
+          <button onClick={() => handleModeSwitch("primary")}
+            className={cn("p-2 rounded-lg transition-all text-sm",
               currentMode.mode === "primary"
                 ? "bg-untele text-white shadow-[0_0_12px_theme(colors.untele/50%)]"
                 : "glass-dark text-slate-400 hover:text-white border border-slate-700/50"
-            )}
-            title="Primary Video"
-          >
+            )} title="Primary Video">
             <Monitor className="w-4 h-4" />
           </button>
-          <button
-            onClick={() => handleModeSwitch("stream-wall")}
-            className={cn(
-              "p-2 rounded-lg transition-all",
+          <button onClick={() => handleModeSwitch("stream-wall")}
+            className={cn("p-2 rounded-lg transition-all",
               currentMode.mode === "stream-wall"
                 ? "bg-untele text-white shadow-[0_0_12px_theme(colors.untele/50%)]"
                 : "glass-dark text-slate-400 hover:text-white border border-slate-700/50"
-            )}
-            title="Stream Wall"
-          >
+            )} title="Stream Wall">
             <Grid3X3 className="w-4 h-4" />
           </button>
         </div>
       )}
 
-      {/* RM.tv floating controls — shown in stream-wall mode when not in music video mode.
-          In primary mode these controls live inside PrimaryVideoPlayer's settings panel. */}
-      {!isMusicVideoActive && currentMode.mode === "stream-wall" && (
+      {/* RM.tv floating controls for stream-wall mode */}
+      {currentMode.mode === "stream-wall" && (
         <div className="absolute bottom-3 right-3 z-30 flex flex-col items-end gap-1.5">
           <div className="glass-dark flex items-center gap-2 px-3 py-1.5 border border-slate-700/50">
             <div className="flex items-center gap-1.5">
@@ -259,40 +233,25 @@ export const VideoDisplayManager = ({
             </div>
             <button
               onClick={() => setAutoPlayBySchedule(!autoPlayBySchedule)}
-              className={cn(
-                "relative inline-flex h-4 w-8 items-center rounded-full transition-colors",
+              className={cn("relative inline-flex h-4 w-8 items-center rounded-full transition-colors",
                 autoPlayBySchedule ? "bg-orange-500" : "bg-slate-700"
               )}
             >
-              <span
-                className={cn(
-                  "inline-block h-2.5 w-2.5 transform rounded-full bg-white transition-transform",
-                  autoPlayBySchedule ? "translate-x-4" : "translate-x-1"
-                )}
-              />
+              <span className={cn("inline-block h-2.5 w-2.5 transform rounded-full bg-white transition-transform",
+                autoPlayBySchedule ? "translate-x-4" : "translate-x-1"
+              )} />
             </button>
           </div>
-          <button
-            onClick={() => setManualMvMode(true)}
-            className="glass-dark flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold uppercase tracking-widest text-orange-400 border border-orange-500/40 hover:border-orange-500/80 transition-colors"
-          >
-            <Tv2 className="w-3.5 h-3.5" />
-            Play Music Videos
-          </button>
         </div>
       )}
 
-      {/* Display */}
       <div className="w-full h-full min-h-[400px]">{renderVideoDisplay()}</div>
 
-      {/* Updated timestamp */}
       {currentMode.lastUpdated && (
         <div className="px-3 pt-1.5">
           <span className="text-[10px] text-slate-700">
             Updated {new Date(currentMode.lastUpdated).toLocaleTimeString()}
-            {currentMode.updatedBy && (
-              <span className="ml-1">by {currentMode.updatedBy}</span>
-            )}
+            {currentMode.updatedBy && <span className="ml-1">by {currentMode.updatedBy}</span>}
           </span>
         </div>
       )}
@@ -306,31 +265,4 @@ export const DEFAULT_PRIMARY_CONFIG: PrimaryVideoConfig = {
   autoplay: true,
   controls: true,
   muted: true,
-};
-
-export const DEFAULT_STREAM_WALL_CONFIG: Partial<StreamWallConfig> = {
-  selectedStreams: [],
-  showOverlays: true,
-  overlayConfig: {
-    showTitle: true,
-    showStreamerName: true,
-    showViewerCount: true,
-    showStatus: true,
-    position: "bottom-left",
-    style: {
-      backgroundColor: "rgba(0, 0, 0, 0.8)",
-      textColor: "#ffffff",
-      fontSize: 12,
-      padding: 8,
-      borderRadius: 4,
-      opacity: 0.9,
-    },
-  },
-  compositeSettings: {
-    outputResolution: "1920x1080",
-    outputBitrate: 6000,
-    outputFps: 30,
-    audioMixing: "single",
-    transitionEffects: false,
-  },
 };

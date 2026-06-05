@@ -10,7 +10,7 @@ interface MusicVideoOverlayProps {
   duration: number;
 }
 
-const TICKER_WINDOW = 12; // seconds to show song info at start and end
+const TICKER_WINDOW = 12;
 
 function shouldShowTicker(currentTime: number, duration: number): boolean {
   if (duration <= 0) { return currentTime < TICKER_WINDOW; }
@@ -22,26 +22,29 @@ export function MusicVideoOverlay({ metadata, currentTime, duration }: MusicVide
 
   return (
     <>
-      {/* Bottom-left: song info ticker — first 12 s and last 12 s */}
+      {/* Bottom-left: song info — first/last 12 s, +15% larger text */}
       {metadata && (
         <div
           className={cn(
-            "absolute bottom-4 left-4 z-20 max-w-xs transition-opacity duration-300",
+            "absolute bottom-16 left-4 z-20 max-w-sm transition-opacity duration-300",
             tickerVisible ? "opacity-100" : "opacity-0 pointer-events-none"
           )}
         >
-          <div className="bg-black/70 backdrop-blur-sm rounded-lg px-3 py-2 border border-white/10">
-            <p className="text-white text-sm font-bold leading-tight truncate">
+          <div className="bg-black/75 backdrop-blur-sm rounded-lg px-4 py-2.5 border border-white/10">
+            {/* title: was text-sm → text-base (+15%) */}
+            <p className="text-white text-base font-bold leading-tight truncate">
               {metadata.title}
             </p>
-            <p className="text-slate-300 text-xs mt-0.5 truncate">
+            {/* artist: was text-xs → text-sm (+15%) */}
+            <p className="text-slate-300 text-sm mt-0.5 truncate">
               {metadata.artist}
               {metadata.featuring && (
                 <span className="text-slate-400"> ft. {metadata.featuring}</span>
               )}
             </p>
             {(metadata.remix || metadata.album) && (
-              <p className="text-slate-500 text-[10px] mt-0.5 truncate">
+              /* remix/album: was text-[10px] → text-xs (+15%) */
+              <p className="text-slate-500 text-xs mt-0.5 truncate">
                 {metadata.remix ?? metadata.album}
               </p>
             )}
@@ -49,13 +52,13 @@ export function MusicVideoOverlay({ metadata, currentTime, duration }: MusicVide
         </div>
       )}
 
-      {/* Bottom-right: RMTV logo — always visible */}
-      <div className="absolute bottom-4 right-4 z-20">
+      {/* Bottom-right: RMTV logo — +40% (was 64×32 → 90×45) */}
+      <div className="absolute bottom-16 right-4 z-20">
         <Image
           src="/RMTV-Logo.png"
           alt="RM.tv"
-          width={64}
-          height={32}
+          width={90}
+          height={45}
           className="object-contain opacity-90 drop-shadow-md"
           priority
         />

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useRef, useState, useCallback, forwardRef, useImperativeHandle } from "react";
 import {
   Play,
   Pause,
@@ -23,6 +23,8 @@ interface FileUrlPlayerProps {
   muted?: boolean;
   volume?: number; // 0–1, controlled by parent overlay
   controls?: boolean;
+  hideFileBadge?: boolean;
+  startTime?: number; // seek to this position (seconds) on first load
   onPlay?: () => void;
   onPause?: () => void;
   onEnded?: () => void;
@@ -32,13 +34,22 @@ interface FileUrlPlayerProps {
   onDurationChange?: (duration: number) => void;
 }
 
-const FileUrlPlayer = ({
+export interface FileUrlPlayerHandle {
+  play: () => void;
+  pause: () => void;
+  setVolume: (v: number) => void;
+  getIsPlaying: () => boolean;
+}
+
+const FileUrlPlayer = forwardRef<FileUrlPlayerHandle, FileUrlPlayerProps>(({
   stream,
   className,
   autoplay = true,
   muted = true,
   volume: volumeProp,
   controls = true,
+  hideFileBadge = false,
+  startTime,
   onPlay,
   onPause,
   onEnded,
@@ -46,8 +57,22 @@ const FileUrlPlayer = ({
   onQualityChange,
   onTimeUpdate,
   onDurationChange,
-}: FileUrlPlayerProps) => {
+}, ref) => {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const startTimeAppliedRef = useRef(false);
+  const isPlayingRef = useRef(false);
+
+  useImperativeHandle(ref, () => ({
+    play: () => { videoRef.current?.play(); },
+    pause: () => { videoRef.current?.pause(); },
+    setVolume: (v: number) => {
+      if (!videoRef.current) { return; }
+      videoRef.current.volume = v;
+      videoRef.current.muted = v === 0;
+    },
+    getIsPlaying: () => isPlayingRef.current,
+  }));
+
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(muted);
   const [volume, setVolume] = useState(0.7);
@@ -202,6 +227,7 @@ const FileUrlPlayer = ({
 
   // Refs so event handlers always see current values without being deps
   const autoplayRef = useRef(autoplay);
+  const startTimeRef = useRef(startTime ?? 0);
   const onPlayRef = useRef(onPlay);
   const onPauseRef = useRef(onPause);
   const onEndedRef = useRef(onEnded);
@@ -210,6 +236,7 @@ const FileUrlPlayer = ({
   const onTimeUpdateRef = useRef(onTimeUpdate);
   const onDurationChangeRef = useRef(onDurationChange);
   useEffect(() => { autoplayRef.current = autoplay; }, [autoplay]);
+  useEffect(() => { startTimeRef.current = startTime ?? 0; }, [startTime]);
   useEffect(() => { onPlayRef.current = onPlay; }, [onPlay]);
   useEffect(() => { onPauseRef.current = onPause; }, [onPause]);
   useEffect(() => { onEndedRef.current = onEnded; }, [onEnded]);
@@ -230,6 +257,7 @@ const FileUrlPlayer = ({
     setNetworkError(false);
     setUserInteracted(false);
     setAutoplayFailed(false);
+    startTimeAppliedRef.current = false;
 
     // Set source immediately — let the video element report errors natively
     video.src = stream.url;
@@ -239,6 +267,11 @@ const FileUrlPlayer = ({
 
     const handleCanPlay = () => {
       setIsLoading(false);
+      // Seek to live-sync position on first load only
+      if (!startTimeAppliedRef.current && startTimeRef.current > 0) {
+        video.currentTime = startTimeRef.current;
+        startTimeAppliedRef.current = true;
+      }
       if (!autoplayRef.current) { return; }
       // Try unmuted first; fall back to muted if the browser blocks it
       video.play().catch(() => {
@@ -264,9 +297,9 @@ const FileUrlPlayer = ({
       setCurrentTime(video.currentTime);
       onTimeUpdateRef.current?.(video.currentTime);
     };
-    const handlePlay = () => { setIsPlaying(true); onPlayRef.current?.(); };
-    const handlePause = () => { setIsPlaying(false); onPauseRef.current?.(); };
-    const handleEnded = () => { setIsPlaying(false); onEndedRef.current?.(); };
+    const handlePlay = () => { setIsPlaying(true); isPlayingRef.current = true; onPlayRef.current?.(); };
+    const handlePause = () => { setIsPlaying(false); isPlayingRef.current = false; onPauseRef.current?.(); };
+    const handleEnded = () => { setIsPlaying(false); isPlayingRef.current = false; onEndedRef.current?.(); };
 
     const handleVideoError = (event: Event) => {
       const el = event.target as HTMLVideoElement;
@@ -415,12 +448,14 @@ const FileUrlPlayer = ({
         </div>
       )}
 
-      {/* File type indicator */}
-      <div className="absolute top-4 right-4 z-20">
-        <div className="bg-black/70 text-white px-2 py-1 rounded text-xs font-medium uppercase">
-          {getFileType()}
+      {/* File type indicator — hidden in music video mode */}
+      {!hideFileBadge && (
+        <div className="absolute top-4 right-4 z-20">
+          <div className="bg-black/70 text-white px-2 py-1 rounded text-xs font-medium uppercase">
+            {getFileType()}
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Custom controls */}
       {controls && (showControls || isFullscreen) && (
@@ -508,6 +543,8 @@ const FileUrlPlayer = ({
       )}
     </div>
   );
-};
+});
+
+FileUrlPlayer.displayName = "FileUrlPlayer";
 
 export default FileUrlPlayer;
