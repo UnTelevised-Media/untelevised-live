@@ -30,6 +30,7 @@ type ChatAction =
   | { type: "ADD_MESSAGE"; payload: ChatMessage }
   | { type: "ADD_MESSAGES"; payload: ChatMessage[] }
   | { type: "REMOVE_MESSAGE"; payload: string }
+  | { type: "MARK_DELETED"; payload: string[] }
   | { type: "CLEAR_MESSAGES" }
   | { type: "ADD_USER"; payload: User }
   | { type: "REMOVE_USER"; payload: string }
@@ -81,6 +82,16 @@ function chatReducer(state: ChatState, action: ChatAction): ChatState {
         ...state,
         messages: state.messages.filter((msg) => msg.id !== action.payload),
       };
+
+    case "MARK_DELETED": {
+      const deletedSet = new Set(action.payload);
+      return {
+        ...state,
+        messages: state.messages.map((msg) =>
+          deletedSet.has(msg.id) ? { ...msg, isDeleted: true } : msg
+        ),
+      };
+    }
 
     case "CLEAR_MESSAGES":
       return {
@@ -182,6 +193,7 @@ interface ChatContextType {
   addMessage: (message: ChatMessage) => void;
   addMessages: (messages: ChatMessage[]) => void;
   removeMessage: (messageId: string) => void;
+  markDeleted: (ids: string[]) => void;
   clearMessages: () => void;
   addUser: (user: User) => void;
   removeUser: (userId: string) => void;
@@ -359,6 +371,10 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
                 lastMessageIdRef.current =
                   newMessages[newMessages.length - 1]!.id;
               }
+
+              // Sync deletions to all connected clients
+              const deletedIds = (data as unknown as { deletedIds?: string[] }).deletedIds ?? [];
+              if (deletedIds.length > 0) markDeleted(deletedIds);
             }
           }
         } catch (error) {
@@ -404,6 +420,10 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
 
   const removeMessage = useCallback((messageId: string) => {
     dispatch({ type: "REMOVE_MESSAGE", payload: messageId });
+  }, []);
+
+  const markDeleted = useCallback((ids: string[]) => {
+    if (ids.length > 0) dispatch({ type: "MARK_DELETED", payload: ids });
   }, []);
 
   const clearMessages = useCallback(() => {
@@ -625,6 +645,7 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
       addMessage,
       addMessages,
       removeMessage,
+      markDeleted,
       clearMessages,
       addUser,
       removeUser,
@@ -641,7 +662,7 @@ export const ChatProvider = ({ children }: { children: ReactNode }) => {
       sendMessage,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [state, addMessage, addMessages, removeMessage, clearMessages, addUser, removeUser, updateUser, setConnected, setLoading, setError, setRoomId, resetUnreadCount, setTotalViewers, setActiveChatters, getUser, getAllUsers, sendMessage]
+    [state, addMessage, addMessages, removeMessage, markDeleted, clearMessages, addUser, removeUser, updateUser, setConnected, setLoading, setError, setRoomId, resetUnreadCount, setTotalViewers, setActiveChatters, getUser, getAllUsers, sendMessage]
   );
 
   return <ChatContext.Provider value={value}>{children}</ChatContext.Provider>;

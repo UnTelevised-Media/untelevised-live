@@ -4,7 +4,7 @@
  */
 
 import { verifyJWT } from "../../lib/jwt";
-import { getRecentMessages, insertMessage } from "../../lib/db";
+import { getRecentMessages, insertMessage, getRecentlyDeletedIds } from "../../lib/db";
 
 interface Env {
   DB: D1Database;
@@ -63,7 +63,12 @@ export async function onRequestGet(context: { request: Request; env: Env }) {
       afterTs = match ? new Date(parseInt(match[1]!)).toISOString() : after;
     }
 
-    const messages = await getRecentMessages(env.DB, roomId, limit, afterTs);
+    const [messages, deletedIds] = await Promise.all([
+      getRecentMessages(env.DB, roomId, limit, afterTs),
+      // When polling (after param present) also return recently deleted IDs so all
+      // clients can mark them without waiting for a full reload
+      afterTs ? getRecentlyDeletedIds(env.DB, roomId, afterTs) : Promise.resolve([]),
+    ]);
 
     const transformed = messages.map(m => ({
       id: m.id,
@@ -82,7 +87,7 @@ export async function onRequestGet(context: { request: Request; env: Env }) {
       mentions: JSON.parse(m.mentions ?? "[]"),
     }));
 
-    return ok({ messages: transformed, roomId, count: transformed.length });
+    return ok({ messages: transformed, deletedIds, roomId, count: transformed.length });
   } catch (error) {
     console.error("Error fetching messages:", error);
     return err("Failed to fetch chat messages");

@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import {
   Send, Users, Settings, Smile, Eye, MessageSquare,
   Flag, Trash2, CornerDownLeft, X, AtSign,
+  Clock, Ban, VolumeX, AlertTriangle, LogOut,
 } from "lucide-react";
 import { ChatMessage } from "@/types";
 import ChatUsersDrawer from "./ChatUsersDrawer";
@@ -33,17 +34,138 @@ function formatTime(date: Date) {
   return date.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 }
 
-// extract @mentions from message text → list of usernames
 function extractMentions(text: string): string[] {
   return (text.match(/@(\w+)/g) ?? []).map(m => m.slice(1));
 }
 
-// ── sub-components ────────────────────────────────────────────────────────────
+const TIMEOUT_OPTIONS = [
+  { label: "5 min",  value: 5 },
+  { label: "30 min", value: 30 },
+  { label: "1 hr",   value: 60 },
+  { label: "24 hr",  value: 1440 },
+];
 
-interface ReplyPreviewProps {
-  msg: ChatMessage;
-  onClear: () => void;
+// ── UserModPopover ─────────────────────────────────────────────────────────────
+
+interface UserTarget { userId: string; username: string }
+
+interface UserModPopoverProps {
+  target: UserTarget | null;
+  roomId: string;
+  onClose: () => void;
 }
+
+function UserModPopover({ target, roomId, onClose }: UserModPopoverProps) {
+  const popoverRef = useRef<HTMLDivElement>(null);
+  const [status, setStatus] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!target) return;
+    const handler = (e: MouseEvent) => {
+      if (popoverRef.current && !popoverRef.current.contains(e.target as Node)) onClose();
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, [target, onClose]);
+
+  if (!target) return null;
+
+  const act = async (action: string, duration?: number) => {
+    const token = localStorage.getItem("authToken");
+    if (!token) return;
+    setStatus("...");
+    try {
+      const res = await fetch("/api/chat/moderation", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
+        body: JSON.stringify({ action, targetType: "user", targetId: target.userId, roomId, duration }),
+      });
+      const label = action.replace("user.", "");
+      setStatus(res.ok ? `✓ ${label}` : "failed");
+      if (res.ok) setTimeout(onClose, 1200);
+      else setTimeout(() => setStatus(null), 2000);
+    } catch {
+      setStatus("error");
+      setTimeout(() => setStatus(null), 2000);
+    }
+  };
+
+  return (
+    <div
+      ref={popoverRef}
+      className="absolute left-0 z-50 w-52 bg-slate-900 border border-slate-700 shadow-xl"
+      style={{ bottom: "calc(100% + 4px)" }}
+    >
+      {/* Header */}
+      <div className="flex items-center justify-between px-3 py-2 border-b border-slate-800">
+        <div className="flex items-center gap-2">
+          <div className={cn("w-6 h-6 flex items-center justify-center text-white text-xs font-bold", getAvatarColor(target.userId))}>
+            {target.username.charAt(0).toUpperCase()}
+          </div>
+          <span className="text-xs font-semibold text-white truncate">{target.username}</span>
+        </div>
+        <button onClick={onClose} className="p-0.5 text-slate-500 hover:text-white transition-colors">
+          <X className="w-3.5 h-3.5" />
+        </button>
+      </div>
+
+      {status ? (
+        <div className="px-3 py-3 text-xs text-center text-emerald-400 font-medium">{status}</div>
+      ) : (
+        <div>
+          {/* Timeout */}
+          <div className="px-3 pt-2 pb-1">
+            <div className="flex items-center gap-1 text-[10px] text-slate-500 font-medium mb-1.5">
+              <Clock className="w-3 h-3" /> Timeout
+            </div>
+            <div className="flex flex-wrap gap-1">
+              {TIMEOUT_OPTIONS.map(opt => (
+                <button
+                  key={opt.value}
+                  onClick={() => act("user.timeout", opt.value)}
+                  className="px-1.5 py-0.5 bg-slate-800 hover:bg-amber-900/40 text-slate-300 hover:text-amber-300 text-[10px] border border-slate-700 hover:border-amber-700/50 transition-colors"
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="border-t border-slate-800 mt-1">
+            <button
+              onClick={() => act("user.mute")}
+              className="w-full flex items-center gap-2 px-3 py-2 text-xs text-slate-300 hover:bg-slate-800 hover:text-white transition-colors text-left"
+            >
+              <VolumeX className="w-3.5 h-3.5 text-amber-400" /> Mute
+            </button>
+            <button
+              onClick={() => act("user.warn")}
+              className="w-full flex items-center gap-2 px-3 py-2 text-xs text-slate-300 hover:bg-slate-800 hover:text-white transition-colors text-left"
+            >
+              <AlertTriangle className="w-3.5 h-3.5 text-yellow-400" /> Warn
+            </button>
+            <button
+              onClick={() => act("user.kick")}
+              className="w-full flex items-center gap-2 px-3 py-2 text-xs text-slate-300 hover:bg-slate-800 hover:text-white transition-colors text-left"
+            >
+              <LogOut className="w-3.5 h-3.5 text-orange-400" /> Kick
+            </button>
+            <button
+              onClick={() => act("user.ban")}
+              className="w-full flex items-center gap-2 px-3 py-2 text-xs text-red-400 hover:bg-red-950/40 hover:text-red-300 transition-colors text-left border-t border-slate-800"
+            >
+              <Ban className="w-3.5 h-3.5" /> Ban
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── ReplyPreview ──────────────────────────────────────────────────────────────
+
+interface ReplyPreviewProps { msg: ChatMessage; onClear: () => void }
 function ReplyPreview({ msg, onClear }: ReplyPreviewProps) {
   return (
     <div className="flex items-start gap-2 px-3 py-2 bg-slate-900 border-b border-slate-700 border-l-2 border-l-azure-500">
@@ -59,10 +181,9 @@ function ReplyPreview({ msg, onClear }: ReplyPreviewProps) {
   );
 }
 
-interface MentionDropdownProps {
-  suggestions: string[];
-  onSelect: (username: string) => void;
-}
+// ── MentionDropdown ───────────────────────────────────────────────────────────
+
+interface MentionDropdownProps { suggestions: string[]; onSelect: (u: string) => void }
 function MentionDropdown({ suggestions, onSelect }: MentionDropdownProps) {
   if (suggestions.length === 0) return null;
   return (
@@ -81,7 +202,7 @@ function MentionDropdown({ suggestions, onSelect }: MentionDropdownProps) {
   );
 }
 
-// ── main component ────────────────────────────────────────────────────────────
+// ── ChatPanel ─────────────────────────────────────────────────────────────────
 
 const ChatPanel = () => {
   const { state } = useUser();
@@ -91,35 +212,32 @@ const ChatPanel = () => {
     user.role === "moderator" || user.role === "admin" || user.role === "owner"
   ));
 
-  const { state: chatState, sendMessage, removeMessage, resetUnreadCount } = useChat();
+  const { state: chatState, sendMessage, removeMessage, markDeleted, resetUnreadCount } = useChat();
 
-  const [message, setMessage]       = useState("");
-  const [isTyping, setIsTyping]     = useState(false);
+  const [message, setMessage]             = useState("");
+  const [isTyping, setIsTyping]           = useState(false);
   const [hasInitialLoad, setHasInitialLoad] = useState(false);
   const [isUserScrolling, setIsUserScrolling] = useState(false);
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const [replyTo, setReplyTo]       = useState<ChatMessage | null>(null);
-  const [reportingId, setReportingId] = useState<string | null>(null);
-  const [reportReason, setReportReason] = useState("inappropriate");
+  const [drawerOpen, setDrawerOpen]       = useState(false);
+  const [replyTo, setReplyTo]             = useState<ChatMessage | null>(null);
+  const [reportingId, setReportingId]     = useState<string | null>(null);
+  const [reportReason, setReportReason]   = useState("inappropriate");
   const [mentionSearch, setMentionSearch] = useState("");
   const [activeUsernames, setActiveUsernames] = useState<string[]>([]);
+  const [userPopover, setUserPopover]     = useState<UserTarget | null>(null);
 
   const messagesEndRef       = useRef<HTMLDivElement>(null);
   const messagesContainerRef = useRef<HTMLDivElement>(null);
   const inputRef             = useRef<HTMLInputElement>(null);
   const panelRef             = useRef<HTMLDivElement>(null);
 
-  // ── scroll helpers ──────────────────────────────────────────────────────────
+  // ── scroll ──────────────────────────────────────────────────────────────────
   const isAtBottom = () => {
     if (!messagesContainerRef.current) return true;
     const { scrollTop, scrollHeight, clientHeight } = messagesContainerRef.current;
     return scrollTop + clientHeight >= scrollHeight - 10;
   };
-
-  const handleScroll = () => {
-    if (!hasInitialLoad) return;
-    setIsUserScrolling(!isAtBottom());
-  };
+  const handleScroll = () => { if (hasInitialLoad) setIsUserScrolling(!isAtBottom()); };
 
   useEffect(() => {
     if (hasInitialLoad && chatState.messages.length > 0 && messagesContainerRef.current && !isUserScrolling) {
@@ -128,23 +246,19 @@ const ChatPanel = () => {
   }, [chatState.messages.length, hasInitialLoad, isUserScrolling]);
 
   useEffect(() => {
-    if (chatState.messages.length > 0 && !hasInitialLoad) {
-      setTimeout(() => setHasInitialLoad(true), 500);
-    }
+    if (chatState.messages.length > 0 && !hasInitialLoad) setTimeout(() => setHasInitialLoad(true), 500);
   }, [chatState.messages.length, hasInitialLoad]);
 
   useEffect(() => { resetUnreadCount(); }, [resetUnreadCount]);
 
-  // ── active usernames for @mention autocomplete ──────────────────────────────
+  // ── active users for @mention ───────────────────────────────────────────────
   useEffect(() => {
     const load = async () => {
       try {
         const res = await fetch(`/api/chat/users?roomId=${chatState.roomId ?? "main"}`);
         if (res.ok) {
           const data = await res.json() as { success: boolean; users?: { username: string }[] };
-          if (data.success && data.users) {
-            setActiveUsernames(data.users.map(u => u.username));
-          }
+          if (data.success && data.users) setActiveUsernames(data.users.map(u => u.username));
         }
       } catch { /* non-fatal */ }
     };
@@ -153,25 +267,16 @@ const ChatPanel = () => {
     return () => clearInterval(interval);
   }, [chatState.roomId]);
 
-  // ── @mention input handling ─────────────────────────────────────────────────
+  // ── @mention input ──────────────────────────────────────────────────────────
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = e.target.value;
     setMessage(val);
-
-    // detect trailing @word
     const match = val.match(/@(\w*)$/);
-    if (match) {
-      setMentionSearch(match[1] ?? "");
-    } else {
-      setMentionSearch("");
-    }
+    setMentionSearch(match ? (match[1] ?? "") : "");
   };
 
-  const mentionSuggestions = mentionSearch !== "" || message.endsWith("@")
-    ? activeUsernames.filter(u =>
-        u.toLowerCase().startsWith(mentionSearch.toLowerCase()) &&
-        u !== user?.username
-      ).slice(0, 6)
+  const mentionSuggestions = (mentionSearch !== "" || message.endsWith("@"))
+    ? activeUsernames.filter(u => u.toLowerCase().startsWith(mentionSearch.toLowerCase()) && u !== user?.username).slice(0, 6)
     : [];
 
   const handleSelectMention = (username: string) => {
@@ -180,29 +285,23 @@ const ChatPanel = () => {
     inputRef.current?.focus();
   };
 
-  // ── send message ────────────────────────────────────────────────────────────
+  // ── send ────────────────────────────────────────────────────────────────────
   const handleSendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!message.trim() || !user || !isAuthenticated) return;
-
     const content = message.trim();
     const mentions = extractMentions(content);
     setMessage("");
     setMentionSearch("");
     setIsTyping(true);
-
     try {
-      const success = await sendMessage(content, {
-        replyTo: replyTo?.id,
-        mentions,
-      });
+      const success = await sendMessage(content, { replyTo: replyTo?.id, mentions });
       if (success) {
         setReplyTo(null);
         setIsUserScrolling(false);
         setTimeout(() => {
-          if (messagesContainerRef.current) {
+          if (messagesContainerRef.current)
             messagesContainerRef.current.scrollTop = messagesContainerRef.current.scrollHeight;
-          }
         }, 100);
       } else {
         setMessage(content);
@@ -215,19 +314,17 @@ const ChatPanel = () => {
     }
   };
 
-  // ── moderation: delete message ──────────────────────────────────────────────
+  // ── mod: delete message ─────────────────────────────────────────────────────
   const handleDeleteMessage = useCallback(async (msgId: string) => {
     const token = localStorage.getItem("authToken");
     if (!token || !isModerator) return;
-    try {
-      const res = await fetch("/api/chat/moderation", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
-        body: JSON.stringify({ action: "message.delete", targetType: "message", targetId: msgId }),
-      });
-      if (res.ok) removeMessage(msgId);
-    } catch { /* non-fatal */ }
-  }, [isModerator, removeMessage]);
+    const res = await fetch("/api/chat/moderation", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
+      body: JSON.stringify({ action: "message.delete", targetType: "message", targetId: msgId }),
+    });
+    if (res.ok) markDeleted([msgId]);
+  }, [isModerator, markDeleted]);
 
   // ── report message ──────────────────────────────────────────────────────────
   const handleReport = useCallback(async (msg: ChatMessage) => {
@@ -237,19 +334,25 @@ const ChatPanel = () => {
       await fetch("/api/chat/report", {
         method: "POST",
         headers: { "Content-Type": "application/json", "Authorization": `Bearer ${token}` },
-        body: JSON.stringify({
-          messageId: msg.id,
-          messageContent: msg.content,
-          messageAuthorId: msg.userId,
-          reason: reportReason,
-        }),
+        body: JSON.stringify({ messageId: msg.id, messageContent: msg.content, messageAuthorId: msg.userId, reason: reportReason }),
       });
     } finally {
       setReportingId(null);
     }
   }, [reportReason]);
 
-  // ── render reply header inside a message ────────────────────────────────────
+  // ── user popover ────────────────────────────────────────────────────────────
+  const openUserPopover = useCallback((
+    _e: React.MouseEvent<HTMLElement>,
+    userId: string,
+    username: string
+  ) => {
+    if (!isModerator) return;
+    if (userId === user?.id) return;
+    setUserPopover({ userId, username });
+  }, [isModerator, user?.id]);
+
+  // ── render helpers ──────────────────────────────────────────────────────────
   const renderReplyContext = (msg: ChatMessage) => {
     if (!msg.replyTo) return null;
     const parent = chatState.messages.find(m => m.id === msg.replyTo);
@@ -264,22 +367,19 @@ const ChatPanel = () => {
     );
   };
 
-  // ── render mentions inside content ──────────────────────────────────────────
   const renderContent = (content: string) => {
     const parts = content.split(/(@\w+)/g);
     return parts.map((part, i) =>
-      /^@\w+$/.test(part) ? (
-        <span key={i} className="text-azure-400 font-semibold">{part}</span>
-      ) : (
-        <span key={i}>{part}</span>
-      )
+      /^@\w+$/.test(part)
+        ? <span key={i} className="text-azure-400 font-semibold">{part}</span>
+        : <span key={i}>{part}</span>
     );
   };
 
+  // ── render ──────────────────────────────────────────────────────────────────
   return (
     <div ref={panelRef} className="flex flex-col h-full max-h-[calc(100vh-4rem)] min-h-[calc(100vh-4rem)] bg-slate-950 border-l border-slate-800 relative overflow-hidden">
 
-      {/* Users Drawer */}
       <ChatUsersDrawer
         open={drawerOpen}
         onClose={() => setDrawerOpen(false)}
@@ -293,34 +393,19 @@ const ChatPanel = () => {
         <div className="h-0.5 bg-gradient-to-r from-untele via-untele/60 to-transparent" />
         <div className="flex items-center justify-between px-4 py-3 border-b border-slate-800">
           <div className="flex items-center gap-2.5">
-            {/* Users drawer toggle */}
             <button
               onClick={() => setDrawerOpen(prev => !prev)}
-              className={cn(
-                "p-1 -ml-1 transition-colors",
-                drawerOpen ? "text-azure-400" : "text-slate-400 hover:text-slate-100"
-              )}
+              className={cn("p-1 -ml-1 transition-colors", drawerOpen ? "text-azure-400" : "text-slate-400 hover:text-slate-100")}
               title="Show chatters"
             >
               <Users className="w-4 h-4" />
             </button>
             <MessageSquare className="w-4 h-4 text-untele" />
-            <h2 className="text-sm font-black uppercase tracking-widest text-white">
-              Live Chat
-            </h2>
-            <div className={cn(
-              "w-1.5 h-1.5",
-              chatState.isConnected
-                ? "bg-emerald-400 shadow-[0_0_6px_theme(colors.emerald.400)]"
-                : "bg-slate-500"
-            )} />
+            <h2 className="text-sm font-black uppercase tracking-widest text-white">Live Chat</h2>
+            <div className={cn("w-1.5 h-1.5", chatState.isConnected ? "bg-emerald-400 shadow-[0_0_6px_theme(colors.emerald.400)]" : "bg-slate-500")} />
           </div>
-
           <div className="flex items-center gap-3">
-            <div
-              className="flex items-center gap-1 text-slate-300 hover:text-slate-100 transition-colors cursor-help"
-              title="Active chatters"
-            >
+            <div className="flex items-center gap-1 cursor-help" title="Active chatters">
               <Users className="w-3.5 h-3.5 text-azure-400" />
               <span className="text-xs font-medium text-slate-300">{chatState.activeChatters}</span>
             </div>
@@ -328,11 +413,7 @@ const ChatPanel = () => {
               <Eye className="w-3.5 h-3.5 text-emerald-400" />
               <span className="text-xs font-medium text-slate-300">{chatState.totalViewers}</span>
             </div>
-            <Link
-              href="/settings"
-              className="p-1 text-slate-400 hover:text-slate-100 transition-colors"
-              title="Settings"
-            >
+            <Link href="/settings" className="p-1 text-slate-400 hover:text-slate-100 transition-colors" title="Settings">
               <Settings className="w-3.5 h-3.5" />
             </Link>
           </div>
@@ -353,7 +434,7 @@ const ChatPanel = () => {
           </div>
         ) : (
           chatState.messages.map(msg => (
-            <div key={msg.id} className="group relative">
+            <div key={msg.id} data-msg-row="true" className="group relative">
               {msg.type === "system" || msg.type === "announcement" ? (
                 <div className={cn(
                   "text-center text-xs py-1.5 px-3 rounded",
@@ -372,23 +453,36 @@ const ChatPanel = () => {
                 </div>
               ) : (
                 <div className="flex items-start gap-2">
-                  {/* Avatar */}
-                  <div className={cn(
-                    "flex-shrink-0 w-7 h-7 flex items-center justify-center text-white text-xs font-bold",
-                    getAvatarColor(msg.userId)
-                  )}>
-                    {msg.username.charAt(0).toUpperCase()}
-                  </div>
+                  {/* Clickable avatar */}
+                  <button
+                    onClick={e => openUserPopover(e, msg.userId, msg.username)}
+                    className={cn(
+                      "flex-shrink-0 w-7 h-7 flex items-center justify-center text-white text-xs font-bold transition-opacity",
+                      isModerator && msg.userId !== user?.id ? "hover:opacity-75 cursor-pointer" : "cursor-default"
+                    )}
+                    style={{ background: "none", padding: 0, border: "none" }}
+                  >
+                    <div className={cn("w-7 h-7 flex items-center justify-center text-white text-xs font-bold", getAvatarColor(msg.userId))}>
+                      {msg.username.charAt(0).toUpperCase()}
+                    </div>
+                  </button>
 
                   <div className="flex-1 min-w-0">
-                    {/* Reply context */}
                     {renderReplyContext(msg)}
 
-                    {/* Username + badges */}
                     <div className="flex items-baseline gap-1.5 flex-wrap">
-                      <span className={cn("font-semibold text-xs", getUserColor(msg.userId))}>
+                      {/* Clickable username */}
+                      <button
+                        onClick={e => openUserPopover(e, msg.userId, msg.username)}
+                        className={cn(
+                          "font-semibold text-xs",
+                          getUserColor(msg.userId),
+                          isModerator && msg.userId !== user?.id ? "hover:underline cursor-pointer" : "cursor-default"
+                        )}
+                        style={{ background: "none", padding: 0, border: "none" }}
+                      >
                         {msg.username}
-                      </span>
+                      </button>
                       {msg.metadata?.isModerator && (
                         <span className="bg-emerald-600/30 text-emerald-400 border border-emerald-600/40 text-[10px] px-1 font-bold">MOD</span>
                       )}
@@ -400,16 +494,14 @@ const ChatPanel = () => {
                       </span>
                     </div>
 
-                    {/* Content */}
                     <p className="text-slate-200 text-xs mt-0.5 break-words leading-relaxed">
                       {renderContent(msg.content)}
                     </p>
                   </div>
 
-                  {/* Hover actions */}
+                  {/* Hover message actions */}
                   {isAuthenticated && (
                     <div className="flex-shrink-0 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                      {/* Reply */}
                       <button
                         onClick={() => { setReplyTo(msg); inputRef.current?.focus(); }}
                         className="p-1 text-slate-500 hover:text-azure-400 transition-colors"
@@ -418,8 +510,7 @@ const ChatPanel = () => {
                         <CornerDownLeft className="w-3.5 h-3.5" />
                       </button>
 
-                      {/* Report (non-mods, not own message) */}
-                      {!isModerator && msg.userId !== user?.id && (
+                      {msg.userId !== user?.id && (
                         <button
                           onClick={() => setReportingId(msg.id)}
                           className="p-1 text-slate-500 hover:text-amber-400 transition-colors"
@@ -429,25 +520,13 @@ const ChatPanel = () => {
                         </button>
                       )}
 
-                      {/* Delete (mods only) */}
                       {isModerator && (
                         <button
                           onClick={() => handleDeleteMessage(msg.id)}
                           className="p-1 text-slate-500 hover:text-red-400 transition-colors"
-                          title="Delete"
+                          title="Delete message"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      )}
-
-                      {/* Report (mods see it too for logging) */}
-                      {isModerator && msg.userId !== user?.id && (
-                        <button
-                          onClick={() => setReportingId(msg.id)}
-                          className="p-1 text-slate-500 hover:text-amber-400 transition-colors"
-                          title="Flag"
-                        >
-                          <Flag className="w-3.5 h-3.5" />
                         </button>
                       )}
                     </div>
@@ -457,7 +536,7 @@ const ChatPanel = () => {
 
               {/* Inline report dialog */}
               {reportingId === msg.id && (
-                <div className="mt-1.5 ml-9 p-2.5 bg-slate-900 border border-amber-800/50 rounded">
+                <div className="mt-1.5 ml-9 p-2.5 bg-slate-900 border border-amber-800/50">
                   <p className="text-[10px] text-amber-400 font-semibold mb-2">Report this message</p>
                   <select
                     value={reportReason}
@@ -492,11 +571,9 @@ const ChatPanel = () => {
         <div ref={messagesEndRef} />
       </div>
 
-      {/* Input area */}
+      {/* Input */}
       <div className="flex-shrink-0 border-t border-slate-800">
-        {/* Reply preview */}
         {replyTo && <ReplyPreview msg={replyTo} onClear={() => setReplyTo(null)} />}
-
         <div className="p-3">
           {!isAuthenticated ? (
             <div className="text-center py-4">
@@ -510,11 +587,7 @@ const ChatPanel = () => {
           ) : (
             <form onSubmit={handleSendMessage} className="flex gap-2">
               <div className="flex-1 relative">
-                {/* @mention dropdown */}
-                <MentionDropdown
-                  suggestions={mentionSuggestions}
-                  onSelect={handleSelectMention}
-                />
+                <MentionDropdown suggestions={mentionSuggestions} onSelect={handleSelectMention} />
                 <input
                   ref={inputRef}
                   type="text"
@@ -538,7 +611,6 @@ const ChatPanel = () => {
               </button>
             </form>
           )}
-
           {!chatState.isConnected && (
             <p className="mt-2 text-center text-[10px] text-untele/70">Reconnecting…</p>
           )}
@@ -547,6 +619,19 @@ const ChatPanel = () => {
           )}
         </div>
       </div>
+
+      {/* User mod popover — global overlay so it escapes message row stacking context */}
+      {userPopover && (
+        <div className="absolute inset-0 z-40 pointer-events-none">
+          <div className="pointer-events-auto absolute bottom-20 left-3">
+            <UserModPopover
+              target={userPopover}
+              roomId={chatState.roomId ?? "main"}
+              onClose={() => setUserPopover(null)}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 };

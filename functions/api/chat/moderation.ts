@@ -4,7 +4,7 @@
 
 import { createSuccessResponse, createErrorResponse } from "../../lib/response-helpers";
 import { requirePermission } from "../../lib/auth-middleware";
-import { insertModerationAction, upsertModerationProfile } from "../../lib/db";
+import { insertModerationAction, upsertModerationProfile, softDeleteMessage } from "../../lib/db";
 
 interface Env {
   DB: D1Database;
@@ -63,6 +63,7 @@ export async function onRequestPost(context: { request: Request; env: Env }) {
 
     switch (body.action) {
       case "message.delete":
+        await softDeleteMessage(context.env.DB, body.targetId, user.id);
         doResult = await tryDurableObject(context.env, roomId, "moderate", { action: "delete_message", messageId: body.targetId, moderatorId: user.id, reason: body.reason });
         break;
       case "user.timeout":

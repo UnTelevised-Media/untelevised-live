@@ -152,6 +152,16 @@ export async function softDeleteMessage(db: D1Database, messageId: string, delet
   ).bind(deletedBy, messageId).run();
 }
 
+export async function getRecentlyDeletedIds(db: D1Database, roomId: string, since: string): Promise<string[]> {
+  const r = await db.prepare(`
+    SELECT id FROM chat_messages
+    WHERE room_id = ? AND is_deleted = 1 AND timestamp >= ?
+    ORDER BY timestamp DESC
+    LIMIT 100
+  `).bind(roomId, since).all<{ id: string }>();
+  return r.results.map(row => row.id);
+}
+
 // ── Moderation log ────────────────────────────────────────────────────────────
 
 export async function insertModerationAction(db: D1Database, action: {
