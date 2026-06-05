@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { cn } from "@/lib/utils";
 import type { MusicVideoMetadata } from "@/types";
 
@@ -52,17 +51,6 @@ export function MusicVideoOverlay({ metadata, currentTime, duration }: MusicVide
         </div>
       )}
 
-      {/* Bottom-right: RMTV logo — 90px mobile, 116px desktop */}
-      <div className="absolute bottom-2 right-2 z-20">
-        <Image
-          src="/RMTV-Logo.png"
-          alt="RM.tv"
-          width={116}
-          height={58}
-          className="object-contain opacity-90 drop-shadow-md w-[90px] lg:w-[116px]"
-          priority
-        />
-      </div>
     </>
   );
 }

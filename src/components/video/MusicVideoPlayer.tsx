@@ -5,6 +5,7 @@ import { Play, Pause, Volume2, VolumeX, Loader2, AlertTriangle } from "lucide-re
 import { cn } from "@/lib/utils";
 import type { Stream } from "@/types";
 import FileUrlPlayer, { type FileUrlPlayerHandle } from "./FileUrlPlayer";
+import Image from "next/image";
 import { MusicVideoOverlay } from "./MusicVideoOverlay";
 import { useSyncedMusicVideo } from "@/hooks/useSyncedMusicVideo";
 
@@ -117,11 +118,22 @@ export function MusicVideoPlayer({ className }: MusicVideoPlayerProps) {
         className="w-full h-full"
       />
 
-      {/* Overlays: logo + song info */}
+      {/* Song info ticker — bottom-left */}
       <MusicVideoOverlay
         metadata={state.metadata}
         currentTime={currentTime}
         duration={duration}
+      />
+
+      {/* RMTV logo — directly on the video frame, 5px from bottom corner */}
+      <Image
+        src="/RMTV-Logo.png"
+        alt="RM.tv"
+        width={116}
+        height={58}
+        style={{ bottom: 5, right: 8 }}
+        className="absolute z-20 object-contain opacity-90 drop-shadow-md w-[90px] lg:w-[116px]"
+        priority
       />
 
       {/* User controls — top-right, vertical stack, fades in on hover */}
