@@ -7,6 +7,7 @@ import AdminRoleManager from "@/components/admin/AdminRoleManager";
 import StreamManagementPanel from "@/components/admin/StreamManagementPanel";
 import { RmtvControlPanel } from "@/components/admin/RmtvControlPanel";
 import { BroadcastSchedulerPanel } from "@/components/admin/BroadcastSchedulerPanel";
+import { MusicVideoUploader } from "@/components/admin/MusicVideoUploader";
 
 const VideoDisplayManager = dynamic(
   () => import("@/components/video/VideoDisplayManager").then((m) => ({ default: m.VideoDisplayManager })),
@@ -156,6 +157,9 @@ const AdminVideoPage = () => {
 
           {/* RM.tv — music video specific controls */}
           <RmtvControlPanel />
+
+          {/* Music Video Library — upload / manage R2 videos */}
+          <MusicVideoUploader />
 
           {/* Stream Management Panel */}
           <StreamManagementPanel />
