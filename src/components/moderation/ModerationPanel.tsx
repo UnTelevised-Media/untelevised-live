@@ -84,17 +84,11 @@ const ModerationPanel = ({
         const result = (await response.json()) as {
           success?: boolean;
           error?: string;
-          data?: {
-            totalModerationActions?: number;
-            actionsToday?: number;
-            activeTimeouts?: number;
-            activeBans?: number;
-            pendingAppeals?: number;
-            actionsByType?: Record<string, number>;
-          };
+          data?: Record<string, unknown>;
         };
         if (result.success && result.data) {
-          const d = result.data;
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          const d = result.data as any;
           setStats({
             totalActions: d.totalActions ?? d.totalModerationActions ?? 0,
             actionsToday: d.actionsToday ?? 0,
