@@ -15,7 +15,7 @@ import { MusicVideoPlayer } from "./MusicVideoPlayer";
 import { useVideoMode } from "@/hooks/useVideoMode";
 import { useScheduleAutoplay } from "@/hooks/useScheduleAutoplay";
 import { cn } from "@/lib/utils";
-import { AlertTriangle, Monitor, Grid3X3 } from "lucide-react";
+import { AlertTriangle, Monitor, Grid3X3, Tv2, CalendarClock } from "lucide-react";
 
 interface VideoDisplayManagerProps {
   className?: string;
@@ -74,6 +74,15 @@ export const VideoDisplayManager = ({
     console.error("Video display error:", errorMessage);
   }, []);
 
+  // Exit music video mode: clear manual flag OR disable schedule toggle
+  const handleExitMusicVideo = useCallback(() => {
+    if (manualMvMode) {
+      setManualMvMode(false);
+    } else {
+      setAutoPlayBySchedule(false);
+    }
+  }, [manualMvMode, setAutoPlayBySchedule]);
+
   if (!currentMode) {
     return (
       <div className={cn("relative w-full h-full", className)}>
@@ -93,7 +102,7 @@ export const VideoDisplayManager = ({
       return (
         <MusicVideoPlayer
           className="w-full h-full"
-          onExit={manualMvMode ? () => setManualMvMode(false) : undefined}
+          onExit={handleExitMusicVideo}
         />
       );
     }
@@ -182,12 +191,18 @@ export const VideoDisplayManager = ({
       {showModeIndicator && (
         <div className="absolute top-3 left-3 z-30">
           <div className="glass-dark flex items-center gap-2 px-3 py-1.5 text-xs font-black uppercase tracking-widest text-slate-300 border border-slate-700/50">
-            {currentMode.mode === "primary" ? (
+            {isMusicVideoActive ? (
+              <Tv2 className="w-3.5 h-3.5 text-orange-400" />
+            ) : currentMode.mode === "primary" ? (
               <Monitor className="w-3.5 h-3.5 text-untele" />
             ) : (
               <Grid3X3 className="w-3.5 h-3.5 text-untele" />
             )}
-            {currentMode.mode === "primary" ? "Primary" : "Stream Wall"}
+            {isMusicVideoActive
+              ? "RM.tv"
+              : currentMode.mode === "primary"
+              ? "Primary"
+              : "Stream Wall"}
           </div>
         </div>
       )}
@@ -218,6 +233,40 @@ export const VideoDisplayManager = ({
             title="Stream Wall"
           >
             <Grid3X3 className="w-4 h-4" />
+          </button>
+        </div>
+      )}
+
+      {/* RM.tv floating controls — shown in stream-wall mode when not in music video mode.
+          In primary mode these controls live inside PrimaryVideoPlayer's settings panel. */}
+      {!isMusicVideoActive && currentMode.mode === "stream-wall" && (
+        <div className="absolute bottom-3 right-3 z-30 flex flex-col items-end gap-1.5">
+          <div className="glass-dark flex items-center gap-2 px-3 py-1.5 border border-slate-700/50">
+            <div className="flex items-center gap-1.5">
+              <CalendarClock className="w-3.5 h-3.5 text-slate-400" />
+              <span className="text-xs text-slate-300">Auto Play by Schedule</span>
+            </div>
+            <button
+              onClick={() => setAutoPlayBySchedule(!autoPlayBySchedule)}
+              className={cn(
+                "relative inline-flex h-4 w-8 items-center rounded-full transition-colors",
+                autoPlayBySchedule ? "bg-orange-500" : "bg-slate-700"
+              )}
+            >
+              <span
+                className={cn(
+                  "inline-block h-2.5 w-2.5 transform rounded-full bg-white transition-transform",
+                  autoPlayBySchedule ? "translate-x-4" : "translate-x-1"
+                )}
+              />
+            </button>
+          </div>
+          <button
+            onClick={() => setManualMvMode(true)}
+            className="glass-dark flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold uppercase tracking-widest text-orange-400 border border-orange-500/40 hover:border-orange-500/80 transition-colors"
+          >
+            <Tv2 className="w-3.5 h-3.5" />
+            Play Music Videos
           </button>
         </div>
       )}
