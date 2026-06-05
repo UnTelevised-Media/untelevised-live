@@ -26,7 +26,7 @@ export function MusicVideoOverlay({ metadata, currentTime, duration }: MusicVide
       {metadata && (
         <div
           className={cn(
-            "absolute bottom-16 left-4 z-20 max-w-sm transition-opacity duration-300",
+            "absolute bottom-4 left-4 z-20 max-w-sm transition-opacity duration-300",
             tickerVisible ? "opacity-100" : "opacity-0 pointer-events-none"
           )}
         >
@@ -52,14 +52,14 @@ export function MusicVideoOverlay({ metadata, currentTime, duration }: MusicVide
         </div>
       )}
 
-      {/* Bottom-right: RMTV logo — +40% (was 64×32 → 90×45) */}
-      <div className="absolute bottom-16 right-4 z-20">
+      {/* Bottom-right: RMTV logo — 90px mobile, 116px desktop */}
+      <div className="absolute bottom-4 right-4 z-20">
         <Image
           src="/RMTV-Logo.png"
           alt="RM.tv"
-          width={90}
-          height={45}
-          className="object-contain opacity-90 drop-shadow-md"
+          width={116}
+          height={58}
+          className="object-contain opacity-90 drop-shadow-md w-[90px] lg:w-[116px]"
           priority
         />
       </div>
