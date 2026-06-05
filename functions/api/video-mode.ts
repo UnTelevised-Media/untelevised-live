@@ -11,7 +11,7 @@ interface Env {
 }
 
 interface VideoMode {
-  mode: "primary" | "stream-wall";
+  mode: "primary" | "offline" | "scheduler" | "stream-intake" | "stream-wall" | "music-video";
   primaryVideo?: {
     streamUrl: string;
     title: string;

@@ -14,7 +14,7 @@ interface Env {
 }
 
 interface VideoMode {
-  mode: "primary" | "stream-wall";
+  mode: "primary" | "offline" | "scheduler" | "stream-intake" | "stream-wall" | "music-video";
   primaryVideo?: {
     streamUrl: string;
     title: string;
@@ -205,9 +205,13 @@ export async function onRequestPatch(context: { request: Request; env: Env }) {
       ...body,
     };
 
+    // Preserve the current mode; only default to "primary" if no mode is stored
+    const resolvedMode: VideoMode["mode"] =
+      currentMode.mode === "stream-wall" ? "stream-intake" : (currentMode.mode || "primary");
+
     const updatedMode: VideoMode = {
       ...currentMode,
-      mode: "primary",
+      mode: resolvedMode,
       primaryVideo: updatedPrimaryVideo,
       lastUpdated: new Date().toISOString(),
       updatedBy: authResult.auth.user.username,

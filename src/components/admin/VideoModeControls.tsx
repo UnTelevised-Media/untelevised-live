@@ -8,20 +8,33 @@ import {
   StreamWallConfig,
   LayoutTemplate,
 } from "@/types";
-import { useVideoMode } from "@/hooks/useVideoMode";
+
+// Default configs used when stored D1 data has no sub-config yet
+const FALLBACK_PRIMARY_VIDEO: PrimaryVideoConfig = {
+  streamUrl: "",
+  title: "UnTelevised Live",
+  autoplay: true,
+  controls: true,
+  muted: true,
+};
+import { useVideoMode, createDefaultVideoModeConfig } from "@/hooks/useVideoMode";
 import { useStream } from "@/stores/stream-store";
 import PrimaryVideoControls from "./PrimaryVideoControls";
 import StreamWallControls from "./StreamWallControls";
+import { BroadcastSchedulerPanel } from "./BroadcastSchedulerPanel";
+import { RmtvControlPanel } from "./RmtvControlPanel";
 import { cn } from "@/lib/utils";
 import {
-  Monitor,
   Grid3X3,
-  Settings,
   RefreshCw,
   Check,
   X,
   AlertTriangle,
   WifiOff,
+  CalendarClock,
+  Music,
+  MonitorPlay,
+  ChevronRight,
 } from "lucide-react";
 
 interface VideoModeControlsProps {
@@ -29,6 +42,79 @@ interface VideoModeControlsProps {
   onModeChange?: (mode: VideoDisplayMode) => void;
   onConfigUpdate?: (config: VideoModeConfig) => void;
 }
+
+// ─── Mode definitions ──────────────────────────────────────────────────────────
+
+interface ModeOption {
+  mode: VideoDisplayMode;
+  label: string;
+  description: string;
+  icon: React.ElementType;
+  accent: string;       // tailwind bg class for active state
+  accentBorder: string; // tailwind border class for active state
+  accentText: string;   // icon/text color when active
+  iconColor: string;    // icon color when inactive
+}
+
+const MODE_OPTIONS: ModeOption[] = [
+  {
+    mode: "offline",
+    label: "Offline",
+    description: "Station is off the air. Viewers see the offline screen.",
+    icon: WifiOff,
+    accent: "bg-red-700",
+    accentBorder: "border-red-600/60",
+    accentText: "text-white",
+    iconColor: "text-red-400",
+  },
+  {
+    mode: "scheduler",
+    label: "Scheduler",
+    description: "Schedule-driven broadcast. Content switches automatically.",
+    icon: CalendarClock,
+    accent: "bg-blue-700",
+    accentBorder: "border-blue-600/60",
+    accentText: "text-white",
+    iconColor: "text-blue-400",
+  },
+  {
+    mode: "stream-intake",
+    label: "Stream Intake",
+    description: "Live HLS, DASH, social media intake, or file URL player.",
+    icon: MonitorPlay,
+    accent: "bg-untele",
+    accentBorder: "border-untele/60",
+    accentText: "text-white",
+    iconColor: "text-untele",
+  },
+  {
+    mode: "stream-wall",
+    label: "Stream Wall",
+    description: "Multi-stream grid — broadcast multiple feeds at once.",
+    icon: Grid3X3,
+    accent: "bg-purple-700",
+    accentBorder: "border-purple-600/60",
+    accentText: "text-white",
+    iconColor: "text-purple-400",
+  },
+  {
+    mode: "music-video",
+    label: "Music Video Feed",
+    description: "Continuous RM.tv music video rotation for all viewers.",
+    icon: Music,
+    accent: "bg-orange-600",
+    accentBorder: "border-orange-500/60",
+    accentText: "text-white",
+    iconColor: "text-orange-400",
+  },
+];
+
+// Map backward-compat "primary" to "stream-intake" for the UI
+function normalizeMode(mode: VideoDisplayMode): VideoDisplayMode {
+  return mode === "primary" ? "stream-intake" : mode;
+}
+
+// ─── Component ────────────────────────────────────────────────────────────────
 
 const VideoModeControls = ({
   className,
@@ -48,36 +134,24 @@ const VideoModeControls = ({
 
   const { getAllStreams } = useStream();
 
-  const [availableLayouts, setAvailableLayouts] = useState<LayoutTemplate[]>(
-    []
-  );
+  const [availableLayouts, setAvailableLayouts] = useState<LayoutTemplate[]>([]);
   const [selectedStreams, setSelectedStreams] = useState<string[]>([]);
   const [isEditing, setIsEditing] = useState(false);
   const [localConfig, setLocalConfig] = useState<VideoModeConfig | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
-  // Use ref to avoid dependency issues
   const localConfigRef = useRef<VideoModeConfig | null>(null);
 
-  // Update ref when localConfig changes
   useEffect(() => {
     localConfigRef.current = localConfig;
   }, [localConfig]);
 
-  // Load available layouts
   useEffect(() => {
-    const loadLayouts = async () => {
-      try {
-        const layouts = await getAvailableLayouts();
-        setAvailableLayouts(layouts);
-      } catch (error) {
-        console.error("Failed to load layouts:", error);
-      }
-    };
-    loadLayouts();
+    getAvailableLayouts()
+      .then(setAvailableLayouts)
+      .catch((err) => console.error("Failed to load layouts:", err));
   }, [getAvailableLayouts]);
 
-  // Sync local config with current mode
   useEffect(() => {
     if (currentMode) {
       setLocalConfig(currentMode);
@@ -87,14 +161,21 @@ const VideoModeControls = ({
     }
   }, [currentMode]);
 
+  const activeMode: VideoDisplayMode = normalizeMode(
+    currentMode?.mode ?? "stream-intake"
+  );
+
+  // ── Mode switching ──────────────────────────────────────────────────────────
+
   const handleModeSwitch = useCallback(
     async (mode: VideoDisplayMode) => {
       try {
         setIsSaving(true);
         await switchMode(mode);
+        setIsEditing(false);
         onModeChange?.(mode);
-      } catch (error) {
-        console.error("Failed to switch mode:", error);
+      } catch (err) {
+        console.error("Failed to switch mode:", err);
       } finally {
         setIsSaving(false);
       }
@@ -102,24 +183,29 @@ const VideoModeControls = ({
     [switchMode, onModeChange]
   );
 
-  const handleSaveConfig = useCallback(async () => {
-    if (!localConfig) {
-      return;
-    }
+  // ── Config editing ──────────────────────────────────────────────────────────
 
+  const handleSaveConfig = useCallback(async () => {
+    if (!localConfig) return;
     try {
       setIsSaving(true);
-
-      if (localConfig.mode === "primary" && localConfig.primaryVideo) {
+      if (
+        (localConfig.mode === "primary" ||
+          localConfig.mode === "stream-intake" ||
+          localConfig.mode === "scheduler") &&
+        localConfig.primaryVideo
+      ) {
         await updatePrimaryVideo(localConfig.primaryVideo);
-      } else if (localConfig.mode === "stream-wall" && localConfig.streamWall) {
+      } else if (
+        localConfig.mode === "stream-wall" &&
+        localConfig.streamWall
+      ) {
         await updateStreamWall(localConfig.streamWall);
       }
-
       setIsEditing(false);
       onConfigUpdate?.(localConfig);
-    } catch (error) {
-      console.error("Failed to save configuration:", error);
+    } catch (err) {
+      console.error("Failed to save configuration:", err);
     } finally {
       setIsSaving(false);
     }
@@ -130,44 +216,13 @@ const VideoModeControls = ({
     setIsEditing(false);
   }, [currentMode]);
 
-  const handleGoOffline = useCallback(async () => {
-    if (!currentMode) {
-      return;
-    }
-
-    try {
-      setIsSaving(true);
-
-      // Set stream URL to empty to trigger offline mode
-      if (currentMode.mode === "primary" && currentMode.primaryVideo) {
-        await updatePrimaryVideo({
-          ...currentMode.primaryVideo,
-          streamUrl: "",
-        });
-      }
-
-      onModeChange?.(currentMode.mode);
-    } catch (error) {
-      console.error("Failed to go offline:", error);
-    } finally {
-      setIsSaving(false);
-    }
-  }, [currentMode, updatePrimaryVideo, onModeChange]);
-
   const handlePrimaryVideoChange = useCallback(
     (updates: Partial<PrimaryVideoConfig>) => {
       const current = localConfigRef.current;
-      if (!current || current.mode !== "primary") {
-        return;
-      }
-
+      if (!current) return;
       setLocalConfig({
-        ...current!,
-        mode: "primary",
-        primaryVideo: {
-          ...current!.primaryVideo!,
-          ...updates,
-        },
+        ...current,
+        primaryVideo: { ...(current.primaryVideo ?? FALLBACK_PRIMARY_VIDEO), ...updates },
       });
     },
     []
@@ -176,49 +231,46 @@ const VideoModeControls = ({
   const handleStreamWallChange = useCallback(
     (updates: Partial<StreamWallConfig>) => {
       const current = localConfigRef.current;
-      if (!current || current.mode !== "stream-wall") {
-        return;
-      }
-
+      if (!current || current.mode !== "stream-wall") return;
       setLocalConfig({
-        ...current!,
+        ...current,
         mode: "stream-wall",
-        streamWall: {
-          ...current!.streamWall!,
-          ...updates,
-        },
+        streamWall: { ...current.streamWall!, ...updates },
       });
     },
     []
   );
 
   const handleLayoutSelect = useCallback(
-    (layout: LayoutTemplate) => {
-      handleStreamWallChange({ layoutTemplate: layout });
-    },
+    (layout: LayoutTemplate) => handleStreamWallChange({ layoutTemplate: layout }),
     [handleStreamWallChange]
   );
 
   const handleStreamToggle = useCallback(
     (streamId: string) => {
-      const newSelectedStreams = selectedStreams.includes(streamId)
+      const next = selectedStreams.includes(streamId)
         ? selectedStreams.filter((id) => id !== streamId)
         : [...selectedStreams, streamId];
-
-      setSelectedStreams(newSelectedStreams);
-      handleStreamWallChange({ selectedStreams: newSelectedStreams });
+      setSelectedStreams(next);
+      handleStreamWallChange({ selectedStreams: next });
     },
     [selectedStreams, handleStreamWallChange]
   );
 
+  // Fallback sub-configs so sub-panels always render even on first-switch
+  const effectivePrimaryVideo =
+    localConfig?.primaryVideo ?? FALLBACK_PRIMARY_VIDEO;
+  const effectiveStreamWall =
+    localConfig?.streamWall ?? createDefaultVideoModeConfig("stream-wall").streamWall!;
+
+  // ── Loading / error states ──────────────────────────────────────────────────
+
   if (isLoading) {
     return (
       <div className={cn("p-6 bg-slate-900 rounded-lg", className)}>
-        <div className="flex items-center justify-center">
-          <RefreshCw className="w-6 h-6 animate-spin text-untele" />
-          <span className="ml-2 text-slate-300">
-            Loading video configuration...
-          </span>
+        <div className="flex items-center justify-center gap-2">
+          <RefreshCw className="w-5 h-5 animate-spin text-untele" />
+          <span className="text-slate-300">Loading video configuration…</span>
         </div>
       </div>
     );
@@ -227,13 +279,13 @@ const VideoModeControls = ({
   if (error) {
     return (
       <div className={cn("p-6 bg-slate-900 rounded-lg", className)}>
-        <div className="flex items-center text-red-400">
-          <AlertTriangle className="w-6 h-6 mr-2" />
-          <span>Error: {error}</span>
+        <div className="flex items-center text-red-400 gap-2 mb-4">
+          <AlertTriangle className="w-5 h-5 shrink-0" />
+          <span>{error}</span>
         </div>
         <button
           onClick={refreshConfig}
-          className="mt-4 px-4 py-2 bg-untele text-white rounded-lg hover:bg-red-700 transition-colors"
+          className="px-4 py-2 bg-untele text-white rounded-lg hover:bg-red-700 transition-colors text-sm"
         >
           Retry
         </button>
@@ -241,58 +293,27 @@ const VideoModeControls = ({
     );
   }
 
-  if (!currentMode) {
-    return (
-      <div className={cn("p-6 bg-slate-900 rounded-lg", className)}>
-        <div className="text-center">
-          <Settings className="w-12 h-12 mx-auto mb-4 text-slate-400" />
-          <h3 className="text-lg font-black text-white mb-2">
-            No Video Mode Configured
-          </h3>
-          <p className="text-slate-400 mb-6">
-            Choose a video display mode to get started
-          </p>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <button
-              onClick={() => handleModeSwitch("primary")}
-              disabled={isSaving}
-              className="p-4 bg-slate-800 hover:bg-slate-700 rounded-lg border border-slate-700 hover:border-untele/40 transition-colors disabled:opacity-50"
-            >
-              <Monitor className="w-8 h-8 mx-auto mb-2 text-untele" />
-              <h4 className="font-semibold text-white">Primary Video</h4>
-              <p className="text-sm text-slate-400">Single main video feed</p>
-            </button>
-
-            <button
-              onClick={() => handleModeSwitch("stream-wall")}
-              disabled={isSaving}
-              className="p-4 bg-slate-800 hover:bg-slate-700 rounded-lg border border-slate-700 hover:border-untele/40 transition-colors disabled:opacity-50"
-            >
-              <Grid3X3 className="w-8 h-8 mx-auto mb-2 text-untele" />
-              <h4 className="font-semibold text-white">Stream Wall</h4>
-              <p className="text-sm text-slate-400">
-                Multiple video feeds in a grid
-              </p>
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
+  // ── Render ──────────────────────────────────────────────────────────────────
 
   return (
     <div className={cn("space-y-6", className)}>
-      {/* Mode Selector */}
-      <div className="bg-slate-900 rounded-lg p-6">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-lg font-black text-white">
-            Video Display Mode
-          </h3>
-          <div className="flex items-center space-x-4">
-            {/* Edit Mode Toggle */}
-            <div className="flex items-center space-x-2">
-              <span className="text-sm text-slate-300">Edit Mode</span>
+
+      {/* ── Main Mode Selector ──────────────────────────────────────────────── */}
+      <div className="bg-slate-950 border border-slate-800 p-6">
+        <div className="flex items-center justify-between mb-5">
+          <div>
+            <h3 className="text-base font-black uppercase tracking-widest text-white">
+              Broadcast Mode
+            </h3>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Choose what viewers see right now
+            </p>
+          </div>
+
+          {/* Edit/Save/Cancel controls — only for modes with sub-config */}
+          {(activeMode === "stream-intake" || activeMode === "stream-wall") && (
+            <div className="flex items-center gap-2">
+              <span className="text-sm text-slate-400">Edit</span>
               <button
                 onClick={() => setIsEditing(!isEditing)}
                 disabled={isSaving}
@@ -308,115 +329,122 @@ const VideoModeControls = ({
                   )}
                 />
               </button>
-            </div>
 
-            {/* Action Buttons */}
-            {isEditing && (
-              <div className="flex items-center space-x-2">
-                <button
-                  onClick={handleCancelEdit}
-                  disabled={isSaving}
-                  className="flex items-center space-x-2 px-3 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-lg transition-colors disabled:opacity-50"
-                >
-                  <X className="w-4 h-4" />
-                  <span className="text-sm font-medium">Cancel</span>
-                </button>
-                <button
-                  onClick={handleSaveConfig}
-                  disabled={isSaving}
-                  className="flex items-center space-x-2 px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg transition-colors disabled:opacity-50"
-                >
-                  {isSaving ? (
-                    <RefreshCw className="w-4 h-4 animate-spin" />
-                  ) : (
-                    <Check className="w-4 h-4" />
-                  )}
-                  <span className="text-sm font-medium">
-                    {isSaving ? "Saving..." : "Save Changes"}
+              {isEditing && (
+                <div className="flex items-center gap-2 ml-2">
+                  <button
+                    onClick={handleCancelEdit}
+                    disabled={isSaving}
+                    className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-white rounded-lg text-sm disabled:opacity-50"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                    Cancel
+                  </button>
+                  <button
+                    onClick={handleSaveConfig}
+                    disabled={isSaving}
+                    className="flex items-center gap-1.5 px-4 py-1.5 bg-green-600 hover:bg-green-700 text-white rounded-lg text-sm disabled:opacity-50"
+                  >
+                    {isSaving
+                      ? <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                      : <Check className="w-3.5 h-3.5" />}
+                    {isSaving ? "Saving…" : "Save"}
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* 5-mode tile grid */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          {MODE_OPTIONS.map((opt) => {
+            const Icon = opt.icon;
+            const isActive = activeMode === opt.mode;
+            return (
+              <button
+                key={opt.mode}
+                onClick={() => !isSaving && handleModeSwitch(opt.mode)}
+                disabled={isSaving}
+                title={opt.description}
+                className={cn(
+                  "relative flex flex-col items-start gap-2 p-4 border rounded-lg text-left transition-all disabled:opacity-50",
+                  isActive
+                    ? `${opt.accent} ${opt.accentBorder} ${opt.accentText} shadow-lg`
+                    : "bg-slate-900 border-slate-700 text-slate-300 hover:border-slate-500 hover:bg-slate-800"
+                )}
+              >
+                {/* Active indicator */}
+                {isActive && (
+                  <span className="absolute top-2 right-2 flex h-2 w-2">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-60" />
+                    <span className="relative inline-flex rounded-full h-2 w-2 bg-white" />
                   </span>
-                </button>
-              </div>
-            )}
-          </div>
+                )}
+
+                <Icon
+                  className={cn(
+                    "w-5 h-5",
+                    isActive ? "text-white" : opt.iconColor
+                  )}
+                />
+                <div>
+                  <p className={cn("text-sm font-black uppercase tracking-wide", isActive ? "text-white" : "text-slate-200")}>
+                    {opt.label}
+                  </p>
+                  <p className={cn("text-xs mt-0.5 leading-snug", isActive ? "text-white/70" : "text-slate-500")}>
+                    {opt.description}
+                  </p>
+                </div>
+              </button>
+            );
+          })}
         </div>
 
-        <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-3">
-            <div
-              className={cn(
-                "p-3 rounded-lg border",
-                currentMode.mode === "primary"
-                  ? "bg-untele border-untele/40 text-white"
-                  : "bg-slate-800 border-slate-700 text-slate-300"
-              )}
-            >
-              {currentMode.mode === "primary" ? (
-                <Monitor className="w-6 h-6" />
-              ) : (
-                <Grid3X3 className="w-6 h-6" />
-              )}
-            </div>
-            <div>
-              <h3 className="font-medium text-white">
-                {currentMode.mode === "primary"
-                  ? "Primary Video Mode"
-                  : "Stream Wall Mode"}
-              </h3>
-              <p className="text-sm text-slate-400">
-                {currentMode.mode === "primary"
-                  ? "Single main video feed"
-                  : "Multiple video feeds in a grid"}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center space-x-2">
-            {currentMode.mode === "primary" && (
-              <button
-                onClick={() => handleModeSwitch("stream-wall")}
-                disabled={isSaving}
-                className="flex items-center space-x-2 px-4 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 hover:border-untele/40 text-slate-300 hover:text-white rounded-lg transition-colors disabled:opacity-50"
-              >
-                <Grid3X3 className="w-4 h-4" />
-                <span className="text-sm font-medium">Open Stream Wall</span>
-              </button>
-            )}
-
-            {currentMode.mode === "stream-wall" && (
-              <button
-                onClick={() => handleModeSwitch("primary")}
-                disabled={isSaving}
-                className="flex items-center space-x-2 px-4 py-2 bg-slate-800 hover:bg-slate-700 border border-slate-700 hover:border-untele/40 text-slate-300 hover:text-white rounded-lg transition-colors disabled:opacity-50"
-              >
-                <Monitor className="w-4 h-4" />
-                <span className="text-sm font-medium">Switch to Primary Video</span>
-              </button>
-            )}
-
-            <button
-              onClick={handleGoOffline}
-              disabled={isSaving}
-              className="flex items-center space-x-2 px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors disabled:opacity-50"
-            >
-              <WifiOff className="w-4 h-4" />
-              <span className="text-sm font-medium">Go Offline</span>
-            </button>
-          </div>
-        </div>
+        {/* Last-updated footer */}
+        {currentMode?.lastUpdated && (
+          <p className="mt-4 text-[11px] text-slate-600">
+            Last updated{" "}
+            {new Date(currentMode.lastUpdated).toLocaleString()}
+            {currentMode.updatedBy && ` by ${currentMode.updatedBy}`}
+          </p>
+        )}
       </div>
 
-      {/* Mode-specific Configuration */}
-      {currentMode.mode === "primary" && localConfig?.primaryVideo && (
+      {/* ── Mode-specific sub-panel ─────────────────────────────────────────── */}
+
+      {/* Offline — informational only */}
+      {activeMode === "offline" && (
+        <div className="bg-slate-950 border border-red-900/40 p-6">
+          <div className="flex items-center gap-3 mb-3">
+            <WifiOff className="w-5 h-5 text-red-400 shrink-0" />
+            <h4 className="text-base font-black uppercase tracking-widest text-white">
+              Station Offline
+            </h4>
+          </div>
+          <p className="text-sm text-slate-400">
+            Viewers are seeing the offline screen. Select a different mode above
+            to resume broadcasting.
+          </p>
+        </div>
+      )}
+
+      {/* Scheduler */}
+      {activeMode === "scheduler" && <BroadcastSchedulerPanel />}
+
+      {/* Stream Intake — always show; falls back to defaults if no config stored yet */}
+      {activeMode === "stream-intake" && (
         <PrimaryVideoControls
-          config={localConfig.primaryVideo}
+          config={effectivePrimaryVideo}
           isEditing={isEditing}
           onChange={handlePrimaryVideoChange}
         />
       )}
 
-      {currentMode.mode === "stream-wall" && localConfig?.streamWall && (
+      {/* Stream Wall — falls back to default layout if no config stored yet */}
+      {activeMode === "stream-wall" && (
         <StreamWallControls
-          config={localConfig.streamWall}
+          config={effectiveStreamWall}
           availableLayouts={availableLayouts}
           availableStreams={getAllStreams()}
           selectedStreams={selectedStreams}
@@ -427,13 +455,24 @@ const VideoModeControls = ({
         />
       )}
 
-      {/* Configuration Info */}
-      <div className="bg-slate-900 rounded-lg p-4">
-        <div className="flex items-center justify-between text-sm text-slate-400">
-          <span>Last updated: {currentMode.lastUpdated.toLocaleString()}</span>
-          {currentMode.updatedBy && <span>by {currentMode.updatedBy}</span>}
+      {/* Music Video Feed */}
+      {activeMode === "music-video" && (
+        <div className="space-y-4">
+          <RmtvControlPanel />
+          <div className="bg-slate-950 border border-slate-800 p-4 flex items-center justify-between">
+            <span className="text-sm text-slate-400">
+              Manage the music video library
+            </span>
+            <a
+              href="/admin/music-library"
+              className="flex items-center gap-1.5 text-sm text-orange-400 hover:text-orange-300 transition-colors"
+            >
+              Open Music Library
+              <ChevronRight className="w-4 h-4" />
+            </a>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 };

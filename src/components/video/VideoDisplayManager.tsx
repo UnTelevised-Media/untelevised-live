@@ -18,7 +18,7 @@ import { useScheduleAutoplay } from "@/hooks/useScheduleAutoplay";
 import { useSyncedMusicVideo } from "@/hooks/useSyncedMusicVideo";
 import { useUser } from "@/stores/user-store";
 import { cn } from "@/lib/utils";
-import { AlertTriangle, Monitor, Grid3X3, Tv2, CalendarClock } from "lucide-react";
+import { AlertTriangle, Monitor, Grid3X3, Tv2, CalendarClock, WifiOff, Music } from "lucide-react";
 
 interface VideoDisplayManagerProps {
   className?: string;
@@ -50,8 +50,9 @@ export const VideoDisplayManager = ({
   );
   const isAdmin = ["admin", "owner"].includes(userState.currentUser?.role ?? "");
 
-  // True source of music video active state: server KV via synced hook
-  const isMusicVideoActive = syncState?.isActive === true;
+  // Music video is active when the server KV session is running OR the mode is explicitly set
+  const isMusicVideoActive =
+    syncState?.isActive === true || currentMode?.mode === "music-video";
 
   // Schedule-triggered start — only admins can write to the server session
   useEffect(() => {
@@ -122,7 +123,19 @@ export const VideoDisplayManager = ({
 
   const renderVideoDisplay = () => {
     switch (currentMode.mode) {
+      case "offline":
+        return <OfflineFallback className="w-full h-full" showControls={false} />;
+
+      case "music-video":
+        return (
+          <div className="w-full h-full min-h-[400px]">
+            <MusicVideoPlayer className="w-full h-full" />
+          </div>
+        );
+
       case "primary":
+      case "stream-intake":
+      case "scheduler":
         if (!currentMode.primaryVideo) {
           return (
             <div className="flex items-center justify-center h-full bg-black text-slate-500">
@@ -131,7 +144,7 @@ export const VideoDisplayManager = ({
                   <Monitor className="w-8 h-8 opacity-40" />
                 </div>
                 <h3 className="text-base font-black uppercase tracking-widest text-slate-300 mb-1">No Stream Configured</h3>
-                <p className="text-sm text-slate-600">Configure the primary video in the admin dashboard</p>
+                <p className="text-sm text-slate-600">Configure the stream source in the admin dashboard</p>
               </div>
             </div>
           );
@@ -193,10 +206,17 @@ export const VideoDisplayManager = ({
       {showModeIndicator && (
         <div className="absolute top-3 left-3 z-30">
           <div className="glass-dark flex items-center gap-2 px-3 py-1.5 text-xs font-black uppercase tracking-widest text-slate-300 border border-slate-700/50">
-            {currentMode.mode === "primary"
-              ? <Monitor className="w-3.5 h-3.5 text-untele" />
-              : <Grid3X3 className="w-3.5 h-3.5 text-untele" />}
-            {currentMode.mode === "primary" ? "Primary" : "Stream Wall"}
+            {(currentMode.mode === "primary" || currentMode.mode === "stream-intake") && <Monitor className="w-3.5 h-3.5 text-untele" />}
+            {currentMode.mode === "scheduler" && <CalendarClock className="w-3.5 h-3.5 text-blue-400" />}
+            {currentMode.mode === "stream-wall" && <Grid3X3 className="w-3.5 h-3.5 text-purple-400" />}
+            {currentMode.mode === "offline" && <WifiOff className="w-3.5 h-3.5 text-red-400" />}
+            {currentMode.mode === "music-video" && <Music className="w-3.5 h-3.5 text-orange-400" />}
+            {(currentMode.mode === "primary" || currentMode.mode === "stream-intake") ? "Stream Intake" :
+             currentMode.mode === "scheduler" ? "Scheduler" :
+             currentMode.mode === "stream-wall" ? "Stream Wall" :
+             currentMode.mode === "offline" ? "Offline" :
+             currentMode.mode === "music-video" ? "Music Video" :
+             currentMode.mode}
           </div>
         </div>
       )}
@@ -204,21 +224,29 @@ export const VideoDisplayManager = ({
       {/* Mode switch (admin) */}
       {allowModeSwitch && (
         <div className="absolute top-3 right-3 z-30 flex gap-1">
-          <button onClick={() => handleModeSwitch("primary")}
+          <button onClick={() => handleModeSwitch("stream-intake")}
             className={cn("p-2 rounded-lg transition-all text-sm",
-              currentMode.mode === "primary"
+              currentMode.mode === "stream-intake" || currentMode.mode === "primary"
                 ? "bg-untele text-white shadow-[0_0_12px_theme(colors.untele/50%)]"
                 : "glass-dark text-slate-400 hover:text-white border border-slate-700/50"
-            )} title="Primary Video">
+            )} title="Stream Intake">
             <Monitor className="w-4 h-4" />
           </button>
           <button onClick={() => handleModeSwitch("stream-wall")}
             className={cn("p-2 rounded-lg transition-all",
               currentMode.mode === "stream-wall"
-                ? "bg-untele text-white shadow-[0_0_12px_theme(colors.untele/50%)]"
+                ? "bg-purple-600 text-white shadow-[0_0_12px_theme(colors.purple.600/50%)]"
                 : "glass-dark text-slate-400 hover:text-white border border-slate-700/50"
             )} title="Stream Wall">
             <Grid3X3 className="w-4 h-4" />
+          </button>
+          <button onClick={() => handleModeSwitch("offline")}
+            className={cn("p-2 rounded-lg transition-all",
+              currentMode.mode === "offline"
+                ? "bg-red-700 text-white"
+                : "glass-dark text-slate-400 hover:text-white border border-slate-700/50"
+            )} title="Go Offline">
+            <WifiOff className="w-4 h-4" />
           </button>
         </div>
       )}

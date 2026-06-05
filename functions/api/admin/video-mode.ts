@@ -13,8 +13,25 @@ interface Env {
   "UNTELEVISED-LIVE"?: AnalyticsEngineDataset;
 }
 
+type VideoDisplayMode =
+  | "primary"
+  | "offline"
+  | "scheduler"
+  | "stream-intake"
+  | "stream-wall"
+  | "music-video";
+
+const VALID_MODES: VideoDisplayMode[] = [
+  "primary",
+  "offline",
+  "scheduler",
+  "stream-intake",
+  "stream-wall",
+  "music-video",
+];
+
 interface VideoMode {
-  mode: "primary" | "stream-wall";
+  mode: VideoDisplayMode;
   primaryVideo?: {
     streamUrl: string;
     title: string;
@@ -41,7 +58,7 @@ interface VideoMode {
 }
 
 interface UpdateVideoModeRequest {
-  mode: "primary" | "stream-wall";
+  mode: VideoDisplayMode;
   primaryVideo?: VideoMode["primaryVideo"];
   streamWall?: VideoMode["streamWall"];
 }
@@ -114,11 +131,11 @@ function validateVideoModeRequest(body: any): body is UpdateVideoModeRequest {
     return false;
   }
 
-  if (!body.mode || !["primary", "stream-wall"].includes(body.mode)) {
+  if (!body.mode || !VALID_MODES.includes(body.mode)) {
     return false;
   }
 
-  if (body.mode === "primary" && body.primaryVideo) {
+  if ((body.mode === "primary" || body.mode === "stream-intake" || body.mode === "scheduler") && body.primaryVideo) {
     const pv = body.primaryVideo;
     if (
       typeof pv.streamUrl !== "string" ||
@@ -205,22 +222,23 @@ export async function onRequestPut(context: { request: Request; env: Env }) {
       updatedBy: authResult.auth.user.username,
     };
 
-    // Update specific mode configuration
-    if (body.mode === "primary" && body.primaryVideo) {
+    // Update specific mode configuration.
+    // Both primaryVideo and streamWall are preserved in storage so switching
+    // between modes restores the previous configuration.
+    const isPrimaryLike = body.mode === "primary" || body.mode === "stream-intake" || body.mode === "scheduler";
+    if (isPrimaryLike && body.primaryVideo) {
       updatedMode.primaryVideo = {
         ...currentMode.primaryVideo,
         ...body.primaryVideo,
       };
-      // Remove stream wall config when switching to primary
-      delete updatedMode.streamWall;
     } else if (body.mode === "stream-wall" && body.streamWall) {
       updatedMode.streamWall = {
         ...currentMode.streamWall,
         ...body.streamWall,
       };
-      // Remove primary video config when switching to stream wall
-      delete updatedMode.primaryVideo;
     }
+    // For all other cases (mode-only switch, offline, music-video, scheduler)
+    // existing sub-configs are carried forward via the ...currentMode spread above.
 
     // Save to KV storage
     await saveVideoMode(env.DB, updatedMode);

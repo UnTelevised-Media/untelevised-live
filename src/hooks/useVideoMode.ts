@@ -210,14 +210,16 @@ export function useVideoMode(): UseVideoModeReturn {
       const data = await response.json();
       if (isSuccessResponse(data) && (data as { mode?: unknown }).mode) {
         const loadedMode = (data as unknown as { mode: VideoModeConfig }).mode;
-        // Only update if we got a valid mode with actual content
-        if (
-          loadedMode &&
-          (loadedMode.primaryVideo?.streamUrl || loadedMode.streamWall)
-        ) {
+        // Accept the stored mode if it has content OR if the mode is a state-only mode
+        // (offline / music-video / scheduler don't require a stream URL to be meaningful)
+        const isStateOnlyMode =
+          loadedMode?.mode === "offline" ||
+          loadedMode?.mode === "music-video" ||
+          loadedMode?.mode === "scheduler";
+        if (loadedMode && (isStateOnlyMode || loadedMode.primaryVideo?.streamUrl || loadedMode.streamWall)) {
           setCurrentMode(loadedMode);
         }
-        // If no valid content, keep the fallback mode
+        // If no valid content and not a state-only mode, keep the fallback
       }
     } catch (err) {
       console.warn("Failed to load video mode, keeping fallback:", err);
@@ -268,8 +270,14 @@ export function useVideoMode(): UseVideoModeReturn {
         setError(null);
 
         const current = currentModeRef.current;
-        if (!current || current.mode !== "primary") {
-          throw new Error("Current mode is not primary video");
+        const isPrimaryLike =
+          current?.mode === "primary" ||
+          current?.mode === "stream-intake" ||
+          current?.mode === "scheduler" ||
+          current?.mode === "offline" ||
+          current?.mode === "music-video";
+        if (!current || !isPrimaryLike) {
+          throw new Error("Current mode does not support primary video config");
         }
 
         const response = await fetch("/api/admin/primary-video", {
@@ -526,7 +534,7 @@ export function createDefaultVideoModeConfig(
     lastUpdated: new Date(),
   };
 
-  if (mode === "primary") {
+  if (mode === "primary" || mode === "stream-intake" || mode === "scheduler" || mode === "offline" || mode === "music-video") {
     baseConfig.primaryVideo = {
       streamUrl: process.env.NEXT_PUBLIC_DEFAULT_HLS_URL ?? "",
       title: "UnTelevised Live",

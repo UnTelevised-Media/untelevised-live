@@ -83,7 +83,13 @@ export interface StreamWallIntakeConfig {
 }
 
 // Video Display Mode types
-export type VideoDisplayMode = "primary" | "stream-wall";
+export type VideoDisplayMode =
+  | "primary"        // backward-compat alias → treated as stream-intake
+  | "offline"        // station is off the air
+  | "scheduler"      // schedule-driven broadcast
+  | "stream-intake"  // manual HLS / DASH / social / file-URL player
+  | "stream-wall"    // multi-stream grid
+  | "music-video";   // continuous RM.tv music-video rotation
 
 export interface VideoModeConfig {
   mode: VideoDisplayMode;
