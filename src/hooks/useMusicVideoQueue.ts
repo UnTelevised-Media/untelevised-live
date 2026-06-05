@@ -7,7 +7,9 @@ function shuffleArray<T>(arr: T[]): T[] {
   const out = [...arr];
   for (let i = out.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
-    [out[i], out[j]] = [out[j], out[i]];
+    const tmp = out[i] as T;
+    out[i] = out[j] as T;
+    out[j] = tmp;
   }
   return out;
 }
@@ -59,7 +61,7 @@ export function useMusicVideoQueue(): MusicVideoQueueResult {
     });
   }, [videos.length]);
 
-  const currentVideo = videos.length > 0 ? videos[currentIndex] : null;
+  const currentVideo: MusicVideoItem | null = videos.length > 0 ? (videos[currentIndex] ?? null) : null;
 
   return { currentVideo, advance, isLoading, error, total: videos.length };
 }
