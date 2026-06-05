@@ -4,6 +4,7 @@
   "description": "Unified live streaming platform for UnTelevised Media",
   "private": true,
   "scripts": {
+    "claude-code": "claude --dangerously-skip-permissions",
     "dev": "next dev",
     "build": "next build",
     "deploy": "pnpm run build && wrangler pages deploy dist && pnpm run deploy:worker",
