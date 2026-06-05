@@ -34,7 +34,7 @@ function sbUrl(env: Env, query = "") {
 
 const BROADCAST_TYPES = [
   "live-stream","vod-replay","documentary","news",
-  "radio","community-event","special-event","off-air",
+  "radio","community-event","special-event","off-air","rmtv",
 ] as const;
 
 function validateSlotFields(data: Record<string, unknown>): string | null {
