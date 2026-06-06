@@ -8,7 +8,7 @@ import {
 } from "@/lib/services/social-stream-service";
 import { cn } from "@/lib/utils";
 import {
-  Monitor,
+  MonitorPlay,
   Play,
   Volume2,
   VolumeX,
@@ -19,7 +19,6 @@ import {
   AlertTriangle,
   Globe,
   Video,
-  Grid3X3,
   Music,
   FileVideo,
 } from "lucide-react";
@@ -32,7 +31,6 @@ interface PrimaryVideoControlsProps {
   className?: string;
 }
 
-// Stream type options for the new intake system
 const STREAM_TYPE_OPTIONS = [
   {
     type: "hls" as StreamType,
@@ -57,15 +55,6 @@ const STREAM_TYPE_OPTIONS = [
     icon: FileVideo,
     placeholder: "https://example.com/video.mp4",
     supportedFormats: [".mp4", ".webm", ".avi", ".mov", ".mkv"],
-  },
-  {
-    type: "stream-wall" as StreamType,
-    label: "Stream Wall",
-    description: "Server-side composite video (coming soon)",
-    icon: Grid3X3,
-    placeholder: "stream-wall://composite",
-    supportedFormats: ["Composite"],
-    disabled: true,
   },
 ] as const;
 
@@ -117,12 +106,6 @@ const PrimaryVideoControls = ({
       // File URLs
       if (url.match(/\.(mp4|webm|avi|mov|mkv|m4v|flv)(\?|$)/)) {
         setSelectedStreamType("file-url");
-        return;
-      }
-
-      // Stream Wall
-      if (url.startsWith("stream-wall://")) {
-        setSelectedStreamType("stream-wall");
         return;
       }
 
@@ -222,18 +205,6 @@ const PrimaryVideoControls = ({
           break;
         }
 
-        case "stream-wall": {
-          if (!streamUrlInput.startsWith("stream-wall://")) {
-            throw new Error(
-              "Stream Wall URLs must start with 'stream-wall://'"
-            );
-          }
-          setValidationSuccess(
-            "Stream Wall configuration detected (placeholder)"
-          );
-          break;
-        }
-
         case "hls":
         case "dash":
         case "rtmp":
@@ -299,11 +270,11 @@ const PrimaryVideoControls = ({
   }, [onChange]);
 
   return (
-    <div className={cn("bg-slate-900 rounded-lg p-6", className)}>
+    <div className={cn("bg-slate-950 border border-slate-800 p-6", className)}>
       <div className="flex items-center mb-6">
-        <Monitor className="w-6 h-6 text-untele mr-3" />
-        <h3 className="text-lg font-black text-white">
-          Primary Video Configuration
+        <MonitorPlay className="w-5 h-5 text-untele mr-3" />
+        <h3 className="text-sm font-black uppercase tracking-widest text-white">
+          Stream Intake Configuration
         </h3>
       </div>
 
@@ -317,22 +288,18 @@ const PrimaryVideoControls = ({
             {STREAM_TYPE_OPTIONS.map((option) => {
               const Icon = option.icon;
               const isSelected = selectedStreamType === option.type;
-              const isDisabled = false; // All options are enabled
 
               return (
                 <button
                   key={option.type}
-                  onClick={() =>
-                    !isDisabled && setSelectedStreamType(option.type)
-                  }
-                  disabled={!isEditing || isDisabled}
+                  onClick={() => setSelectedStreamType(option.type)}
+                  disabled={!isEditing}
                   className={cn(
                     "p-3 rounded-lg border text-left transition-colors",
                     "disabled:opacity-50 disabled:cursor-not-allowed",
                     isSelected
                       ? "bg-untele border-untele/40 text-white"
-                      : "bg-slate-800 border-slate-700 text-slate-300 hover:border-untele/40",
-                    isDisabled && "opacity-40"
+                      : "bg-slate-800 border-slate-700 text-slate-300 hover:border-untele/40"
                   )}
                 >
                   <div className="flex items-start space-x-3">
@@ -638,17 +605,9 @@ const PrimaryVideoControls = ({
                       File URL player will handle this content
                     </p>
                   </div>
-                ) : selectedStreamType === "stream-wall" ? (
-                  <div>
-                    <Grid3X3 className="w-12 h-12 mx-auto mb-2 text-yellow-500" />
-                    <p className="text-sm text-white">Stream Wall Composite</p>
-                    <p className="text-xs opacity-70 mt-1">
-                      Server-side composition (coming soon)
-                    </p>
-                  </div>
                 ) : (
                   <div>
-                    <Monitor className="w-12 h-12 mx-auto mb-2" />
+                    <MonitorPlay className="w-12 h-12 mx-auto mb-2" />
                     <p className="text-sm">HLS/DASH Stream Preview</p>
                     <p className="text-xs opacity-70 mt-1">
                       Traditional streaming protocol detected
@@ -676,9 +635,9 @@ const PrimaryVideoControls = ({
               <span>Reset to Defaults</span>
             </button>
 
-            <div className="flex items-center space-x-2 text-sm text-slate-400">
-              <Check className="w-4 h-4 text-green-400" />
-              <span>Changes will be saved automatically</span>
+            <div className="flex items-center space-x-2 text-sm text-slate-500">
+              <Check className="w-4 h-4 text-slate-600" />
+              <span>Click Save Changes above to apply</span>
             </div>
           </div>
         )}

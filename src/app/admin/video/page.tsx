@@ -9,8 +9,6 @@ import PrimaryVideoControls from "@/components/admin/PrimaryVideoControls";
 import StreamWallControls from "@/components/admin/StreamWallControls";
 import { BroadcastSchedulerPanel } from "@/components/admin/BroadcastSchedulerPanel";
 import { RmtvControlPanel } from "@/components/admin/RmtvControlPanel";
-import StreamManagementPanel from "@/components/admin/StreamManagementPanel";
-
 const VideoDisplayManager = dynamic(
   () =>
     import("@/components/video/VideoDisplayManager").then((m) => ({
@@ -30,8 +28,6 @@ import {
   LayoutTemplate,
 } from "@/types";
 import {
-  Monitor,
-  Grid3X3,
   AlertTriangle,
   Clock,
   Activity,
@@ -41,6 +37,7 @@ import {
   WifiOff,
   CalendarClock,
   MonitorPlay,
+  Grid3X3,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -103,8 +100,6 @@ const AdminVideoPage = () => {
   const {
     currentMode,
     switchMode,
-    updatePrimaryVideo,
-    updateStreamWall,
     getAvailableLayouts,
   } = useVideoMode();
   const { getAllStreams } = useStream();
@@ -176,25 +171,42 @@ const AdminVideoPage = () => {
     setLocalConfig((prev) => prev ? { ...prev, mode } : null);
   }, []);
 
+  const stopMusicVideo = useCallback(async () => {
+    const headers: Record<string, string> = { "Content-Type": "application/json" };
+    const token = typeof window !== "undefined" ? localStorage.getItem("authToken") : null;
+    if (token) headers["Authorization"] = `Bearer ${token}`;
+    try {
+      await fetch("/api/admin/rmtv?action=stop", { method: "POST", headers });
+    } catch (err) {
+      console.error("Failed to stop music video feed:", err);
+    }
+  }, []);
+
   const handleSave = useCallback(async () => {
     const config = localConfigRef.current;
     try {
       setIsSaving(true);
 
-      // Always switch to the pending mode
-      await switchMode(pendingMode);
+      // If leaving music-video mode, stop the feed before switching
+      if (activeMode === "music-video" && pendingMode !== "music-video") {
+        await stopMusicVideo();
+      }
 
-      // Then persist sub-config if applicable
+      // Build sub-config to send atomically with the mode change
       const isPrimaryLike =
         pendingMode === "stream-intake" ||
         pendingMode === "scheduler" ||
         pendingMode === "primary";
 
+      const subConfig: Partial<VideoModeConfig> = {};
       if (isPrimaryLike && config?.primaryVideo) {
-        await updatePrimaryVideo(config.primaryVideo);
+        subConfig.primaryVideo = config.primaryVideo;
       } else if (pendingMode === "stream-wall" && config?.streamWall) {
-        await updateStreamWall(config.streamWall);
+        subConfig.streamWall = config.streamWall;
       }
+
+      // Single atomic PUT: mode + sub-config together
+      await switchMode(pendingMode, Object.keys(subConfig).length > 0 ? subConfig : undefined);
 
       setLastUpdate(new Date());
       setIsEditing(false);
@@ -203,7 +215,7 @@ const AdminVideoPage = () => {
     } finally {
       setIsSaving(false);
     }
-  }, [pendingMode, switchMode, updatePrimaryVideo, updateStreamWall]);
+  }, [activeMode, pendingMode, switchMode, stopMusicVideo]);
 
   // ── Sub-config change handlers ──────────────────────────────────────────────
 
@@ -323,7 +335,7 @@ const AdminVideoPage = () => {
 
   // ── Render ──────────────────────────────────────────────────────────────────
 
-  const ModeIcon = MODE_ICON[activeMode] ?? Monitor;
+  const ModeIcon = MODE_ICON[activeMode] ?? MonitorPlay;
   const modeIconColor = MODE_ICON_COLOR[activeMode] ?? "text-slate-400";
 
   return (
@@ -479,8 +491,6 @@ const AdminVideoPage = () => {
           </div>
         )}
 
-        {/* ── Stream management (always visible) ───────────────────────────── */}
-        <StreamManagementPanel />
       </div>
     </div>
   );
