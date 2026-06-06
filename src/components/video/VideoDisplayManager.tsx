@@ -19,11 +19,15 @@ import { useSyncedMusicVideo } from "@/hooks/useSyncedMusicVideo";
 import { useUser } from "@/stores/user-store";
 import { cn } from "@/lib/utils";
 import { AlertTriangle, Monitor, Grid3X3, Tv2, CalendarClock, WifiOff, Music } from "lucide-react";
+import { VideoModeConfig } from "@/types";
 
 interface VideoDisplayManagerProps {
   className?: string;
   showModeIndicator?: boolean;
   allowModeSwitch?: boolean;
+  /** When provided, bypasses the internal hook and uses this mode directly. Use this in
+   *  admin previews so the display stays in sync with the parent page's state. */
+  overrideMode?: VideoModeConfig | null;
 }
 
 function getAuthHeaders(): Record<string, string> {
@@ -39,8 +43,11 @@ export const VideoDisplayManager = ({
   className,
   showModeIndicator = true,
   allowModeSwitch = false,
+  overrideMode,
 }: VideoDisplayManagerProps) => {
-  const { currentMode, switchMode, updatePrimaryVideo, updateStreamWall } = useVideoMode();
+  const { currentMode: hookMode, switchMode, updatePrimaryVideo, updateStreamWall } = useVideoMode();
+  // Use the override when provided (admin preview); otherwise use the live hook value
+  const currentMode = overrideMode !== undefined ? overrideMode : hookMode;
   const { autoPlayBySchedule, setAutoPlayBySchedule, isRmtvActive } = useScheduleAutoplay();
   const { state: syncState, refresh: refreshSync } = useSyncedMusicVideo();
   const { state: userState } = useUser();

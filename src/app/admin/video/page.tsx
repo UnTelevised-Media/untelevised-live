@@ -422,6 +422,7 @@ const AdminVideoPage = () => {
                 className="w-full h-full"
                 showModeIndicator
                 allowModeSwitch={false}
+                overrideMode={currentMode}
               />
             </div>
           </div>
