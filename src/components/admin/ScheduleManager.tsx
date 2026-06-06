@@ -152,7 +152,7 @@ const SlotDialog = ({
     defaultValues: {
       title: "",
       description: "",
-      broadcast_type: "live-stream",
+      broadcast_type: "protest-live-stream",
       day_of_week: defaultDay,
       start_hour: 8,
       end_hour: 10,
@@ -177,7 +177,7 @@ const SlotDialog = ({
         });
       } else {
         reset({
-          title: "", description: "", broadcast_type: "live-stream",
+          title: "", description: "", broadcast_type: "protest-live-stream",
           day_of_week: defaultDay, start_hour: 8, end_hour: 10,
           tags: "", is_active: true,
         });
