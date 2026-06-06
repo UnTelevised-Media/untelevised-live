@@ -1,9 +1,11 @@
 import type { ComponentType } from "react";
 import {
   Wifi, Tv, Film, Newspaper, Music, Users, Flame,
-  Radio as RadioIcon, Tv2,
-  Star,
+  Radio as RadioIcon, Tv2, Star,
 } from "lucide-react";
+import { type BroadcastType, BROADCAST_TYPE_VALUES } from "./values";
+export type { BroadcastType };
+export { BROADCAST_TYPE_VALUES };
 
 export const DAYS = [
   "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday",
@@ -23,7 +25,7 @@ const SCHEDULE_REGISTRY = {
   "special-event":     { label: "Special Event",   color: "text-pink-400",   borderColor: "border-pink-500",   bgColor: "bg-pink-500/15",   ringColor: "ring-pink-500/40",   Icon: Star },
   "rmtv":              { label: "RM.tv",           color: "text-green-400",  borderColor: "border-green-500",  bgColor: "bg-green-500/15",  ringColor: "ring-green-500/40",  Icon: Tv2 },
   "off-air":         { label: "Off Air",         color: "text-slate-500",  borderColor: "border-slate-600",  bgColor: "bg-slate-800/60",  ringColor: "ring-slate-600/40",  Icon: RadioIcon },
-} satisfies Record<string, {
+} satisfies Record<BroadcastType, {
   label: string;
   color: string;
   borderColor: string;
@@ -33,9 +35,7 @@ const SCHEDULE_REGISTRY = {
 }>;
 
 // ─── Derived exports ──────────────────────────────────────────────────────────
-export type BroadcastType = keyof typeof SCHEDULE_REGISTRY;
 export const TYPE_CONFIG = SCHEDULE_REGISTRY;
-export const BROADCAST_TYPE_VALUES = Object.keys(SCHEDULE_REGISTRY) as [BroadcastType, ...BroadcastType[]];
 export const BROADCAST_TYPES = BROADCAST_TYPE_VALUES.map(value => ({
   value,
   label: SCHEDULE_REGISTRY[value].label,

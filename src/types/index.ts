@@ -718,9 +718,9 @@ export interface VideoModeManager {
   deleteLayout(id: string): Promise<void>;
 }
 
-// BroadcastType is derived from BROADCAST_TYPE_VALUES in lib/schedule/constants — edit there only
-import type { BroadcastType as _BT } from "@/lib/schedule/constants";
-export type BroadcastType = _BT;
+// Edit BROADCAST_TYPE_VALUES in lib/schedule/values.ts to add/remove broadcast types
+import type { BroadcastType } from "@/lib/schedule/values";
+export type { BroadcastType };
 
 // Music video metadata parsed from filename
 export interface MusicVideoMetadata {

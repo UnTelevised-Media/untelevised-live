@@ -30,17 +30,14 @@ function sbUrl(env: Env, query = "") {
   return `${env.NEXT_PUBLIC_SUPABASE_URL}/rest/v1/${TABLE}${query}`;
 }
 
-// ─── Validation ───────────────────────────────────────────────────────────────
+import { BROADCAST_TYPE_VALUES } from "../../../src/lib/schedule/values";
 
-const BROADCAST_TYPES = [
-  "live-stream","vod-replay","documentary","news",
-  "radio","community-event","special-event","off-air","rmtv",
-] as const;
+// ─── Validation ───────────────────────────────────────────────────────────────
 
 function validateSlotFields(data: Record<string, unknown>): string | null {
   const { title, broadcast_type, day_of_week, start_hour, end_hour } = data;
   if (typeof title !== "string" || title.trim().length === 0) { return "title is required"; }
-  if (!BROADCAST_TYPES.includes(broadcast_type as typeof BROADCAST_TYPES[number])) { return "invalid broadcast_type"; }
+  if (!BROADCAST_TYPE_VALUES.includes(broadcast_type as typeof BROADCAST_TYPE_VALUES[number])) { return "invalid broadcast_type"; }
   if (typeof day_of_week !== "number" || day_of_week < 0 || day_of_week > 6) { return "day_of_week must be 0–6"; }
   if (typeof start_hour !== "number" || start_hour < 0 || start_hour > 23) { return "start_hour must be 0–23"; }
   if (typeof end_hour !== "number" || end_hour < 1 || end_hour > 24) { return "end_hour must be 1–24"; }

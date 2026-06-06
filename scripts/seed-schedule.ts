@@ -38,7 +38,7 @@ const supabase = createClient<Database>(
   { auth: { persistSession: false } }
 );
 
-import type { BroadcastType } from "../src/lib/schedule/constants";
+import type { BroadcastType } from "../src/lib/schedule/values";
 
 type SlotTemplate = {
   title: string;
