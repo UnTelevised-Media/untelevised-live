@@ -767,6 +767,21 @@ export interface ScheduleSlot {
   tags?: string[];
 }
 
+// Snake-case DB/API row shape — mirrors the schedule_slots table
+export interface ScheduleSlotRow {
+  id: string;
+  title: string;
+  description: string | null;
+  broadcast_type: BroadcastType;
+  day_of_week: number;
+  start_hour: number;
+  end_hour: number;
+  stream_id: string | null;
+  tags: string[] | null;
+  is_active: boolean;
+  sort_order: number | null;
+}
+
 // Electron Composition Engine types
 export interface CompositionEngine {
   start(): Promise<void>;

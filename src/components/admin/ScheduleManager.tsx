@@ -5,9 +5,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import {
-  Plus, Pencil, Trash2, Wifi, Tv, Film, Newspaper,
-  Music, Users, Star, Radio as RadioIcon, ToggleLeft,
-  ToggleRight, AlertCircle, Loader2, Tv2,
+  Plus, Pencil, Trash2, ToggleLeft, ToggleRight, AlertCircle, Loader2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -22,68 +20,19 @@ import {
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
-import type { BroadcastType } from "@/types";
-
-// ─── Types ────────────────────────────────────────────────────────────────────
-
-type Slot = {
-  id: string;
-  title: string;
-  description: string | null;
-  broadcast_type: BroadcastType;
-  day_of_week: number;
-  start_hour: number;
-  end_hour: number;
-  stream_id: string | null;
-  tags: string[] | null;
-  is_active: boolean;
-  sort_order: number | null;
-};
+import type { BroadcastType, ScheduleSlotRow } from "@/types";
+import {
+  DAYS, DAY_SHORT, BROADCAST_TYPES, BROADCAST_TYPE_VALUES, TYPE_CONFIG, fmtHour,
+} from "@/lib/schedule/constants";
 
 // ─── Config ───────────────────────────────────────────────────────────────────
-
-const DAYS = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"] as const;
-const DAY_SHORT = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"] as const;
-
-const BROADCAST_TYPES: { value: BroadcastType; label: string }[] = [
-  { value: "live-stream",     label: "Live Stream" },
-  { value: "vod-replay",      label: "VOD Replay" },
-  { value: "documentary",     label: "Documentary" },
-  { value: "news",            label: "News" },
-  { value: "radio",           label: "Radio" },
-  { value: "community-event", label: "Community Event" },
-  { value: "special-event",   label: "Special Event" },
-  { value: "off-air",         label: "Off Air" },
-  { value: "rmtv",            label: "RM.tv" },
-];
-
-const TYPE_CONFIG: Record<BroadcastType, {
-  color: string; borderColor: string; bgColor: string;
-  Icon: React.ComponentType<{ className?: string }>;
-}> = {
-  "live-stream":     { color: "text-red-400",    borderColor: "border-red-500",    bgColor: "bg-red-500/15",    Icon: Wifi },
-  "vod-replay":      { color: "text-blue-400",   borderColor: "border-blue-500",   bgColor: "bg-blue-500/15",   Icon: Tv },
-  documentary:       { color: "text-purple-400", borderColor: "border-purple-500", bgColor: "bg-purple-500/15", Icon: Film },
-  news:              { color: "text-amber-400",  borderColor: "border-amber-500",  bgColor: "bg-amber-500/15",  Icon: Newspaper },
-  radio:             { color: "text-green-400",  borderColor: "border-green-500",  bgColor: "bg-green-500/15",  Icon: Music },
-  "community-event": { color: "text-teal-400",   borderColor: "border-teal-500",   bgColor: "bg-teal-500/15",   Icon: Users },
-  "special-event":   { color: "text-pink-400",   borderColor: "border-pink-500",   bgColor: "bg-pink-500/15",   Icon: Star },
-  "off-air":         { color: "text-slate-500",  borderColor: "border-slate-600",  bgColor: "bg-slate-800/60",  Icon: RadioIcon },
-  rmtv:              { color: "text-orange-400", borderColor: "border-orange-500", bgColor: "bg-orange-500/15", Icon: Tv2 },
-};
-
-const fmtHour = (h: number): string => {
-  if (h === 0 || h === 24) { return "12am"; }
-  if (h === 12) { return "12pm"; }
-  return h < 12 ? `${h}am` : `${h - 12}pm`;
-};
 
 // ─── Form schema ──────────────────────────────────────────────────────────────
 
 const formSchema = z.object({
   title:          z.string().min(1, "Title is required").max(120),
   description:    z.string().max(500).optional(),
-  broadcast_type: z.enum(["live-stream","vod-replay","documentary","news","radio","community-event","special-event","off-air","rmtv"] as const),
+  broadcast_type: z.enum(BROADCAST_TYPE_VALUES),
   day_of_week:    z.number().int().min(0).max(6),
   start_hour:     z.number().int().min(0).max(23),
   end_hour:       z.number().int().min(1).max(24),
@@ -105,14 +54,13 @@ const SlotRow = ({
   onToggleActive,
   isMutating,
 }: {
-  slot: Slot;
-  onEdit: (slot: Slot) => void;
+  slot: ScheduleSlotRow;
+  onEdit: (slot: ScheduleSlotRow) => void;
   onDelete: (id: string) => void;
   onToggleActive: (id: string, active: boolean) => void;
   isMutating: boolean;
 }) => {
   const cfg = TYPE_CONFIG[slot.broadcast_type];
-  const label = BROADCAST_TYPES.find(t => t.value === slot.broadcast_type)?.label ?? slot.broadcast_type;
 
   return (
     <div
@@ -125,7 +73,7 @@ const SlotRow = ({
       {/* Type icon + badge */}
       <div className={cn("flex items-center gap-1.5 w-36 shrink-0")}>
         <cfg.Icon className={cn("w-3.5 h-3.5 shrink-0", cfg.color)} />
-        <span className={cn("text-xs font-semibold truncate", cfg.color)}>{label}</span>
+        <span className={cn("text-xs font-semibold truncate", cfg.color)}>{cfg.label}</span>
       </div>
 
       {/* Time */}
@@ -194,7 +142,7 @@ const SlotDialog = ({
   open: boolean;
   onClose: () => void;
   onSave: (values: FormValues, id?: string) => Promise<void>;
-  initial?: Slot | null;
+  initial?: ScheduleSlotRow | null;
   defaultDay: number;
   isSaving: boolean;
   saveError: string | null;
@@ -397,12 +345,12 @@ const SlotDialog = ({
 // ─── Main component ───────────────────────────────────────────────────────────
 
 export const ScheduleManager = () => {
-  const [slots, setSlots] = useState<Slot[]>([]);
+  const [slots, setSlots] = useState<ScheduleSlotRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [activeDay, setActiveDay] = useState(0); // default to Sunday
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [editTarget, setEditTarget] = useState<Slot | null>(null);
+  const [editTarget, setEditTarget] = useState<ScheduleSlotRow | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [isMutating, setIsMutating] = useState(false);
@@ -419,7 +367,7 @@ export const ScheduleManager = () => {
         try { msg = (JSON.parse(text) as { error?: string }).error ?? msg; } catch { /* html body */ }
         throw new Error(msg);
       }
-      const data = JSON.parse(text) as { slots: Slot[] };
+      const data = JSON.parse(text) as { slots: ScheduleSlotRow[] };
       setSlots(data.slots);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed to load schedule");
@@ -437,7 +385,7 @@ export const ScheduleManager = () => {
     slots.filter(s => s.day_of_week === dow).sort((a, b) => a.start_hour - b.start_hour);
 
   const openCreate = () => { setEditTarget(null); setDialogOpen(true); };
-  const openEdit   = (slot: Slot) => { setEditTarget(slot); setDialogOpen(true); };
+  const openEdit   = (slot: ScheduleSlotRow) => { setEditTarget(slot); setDialogOpen(true); };
   const closeDialog = () => { setDialogOpen(false); setEditTarget(null); setSaveError(null); };
 
   const handleSave = async (values: FormValues, id?: string) => {

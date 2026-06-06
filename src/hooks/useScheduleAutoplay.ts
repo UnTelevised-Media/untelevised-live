@@ -1,20 +1,12 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import type { ScheduleSlotRow } from "@/types";
 
 const LS_SCHEDULE_KEY = "rmtv_autoplay_schedule";
 const LS_MANUAL_KEY = "rmtv_manual_mode";
 
-interface ScheduleSlot {
-  id: string;
-  broadcast_type: string;
-  day_of_week: number;
-  start_hour: number;
-  end_hour: number;
-  is_active: boolean;
-}
-
-function checkRmtvActive(slots: ScheduleSlot[]): boolean {
+function checkRmtvActive(slots: ScheduleSlotRow[]): boolean {
   const now = new Date();
   const dow = now.getDay();
   const hour = now.getHours();
@@ -71,7 +63,7 @@ export function useScheduleAutoplay() {
       try {
         const res = await fetch("/api/admin/schedule");
         if (!res.ok) { return; }
-        const data = (await res.json()) as { slots: ScheduleSlot[] };
+        const data = (await res.json()) as { slots: ScheduleSlotRow[] };
         if (!cancelled) {
           setIsRmtvActive(checkRmtvActive(data.slots));
         }

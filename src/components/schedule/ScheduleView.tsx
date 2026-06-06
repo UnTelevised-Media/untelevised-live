@@ -1,21 +1,7 @@
 "use client";
 
 import { useState, useMemo, useEffect, useRef, useCallback } from "react";
-import {
-  ChevronLeft,
-  ChevronRight,
-  Wifi,
-  Tv,
-  Film,
-  Newspaper,
-  Music,
-  Users,
-  Star,
-  Radio as RadioIcon,
-  X,
-  AlertCircle,
-  Tv2,
-} from "lucide-react";
+import { ChevronLeft, ChevronRight, X, AlertCircle } from "lucide-react";
 import {
   startOfWeek,
   addDays,
@@ -29,6 +15,7 @@ import { cn } from "@/lib/utils";
 import { supabase } from "@/lib/supabase/client";
 import type { Database } from "@/lib/supabase/types";
 import type { BroadcastType, ScheduleSlot } from "@/types";
+import { TYPE_CONFIG } from "@/lib/schedule/constants";
 
 type DbRow = Database["public"]["Tables"]["schedule_slots"]["Row"];
 
@@ -68,90 +55,6 @@ function formatDuration(startHour: number, endHour: number): string {
 
 const HOUR_HEIGHT = 60; // px per hour in the time grid
 
-const TYPE_CONFIG: Record<
-  BroadcastType,
-  {
-    label: string;
-    color: string;
-    borderColor: string;
-    bgColor: string;
-    ringColor: string;
-    Icon: React.ComponentType<{ className?: string }>;
-  }
-> = {
-  "live-stream": {
-    label: "Live Stream",
-    color: "text-red-400",
-    borderColor: "border-red-500",
-    bgColor: "bg-red-500/15",
-    ringColor: "ring-red-500/40",
-    Icon: Wifi,
-  },
-  "vod-replay": {
-    label: "VOD Replay",
-    color: "text-blue-400",
-    borderColor: "border-blue-500",
-    bgColor: "bg-blue-500/15",
-    ringColor: "ring-blue-500/40",
-    Icon: Tv,
-  },
-  documentary: {
-    label: "Documentary",
-    color: "text-purple-400",
-    borderColor: "border-purple-500",
-    bgColor: "bg-purple-500/15",
-    ringColor: "ring-purple-500/40",
-    Icon: Film,
-  },
-  news: {
-    label: "News",
-    color: "text-amber-400",
-    borderColor: "border-amber-500",
-    bgColor: "bg-amber-500/15",
-    ringColor: "ring-amber-500/40",
-    Icon: Newspaper,
-  },
-  radio: {
-    label: "Radio",
-    color: "text-green-400",
-    borderColor: "border-green-500",
-    bgColor: "bg-green-500/15",
-    ringColor: "ring-green-500/40",
-    Icon: Music,
-  },
-  "community-event": {
-    label: "Community",
-    color: "text-teal-400",
-    borderColor: "border-teal-500",
-    bgColor: "bg-teal-500/15",
-    ringColor: "ring-teal-500/40",
-    Icon: Users,
-  },
-  "special-event": {
-    label: "Special Event",
-    color: "text-pink-400",
-    borderColor: "border-pink-500",
-    bgColor: "bg-pink-500/15",
-    ringColor: "ring-pink-500/40",
-    Icon: Star,
-  },
-  "off-air": {
-    label: "Off Air",
-    color: "text-slate-500",
-    borderColor: "border-slate-600",
-    bgColor: "bg-slate-800/60",
-    ringColor: "ring-slate-600/40",
-    Icon: RadioIcon,
-  },
-  rmtv: {
-    label: "RM.tv",
-    color: "text-orange-400",
-    borderColor: "border-orange-500",
-    bgColor: "bg-orange-500/15",
-    ringColor: "ring-orange-500/40",
-    Icon: Tv2,
-  },
-};
 
 const SlotCard = ({
   slot,
