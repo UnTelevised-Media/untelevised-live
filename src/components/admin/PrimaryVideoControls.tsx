@@ -284,7 +284,7 @@ const PrimaryVideoControls = ({
           <label className="block text-sm font-medium text-slate-300 mb-3">
             Stream Intake Type
           </label>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
             {STREAM_TYPE_OPTIONS.map((option) => {
               const Icon = option.icon;
               const isSelected = selectedStreamType === option.type;
@@ -295,44 +295,32 @@ const PrimaryVideoControls = ({
                   onClick={() => setSelectedStreamType(option.type)}
                   disabled={!isEditing}
                   className={cn(
-                    "p-3 rounded-lg border text-left transition-colors",
+                    "p-2.5 border text-left transition-colors",
                     "disabled:opacity-50 disabled:cursor-not-allowed",
                     isSelected
                       ? "bg-untele border-untele/40 text-white"
                       : "bg-slate-800 border-slate-700 text-slate-300 hover:border-untele/40"
                   )}
                 >
-                  <div className="flex items-start space-x-3">
-                    <Icon
-                      className={cn(
-                        "w-5 h-5 mt-0.5",
-                        isSelected ? "text-white" : "text-untele"
-                      )}
-                    />
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center space-x-2">
-                        <h4 className="font-medium">{option.label}</h4>
-                        {/* All options are enabled */}
-                      </div>
-                      <p className="text-xs opacity-80 mt-1">
-                        {option.description}
-                      </p>
-                      <div className="flex flex-wrap gap-1 mt-2">
-                        {option.supportedFormats.slice(0, 3).map((format) => (
-                          <span
-                            key={format}
-                            className="text-xs bg-slate-700 px-1.5 py-0.5 rounded"
-                          >
-                            {format}
-                          </span>
-                        ))}
-                        {option.supportedFormats.length > 3 && (
-                          <span className="text-xs text-slate-400">
-                            +{option.supportedFormats.length - 3} more
-                          </span>
-                        )}
-                      </div>
-                    </div>
+                  <div className="flex items-center gap-2 mb-1">
+                    <Icon className={cn("w-3.5 h-3.5 shrink-0", isSelected ? "text-white" : "text-untele")} />
+                    <h4 className="text-xs font-black uppercase tracking-wide truncate">{option.label}</h4>
+                  </div>
+                  <p className="text-[10px] opacity-70 leading-snug mb-1.5">
+                    {option.description}
+                  </p>
+                  <div className="flex flex-wrap gap-1">
+                    {option.supportedFormats.slice(0, 2).map((format) => (
+                      <span
+                        key={format}
+                        className={cn("text-[10px] px-1 py-0.5", isSelected ? "bg-white/20" : "bg-slate-700")}
+                      >
+                        {format}
+                      </span>
+                    ))}
+                    {option.supportedFormats.length > 2 && (
+                      <span className="text-[10px] opacity-50">+{option.supportedFormats.length - 2}</span>
+                    )}
                   </div>
                 </button>
               );
