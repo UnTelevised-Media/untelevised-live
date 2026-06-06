@@ -83,14 +83,15 @@ const HomePageClient = () => {
     );
   }
 
-  const isPrimaryMode = mode?.mode === "primary";
+  // stream-wall is the only mode that uses the padded container layout
   const isStreamWallMode = mode?.mode === "stream-wall";
+  const isFullscreen = !isStreamWallMode;
 
   return (
     <div
       className={cn(
         "min-h-screen bg-black text-white transition-all duration-300",
-        isPrimaryMode ? "p-0" : "container mx-auto px-4 py-4"
+        isFullscreen ? "p-0" : "container mx-auto px-4 py-4"
       )}
     >
       <div className="flex flex-col lg:flex-row h-full max-h-[calc(100vh-4rem)] min-h-[calc(100vh-4rem)]">
@@ -100,7 +101,7 @@ const HomePageClient = () => {
           <div className="flex-1 relative min-h-0">
             <VideoDisplayManager
               className="w-full h-full"
-              showModeIndicator={!isPrimaryMode}
+              showModeIndicator={isStreamWallMode}
               allowModeSwitch={false}
             />
           </div>

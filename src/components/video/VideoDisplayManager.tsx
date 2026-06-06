@@ -124,7 +124,7 @@ export const VideoDisplayManager = ({
   const renderVideoDisplay = () => {
     switch (currentMode.mode) {
       case "offline":
-        return <OfflineFallback className="w-full h-full" showControls={false} />;
+        return <OfflineFallback className="w-full h-full" showControls={false} intentional showSubmitButton />;
 
       case "music-video":
         return (

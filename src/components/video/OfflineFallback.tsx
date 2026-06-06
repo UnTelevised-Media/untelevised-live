@@ -27,6 +27,8 @@ interface OfflineFallbackProps {
   showSubmitButton?: boolean;
   submitButtonText?: string;
   submitButtonLink?: string;
+  /** True when the station is intentionally taken offline by an admin (not "searching") */
+  intentional?: boolean;
 }
 
 export const OfflineFallback = ({
@@ -40,6 +42,7 @@ export const OfflineFallback = ({
   showSubmitButton = true,
   submitButtonText = "Submit Streams",
   submitButtonLink = "/submit",
+  intentional = false,
 }: OfflineFallbackProps) => {
   const [isPlaying, setIsPlaying] = useState(autoplay);
   const [isMuted, setIsMuted] = useState(muted);
@@ -191,11 +194,12 @@ export const OfflineFallback = ({
           </div>
 
           <h2 className="text-2xl font-black uppercase tracking-widest text-white mb-2">
-            Searching for Streams
+            {intentional ? "Off the Air" : "Searching for Streams"}
           </h2>
           <p className="text-slate-400 text-sm mb-8 leading-relaxed">
-            No live stream is currently active. Check back soon or submit your
-            own stream.
+            {intentional
+              ? "UnTelevised is intentionally offline right now. We'll be back soon — submit your stream to be featured when we return."
+              : "No live stream is currently active. Check back soon or submit your own stream."}
           </p>
 
           <div className="flex flex-col gap-3 w-full max-w-xs mx-auto">
