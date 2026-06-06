@@ -76,6 +76,19 @@ const PrimaryVideoControls = ({
   const [detectedMetadata, setDetectedMetadata] =
     useState<SocialStreamMetadata | null>(null);
 
+  // Sync fields when the config prop is populated from the server (e.g. on
+  // page load the fallback arrives first, then the real saved config arrives)
+  useEffect(() => {
+    if (config.streamUrl && config.streamUrl !== streamUrlInput) {
+      setStreamUrlInput(config.streamUrl);
+    }
+    if ((config.title ?? "") !== titleInput && !isEditing) {
+      setTitleInput(config.title ?? "");
+    }
+  // Only re-sync when the incoming config values change, not on every render
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [config.streamUrl, config.title]);
+
   // Auto-detect stream type based on URL
   useEffect(() => {
     if (!streamUrlInput.trim()) {
