@@ -351,7 +351,7 @@ const AdminVideoPage = () => {
       <div className="space-y-6">
 
         {/* ── Two-column row: selector left, preview right ─────────────────── */}
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-5 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-[3fr_2fr] gap-5 items-start">
 
           {/* Left: Broadcast mode selector + status cards */}
           <div className="space-y-4">
