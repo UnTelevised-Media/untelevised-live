@@ -718,17 +718,9 @@ export interface VideoModeManager {
   deleteLayout(id: string): Promise<void>;
 }
 
-// Schedule types
-export type BroadcastType =
-  | "live-stream"
-  | "vod-replay"
-  | "documentary"
-  | "news"
-  | "radio"
-  | "community-event"
-  | "special-event"
-  | "off-air"
-  | "rmtv";
+// BroadcastType is derived from BROADCAST_TYPE_VALUES in lib/schedule/constants — edit there only
+import type { BroadcastType as _BT } from "@/lib/schedule/constants";
+export type BroadcastType = _BT;
 
 // Music video metadata parsed from filename
 export interface MusicVideoMetadata {

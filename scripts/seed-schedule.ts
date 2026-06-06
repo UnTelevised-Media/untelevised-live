@@ -38,10 +38,7 @@ const supabase = createClient<Database>(
   { auth: { persistSession: false } }
 );
 
-// ─── Types ────────────────────────────────────────────────────────────────────
-type BroadcastType =
-  | "live-stream" | "vod-replay" | "documentary" | "news"
-  | "radio" | "community-event" | "special-event" | "off-air";
+import type { BroadcastType } from "../src/lib/schedule/constants";
 
 type SlotTemplate = {
   title: string;
