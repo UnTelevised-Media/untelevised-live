@@ -114,6 +114,12 @@ export async function onRequestPatch(context: { request: Request; env: Env }) {
 
   // Validate only the fields that are present
   if (
+    fields.broadcast_type !== undefined &&
+    !BROADCAST_TYPE_VALUES.includes(fields.broadcast_type as typeof BROADCAST_TYPE_VALUES[number])
+  ) {
+    return err("invalid broadcast_type");
+  }
+  if (
     fields.start_hour !== undefined && fields.end_hour !== undefined &&
     typeof fields.start_hour === "number" && typeof fields.end_hour === "number" &&
     fields.end_hour <= fields.start_hour

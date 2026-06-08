@@ -60,7 +60,7 @@ const SlotRow = ({
   onToggleActive: (id: string, active: boolean) => void;
   isMutating: boolean;
 }) => {
-  const cfg = TYPE_CONFIG[slot.broadcast_type];
+  const cfg = TYPE_CONFIG[slot.broadcast_type] ?? TYPE_CONFIG["off-air"];
 
   return (
     <div

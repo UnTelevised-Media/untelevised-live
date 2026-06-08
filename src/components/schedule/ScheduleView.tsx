@@ -75,7 +75,7 @@ const SlotCard = ({
   heightPx: number;
   onClick: () => void;
 }) => {
-  const cfg = TYPE_CONFIG[slot.broadcastType];
+  const cfg = TYPE_CONFIG[slot.broadcastType] ?? TYPE_CONFIG["off-air"];
   const showTime = heightPx > 44;
   const showLabel = heightPx > 62;
 
@@ -135,7 +135,7 @@ const SlotDetail = ({
   computedEnd: Date;
   onClose: () => void;
 }) => {
-  const cfg = TYPE_CONFIG[slot.broadcastType];
+  const cfg = TYPE_CONFIG[slot.broadcastType] ?? TYPE_CONFIG["off-air"];
 
   return (
     <div className="fixed bottom-4 left-1/2 -translate-x-1/2 w-full max-w-lg z-50 px-4">
