@@ -6,7 +6,7 @@
   "scripts": {
     "claude-code": "claude --dangerously-skip-permissions",
     "dev": "next dev",
-    "build": "next build",
+    "build": "next build && node scripts/fix-rsc-segments.js",
     "deploy": "pnpm run build && wrangler pages deploy dist && pnpm run deploy:worker",
     "deploy:worker": "wrangler deploy --config workers/wrangler.toml",
     "deploy:pages": "wrangler pages deploy dist",

@@ -1,10 +1,9 @@
 # Cloudflare Pages redirects
-# Fix settings.txt routing issue
-/settings.txt /settings 301
-/*.txt /:splat 301
 
 # Legacy redirects
 /streams / 301
 
-# SPA fallback for client-side routing
+# SPA fallback for client-side routing (only applies to paths without dots in
+# the filename — Next.js RSC segment files like __next._tree are handled by
+# the fix-rsc-segments post-build script which creates extension-less copies)
 /* /index.html 200
