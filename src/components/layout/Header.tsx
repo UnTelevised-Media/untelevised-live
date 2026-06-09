@@ -167,7 +167,7 @@ const MobilePlainLink = ({
 const ADMIN_LINKS: { href: string; label: string; icon: React.ReactNode; permission: string }[] = [
   { href: "/admin",                label: "Dashboard",      icon: <LayoutDashboard className="w-3.5 h-3.5" />, permission: "admin.access" },
   { href: "/admin/video",          label: "Video Controls", icon: <MonitorPlay     className="w-3.5 h-3.5" />, permission: "video.mode.switch" },
-  { href: "/admin/music-library",  label: "Music Library",  icon: <LibraryBig      className="w-3.5 h-3.5" />, permission: "video.mode.switch" },
+  { href: "/admin/media-library",  label: "Media Libraries", icon: <LibraryBig      className="w-3.5 h-3.5" />, permission: "video.mode.switch" },
   { href: "/admin/schedule",       label: "Schedule",       icon: <CalendarDays    className="w-3.5 h-3.5" />, permission: "settings.manage" },
   { href: "/moderation",           label: "Moderation",     icon: <ShieldAlert     className="w-3.5 h-3.5" />, permission: "moderation.log.view" },
 ];
