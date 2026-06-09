@@ -143,8 +143,8 @@ const MediaLibraryPage = () => {
     if (!user && !hasToken) return;
 
     fetch("/api/admin/media-stats")
-      .then((r) => r.json())
-      .then((data: MediaStats) => setStats(data))
+      .then((r) => r.json() as Promise<MediaStats>)
+      .then((data) => setStats(data))
       .catch(() => setError("Failed to load stats"))
       .finally(() => setLoading(false));
   }, [user, isUserLoading]);
