@@ -83,11 +83,11 @@ const TroubleLibraryPage = () => {
     <div className="container mx-auto px-4 py-8">
       <div className="mb-8">
         <Link
-          href="/admin/video"
+          href="/admin/media-library"
           className="inline-flex items-center gap-1.5 text-sm text-slate-400 hover:text-white transition-colors mb-4"
         >
           <ChevronLeft className="w-4 h-4" />
-          Back to Video Management
+          Back to Media Libraries
         </Link>
 
         <div className="flex items-center gap-3">

@@ -483,10 +483,10 @@ const AdminVideoPage = () => {
                 Manage the music video library
               </span>
               <Link
-                href="/admin/music-library"
+                href="/admin/media-library"
                 className="flex items-center gap-1.5 text-sm text-orange-400 hover:text-orange-300 transition-colors"
               >
-                Open Music Library
+                Open Media Libraries
                 <ChevronRight className="w-4 h-4" />
               </Link>
             </div>
