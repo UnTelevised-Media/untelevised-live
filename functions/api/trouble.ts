@@ -28,7 +28,7 @@ function isSupportedVideoFile(key: string): boolean {
 function parseVideoFilename(key: string): { title: string; releaseYear?: number } {
   const filename = (key.split("/").pop() ?? key).replace(/\.(mp4|webm|mov|m4v)$/i, "");
   const yearMatch = filename.match(/\[(\d{4})\]/);
-  const releaseYear = yearMatch ? parseInt(yearMatch[1], 10) : undefined;
+  const releaseYear = yearMatch ? parseInt(yearMatch[1]!, 10) : undefined;
   const title = filename.replace(/\s*\[\d{4}\]\s*/g, "").trim() || filename;
   return { title, releaseYear };
 }
