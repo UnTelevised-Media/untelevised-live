@@ -39,7 +39,6 @@ import {
   MonitorPlay,
   Grid3X3,
   Film,
-  Siren,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -352,32 +351,14 @@ const AdminVideoPage = () => {
             Configure broadcast mode, stream sources, and display layouts
           </p>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
-          <Link
-            href="/admin/music-library"
-            className="flex items-center gap-2 px-4 py-2 bg-slate-900 hover:bg-slate-800 border border-slate-700 hover:border-orange-500/40 text-slate-300 hover:text-orange-400 rounded-lg transition-all text-sm"
-          >
-            <Music className="w-4 h-4" />
-            Music Library
-            <ChevronRight className="w-3.5 h-3.5" />
-          </Link>
-          <Link
-            href="/admin/documentary-library"
-            className="flex items-center gap-2 px-4 py-2 bg-slate-900 hover:bg-slate-800 border border-slate-700 hover:border-indigo-500/40 text-slate-300 hover:text-indigo-400 rounded-lg transition-all text-sm"
-          >
-            <Film className="w-4 h-4" />
-            Documentaries
-            <ChevronRight className="w-3.5 h-3.5" />
-          </Link>
-          <Link
-            href="/admin/trouble-library"
-            className="flex items-center gap-2 px-4 py-2 bg-slate-900 hover:bg-slate-800 border border-slate-700 hover:border-red-500/40 text-slate-300 hover:text-red-400 rounded-lg transition-all text-sm"
-          >
-            <Siren className="w-4 h-4" />
-            Trouble
-            <ChevronRight className="w-3.5 h-3.5" />
-          </Link>
-        </div>
+        <Link
+          href="/admin/media-library"
+          className="flex items-center gap-2 px-4 py-2 bg-slate-900 hover:bg-slate-800 border border-slate-700 hover:border-slate-500 text-slate-300 hover:text-white rounded-lg transition-all text-sm shrink-0"
+        >
+          <Film className="w-4 h-4" />
+          Media Libraries
+          <ChevronRight className="w-3.5 h-3.5" />
+        </Link>
       </div>
 
       <div className="space-y-6">

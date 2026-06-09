@@ -53,9 +53,12 @@ export async function onRequestPost(context: { request: Request; env: Env }) {
     const safeName = file.name.replace(/[/\\]/g, "_");
     const key = `Trouble/${safeName}`;
 
+    const durationSeconds = parseInt(formData.get("durationSeconds") as string ?? "0", 10) || 0;
+
     const buffer = await file.arrayBuffer();
     await context.env.STORAGE.put(key, buffer, {
       httpMetadata: { contentType: file.type || "video/mp4" },
+      customMetadata: { durationSeconds: String(durationSeconds) },
     });
 
     const publicBase = context.env.R2_PUBLIC_URL ?? "https://pub-4a8241ce12974c76a04af4ecce3c0863.r2.dev";
