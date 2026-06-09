@@ -51,10 +51,15 @@ export async function onRequestOptions() {
 
 export async function onRequestGet(context: { request: Request; env: Env }) {
   try {
+    // `include` is valid Cloudflare R2 API but absent from the workers-types typedef;
+    // cast through unknown to suppress the excess-property error at compile time.
+    const listOpts = (prefix: string) =>
+      ({ prefix, limit: 1000, include: ["customMetadata"] } as unknown as R2ListOptions);
+
     const [mvResult, docResult, troubleResult] = await Promise.all([
-      context.env.STORAGE.list({ prefix: "Music Videos/", limit: 1000, include: ["customMetadata"] }),
-      context.env.STORAGE.list({ prefix: "Documentaries/", limit: 1000, include: ["customMetadata"] }),
-      context.env.STORAGE.list({ prefix: "Trouble/", limit: 1000, include: ["customMetadata"] }),
+      context.env.STORAGE.list(listOpts("Music Videos/")),
+      context.env.STORAGE.list(listOpts("Documentaries/")),
+      context.env.STORAGE.list(listOpts("Trouble/")),
     ]);
 
     const libraries = {
