@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Upload, Trash2, Music, Loader2, CheckCircle2, AlertTriangle, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { uploadVideoFile } from "@/lib/video-uploader";
 import type { MusicVideoItem } from "@/types";
 
 interface UploadEntry {
@@ -13,17 +14,6 @@ interface UploadEntry {
   error?: string;
 }
 
-function getVideoDuration(file: File): Promise<number> {
-  return new Promise((resolve) => {
-    const video = document.createElement("video");
-    const url = URL.createObjectURL(file);
-    const cleanup = () => URL.revokeObjectURL(url);
-    video.onloadedmetadata = () => { cleanup(); resolve(isFinite(video.duration) ? video.duration : 0); };
-    video.onerror = () => { cleanup(); resolve(0); };
-    video.preload = "metadata";
-    video.src = url;
-  });
-}
 
 export function MusicVideoUploader() {
   const [videos, setVideos] = useState<MusicVideoItem[]>([]);
@@ -55,28 +45,11 @@ export function MusicVideoUploader() {
     ]);
 
     try {
-      const duration = await getVideoDuration(file);
-      const form = new FormData();
-      form.append("file", file);
-      form.append("durationSeconds", String(Math.round(duration)));
-
-      const xhr = new XMLHttpRequest();
-      await new Promise<void>((resolve, reject) => {
-        xhr.upload.onprogress = (e) => {
-          if (e.lengthComputable) {
-            const pct = Math.round((e.loaded / e.total) * 100);
-            setUploads((prev) =>
-              prev.map((u) => (u.id === id ? { ...u, progress: pct } : u))
-            );
-          }
-        };
-        xhr.onload = () => {
-          if (xhr.status >= 200 && xhr.status < 300) { resolve(); }
-          else { reject(new Error(`HTTP ${xhr.status}: ${xhr.responseText}`)); }
-        };
-        xhr.onerror = () => reject(new Error("Network error"));
-        xhr.open("POST", "/api/admin/music-videos");
-        xhr.send(form);
+      await uploadVideoFile(file, {
+        simpleEndpoint: "/api/admin/music-videos",
+        library: "music-videos",
+        onProgress: (pct) =>
+          setUploads((prev) => prev.map((u) => (u.id === id ? { ...u, progress: pct } : u))),
       });
 
       setUploads((prev) =>
