@@ -19,7 +19,8 @@ type VideoDisplayMode =
   | "scheduler"
   | "stream-intake"
   | "stream-wall"
-  | "music-video";
+  | "music-video"
+  | "media-library";
 
 const VALID_MODES: VideoDisplayMode[] = [
   "primary",
@@ -28,6 +29,7 @@ const VALID_MODES: VideoDisplayMode[] = [
   "stream-intake",
   "stream-wall",
   "music-video",
+  "media-library",
 ];
 
 interface VideoMode {

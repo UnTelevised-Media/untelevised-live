@@ -89,7 +89,8 @@ export type VideoDisplayMode =
   | "scheduler"      // schedule-driven broadcast
   | "stream-intake"  // manual HLS / DASH / social / file-URL player
   | "stream-wall"    // multi-stream grid
-  | "music-video";   // continuous RM.tv music-video rotation
+  | "music-video"    // continuous RM.tv music-video rotation
+  | "media-library"; // on-demand R2 file playback
 
 export interface VideoModeConfig {
   mode: VideoDisplayMode;

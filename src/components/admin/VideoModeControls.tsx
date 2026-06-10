@@ -13,6 +13,7 @@ import {
   CalendarClock,
   Music,
   MonitorPlay,
+  Library,
 } from "lucide-react";
 
 // ─── Mode definitions ──────────────────────────────────────────────────────────
@@ -86,6 +87,17 @@ export const MODE_OPTIONS: ModeOption[] = [
     pendingBorder: "border-orange-500/70",
     pendingBg: "bg-orange-950/60",
     iconColor: "text-orange-400",
+  },
+  {
+    mode: "media-library",
+    label: "Media Library",
+    description: "Play any R2 file on demand — music, docs, or other media.",
+    icon: Library,
+    activeBg: "bg-green-700",
+    activeBorder: "border-green-500",
+    pendingBorder: "border-green-500/70",
+    pendingBg: "bg-green-950/60",
+    iconColor: "text-green-400",
   },
 ];
 
@@ -183,7 +195,7 @@ const VideoModeControls = ({
       {/* Faded + pointer-events-none when locked */}
       <div
         className={cn(
-          "grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-2.5 transition-opacity duration-200",
+          "grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-6 gap-2.5 transition-opacity duration-200",
           !isEditing && "opacity-40 pointer-events-none select-none"
         )}
       >

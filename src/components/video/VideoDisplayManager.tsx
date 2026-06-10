@@ -19,7 +19,7 @@ import { useScheduleAutoplay } from "@/hooks/useScheduleAutoplay";
 import { useSyncedMusicVideo } from "@/hooks/useSyncedMusicVideo";
 import { useUser } from "@/stores/user-store";
 import { cn } from "@/lib/utils";
-import { AlertTriangle, Monitor, Grid3X3, Tv2, CalendarClock, WifiOff, Music } from "lucide-react";
+import { AlertTriangle, Monitor, Grid3X3, Tv2, CalendarClock, WifiOff, Music, Library } from "lucide-react";
 import { VideoModeConfig } from "@/types";
 
 interface VideoDisplayManagerProps {
@@ -173,6 +173,29 @@ export const VideoDisplayManager = ({
           />
         );
 
+      case "media-library":
+        if (!currentMode.primaryVideo?.streamUrl) {
+          return (
+            <div className="flex items-center justify-center h-full bg-black text-slate-500">
+              <div className="text-center">
+                <div className="w-16 h-16 bg-slate-900 border border-slate-700 flex items-center justify-center mx-auto mb-4">
+                  <Library className="w-8 h-8 opacity-40" />
+                </div>
+                <h3 className="text-base font-black uppercase tracking-widest text-slate-300 mb-1">No File Selected</h3>
+                <p className="text-sm text-slate-600">Use the Media Library browser to pick a file and go live</p>
+              </div>
+            </div>
+          );
+        }
+        return (
+          <PrimaryVideoPlayer
+            config={currentMode.primaryVideo}
+            onConfigChange={handlePrimaryVideoConfigChange}
+            onError={handleError}
+            className="w-full h-full"
+          />
+        );
+
       case "primary":
       case "stream-intake":
         if (!currentMode.primaryVideo) {
@@ -248,11 +271,13 @@ export const VideoDisplayManager = ({
             {currentMode.mode === "stream-wall" && <Grid3X3 className="w-3.5 h-3.5 text-purple-400" />}
             {currentMode.mode === "offline" && <WifiOff className="w-3.5 h-3.5 text-red-400" />}
             {currentMode.mode === "music-video" && <Music className="w-3.5 h-3.5 text-orange-400" />}
+            {currentMode.mode === "media-library" && <Library className="w-3.5 h-3.5 text-green-400" />}
             {(currentMode.mode === "primary" || currentMode.mode === "stream-intake") ? "Stream Intake" :
              currentMode.mode === "scheduler" ? "Scheduler" :
              currentMode.mode === "stream-wall" ? "Stream Wall" :
              currentMode.mode === "offline" ? "Offline" :
              currentMode.mode === "music-video" ? "Music Video" :
+             currentMode.mode === "media-library" ? "Media Library" :
              currentMode.mode}
           </div>
         </div>

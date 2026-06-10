@@ -10,6 +10,7 @@ import StreamWallControls from "@/components/admin/StreamWallControls";
 import { BroadcastSchedulerPanel } from "@/components/admin/BroadcastSchedulerPanel";
 import { RmtvControlPanel } from "@/components/admin/RmtvControlPanel";
 import { StreamIntakeSyncPanel } from "@/components/admin/StreamIntakeSyncPanel";
+import { MediaLibraryBrowserPanel } from "@/components/admin/MediaLibraryBrowserPanel";
 const VideoDisplayManager = dynamic(
   () =>
     import("@/components/video/VideoDisplayManager").then((m) => ({
@@ -40,6 +41,7 @@ import {
   MonitorPlay,
   Grid3X3,
   Film,
+  Library,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -64,6 +66,7 @@ const MODE_LABEL: Record<string, string> = {
   offline: "Offline",
   scheduler: "Scheduler",
   "music-video": "Music Video Feed",
+  "media-library": "Media Library",
 };
 
 const MODE_ICON: Record<string, React.ElementType> = {
@@ -73,6 +76,7 @@ const MODE_ICON: Record<string, React.ElementType> = {
   offline: WifiOff,
   scheduler: CalendarClock,
   "music-video": Music,
+  "media-library": Library,
 };
 
 const MODE_ICON_COLOR: Record<string, string> = {
@@ -82,6 +86,7 @@ const MODE_ICON_COLOR: Record<string, string> = {
   offline: "text-red-400",
   scheduler: "text-blue-400",
   "music-video": "text-orange-400",
+  "media-library": "text-green-400",
 };
 
 // ─── Loading spinner ──────────────────────────────────────────────────────────
@@ -184,6 +189,27 @@ const AdminVideoPage = () => {
     }
   }, []);
 
+  const handleMediaLibraryGoLive = useCallback(async (url: string, title: string) => {
+    try {
+      setIsSaving(true);
+      if (activeMode === "music-video") await stopMusicVideo();
+      const primaryVideo: PrimaryVideoConfig = {
+        streamUrl: url,
+        title,
+        autoplay: true,
+        controls: false,
+        muted: false,
+      };
+      await switchMode("media-library", { primaryVideo });
+      setLastUpdate(new Date());
+      setIsEditing(false);
+    } catch (err) {
+      console.error("Failed to go live with media library file:", err);
+    } finally {
+      setIsSaving(false);
+    }
+  }, [activeMode, stopMusicVideo, switchMode]);
+
   const handleSave = useCallback(async () => {
     const config = localConfigRef.current;
     try {
@@ -198,7 +224,8 @@ const AdminVideoPage = () => {
       const isPrimaryLike =
         pendingMode === "stream-intake" ||
         pendingMode === "scheduler" ||
-        pendingMode === "primary";
+        pendingMode === "primary" ||
+        pendingMode === "media-library";
 
       const subConfig: Partial<VideoModeConfig> = {};
       if (isPrimaryLike && config?.primaryVideo) {
@@ -495,6 +522,16 @@ const AdminVideoPage = () => {
               </Link>
             </div>
           </div>
+        )}
+
+        {/* Media Library — on-demand R2 file playback */}
+        {displayMode === "media-library" && (
+          <MediaLibraryBrowserPanel
+            currentStreamUrl={effectivePrimaryVideo.streamUrl}
+            isLive={activeMode === "media-library"}
+            isSaving={isSaving}
+            onGoLive={handleMediaLibraryGoLive}
+          />
         )}
 
       </div>
