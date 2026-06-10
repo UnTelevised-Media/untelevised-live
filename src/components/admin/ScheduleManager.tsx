@@ -6,6 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import {
   Plus, Pencil, Trash2, ToggleLeft, ToggleRight, AlertCircle, Loader2,
+  Film, ChevronDown, ChevronUp, Search, CheckSquare, Square,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -30,18 +31,168 @@ import {
 // ─── Form schema ──────────────────────────────────────────────────────────────
 
 const formSchema = z.object({
-  title:          z.string().min(1, "Title is required").max(120),
-  description:    z.string().max(500).optional(),
-  broadcast_type: z.enum(BROADCAST_TYPE_VALUES),
-  day_of_week:    z.number().int().min(0).max(6),
-  start_hour:     z.number().int().min(0).max(23),
-  end_hour:       z.number().int().min(1).max(24),
-  tags:           z.string().optional(),
-  is_active:      z.boolean(),
+  title:            z.string().min(1, "Title is required").max(120),
+  description:      z.string().max(500).optional(),
+  broadcast_type:   z.enum(BROADCAST_TYPE_VALUES),
+  day_of_week:      z.number().int().min(0).max(6),
+  start_hour:       z.number().int().min(0).max(23),
+  end_hour:         z.number().int().min(1).max(24),
+  tags:             z.string().optional(),
+  is_active:        z.boolean(),
+  documentary_keys: z.array(z.string()).optional(),
 }).refine(d => d.end_hour > d.start_hour, {
   message: "End must be after start",
   path: ["end_hour"],
 });
+
+// ─── Documentary picker ───────────────────────────────────────────────────────
+
+interface DocItem {
+  key: string;
+  metadata: { title: string; director?: string; year?: number };
+  size?: number;
+}
+
+function DocumentaryPicker({
+  value,
+  onChange,
+}: {
+  value: string[];
+  onChange: (keys: string[]) => void;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const [docs, setDocs] = useState<DocItem[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [fetchError, setFetchError] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
+
+  useEffect(() => {
+    if (!expanded || docs.length > 0) return;
+    setLoading(true);
+    setFetchError(null);
+    fetch("/api/documentaries")
+      .then((r) => r.json())
+      .then((data: { documentaries?: DocItem[]; error?: string }) => {
+        if (data.error) throw new Error(data.error);
+        setDocs(data.documentaries ?? []);
+      })
+      .catch((e: Error) => setFetchError(e.message))
+      .finally(() => setLoading(false));
+  }, [expanded, docs.length]);
+
+  const filtered = docs.filter((d) => {
+    const q = search.toLowerCase();
+    return (
+      d.metadata.title.toLowerCase().includes(q) ||
+      (d.metadata.director ?? "").toLowerCase().includes(q)
+    );
+  });
+
+  const toggle = (key: string) => {
+    onChange(
+      value.includes(key) ? value.filter((k) => k !== key) : [...value, key]
+    );
+  };
+
+  const selectedCount = value.length;
+
+  return (
+    <div className="space-y-2">
+      <button
+        type="button"
+        onClick={() => setExpanded((v) => !v)}
+        className="w-full flex items-center justify-between px-3 py-2 bg-slate-900 border border-slate-700 hover:border-slate-500 text-slate-300 transition-colors text-sm"
+      >
+        <span className="flex items-center gap-2">
+          <Film className="w-4 h-4 text-blue-400" />
+          Browse Documentary Library
+          {selectedCount > 0 && (
+            <span className="bg-blue-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full">
+              {selectedCount} selected
+            </span>
+          )}
+        </span>
+        {expanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+      </button>
+
+      {expanded && (
+        <div className="border border-slate-700 bg-slate-900 rounded">
+          {/* Search */}
+          <div className="p-2 border-b border-slate-800">
+            <div className="flex items-center gap-2 px-2 py-1 bg-slate-800 border border-slate-700 rounded">
+              <Search className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search title or director…"
+                className="flex-1 bg-transparent text-sm text-white placeholder:text-slate-600 outline-none"
+              />
+            </div>
+          </div>
+
+          {/* List */}
+          <div className="max-h-52 overflow-y-auto divide-y divide-slate-800">
+            {loading && (
+              <div className="flex items-center justify-center py-6">
+                <Loader2 className="w-5 h-5 animate-spin text-slate-500" />
+              </div>
+            )}
+            {fetchError && (
+              <div className="px-3 py-3 text-xs text-red-400">{fetchError}</div>
+            )}
+            {!loading && !fetchError && filtered.length === 0 && (
+              <div className="px-3 py-4 text-xs text-slate-600 text-center">
+                {docs.length === 0 ? "No documentaries in library" : "No results"}
+              </div>
+            )}
+            {!loading && filtered.map((doc) => {
+              const meta = doc.metadata;
+              const checked = value.includes(doc.key);
+              return (
+                <button
+                  key={doc.key}
+                  type="button"
+                  onClick={() => toggle(doc.key)}
+                  className={cn(
+                    "w-full flex items-start gap-3 px-3 py-2.5 text-left hover:bg-slate-800 transition-colors",
+                    checked && "bg-blue-950/40"
+                  )}
+                >
+                  {checked
+                    ? <CheckSquare className="w-4 h-4 text-blue-400 mt-0.5 shrink-0" />
+                    : <Square className="w-4 h-4 text-slate-600 mt-0.5 shrink-0" />}
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-white truncate">{meta.title}</p>
+                    <p className="text-xs text-slate-500 truncate">
+                      {meta.director && <span>dir. {meta.director}</span>}
+                      {meta.director && meta.year && <span> · </span>}
+                      {meta.year && <span>{meta.year}</span>}
+                    </p>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Footer */}
+          {selectedCount > 0 && (
+            <div className="px-3 py-2 border-t border-slate-800 flex items-center justify-between">
+              <span className="text-xs text-slate-400">{selectedCount} documentary{selectedCount !== 1 ? "ies" : ""} will play in order</span>
+              <button
+                type="button"
+                onClick={() => onChange([])}
+                className="text-xs text-red-400 hover:text-red-300 transition-colors"
+              >
+                Clear all
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
 
 type FormValues = z.infer<typeof formSchema>;
 
@@ -158,6 +309,7 @@ const SlotDialog = ({
       end_hour: 10,
       tags: "",
       is_active: true,
+      documentary_keys: [],
     },
   });
 
@@ -166,27 +318,30 @@ const SlotDialog = ({
     if (open) {
       if (initial) {
         reset({
-          title:          initial.title,
-          description:    initial.description ?? "",
-          broadcast_type: initial.broadcast_type,
-          day_of_week:    initial.day_of_week,
-          start_hour:     initial.start_hour,
-          end_hour:       initial.end_hour,
-          tags:           (initial.tags ?? []).join(", "),
-          is_active:      initial.is_active,
+          title:            initial.title,
+          description:      initial.description ?? "",
+          broadcast_type:   initial.broadcast_type,
+          day_of_week:      initial.day_of_week,
+          start_hour:       initial.start_hour,
+          end_hour:         initial.end_hour,
+          tags:             (initial.tags ?? []).join(", "),
+          is_active:        initial.is_active,
+          documentary_keys: initial.documentary_keys ?? [],
         });
       } else {
         reset({
           title: "", description: "", broadcast_type: "protest-live-stream",
           day_of_week: defaultDay, start_hour: 8, end_hour: 10,
-          tags: "", is_active: true,
+          tags: "", is_active: true, documentary_keys: [],
         });
       }
     }
   }, [open, initial, defaultDay, reset]);
 
-  const watchStart = watch("start_hour");
-  const watchEnd   = watch("end_hour");
+  const watchStart        = watch("start_hour");
+  const watchEnd          = watch("end_hour");
+  const watchBroadcast    = watch("broadcast_type");
+  const watchDocKeys      = watch("documentary_keys") ?? [];
 
   return (
     <Dialog open={open} onOpenChange={v => { if (!v) { onClose(); } }}>
@@ -303,6 +458,20 @@ const SlotDialog = ({
             />
           </div>
 
+          {/* Documentary picker — shown only for documentary broadcast type */}
+          {watchBroadcast === "documentary" && (
+            <div className="space-y-1.5">
+              <Label className="text-slate-300 text-xs">
+                Documentary Files
+                <span className="text-slate-600 ml-1">(select one or more to play in order)</span>
+              </Label>
+              <DocumentaryPicker
+                value={watchDocKeys}
+                onChange={(keys) => setValue("documentary_keys", keys, { shouldValidate: true })}
+              />
+            </div>
+          )}
+
           {/* Active toggle */}
           <div className="flex items-center gap-3">
             <button
@@ -395,7 +564,16 @@ export const ScheduleManager = () => {
       const tags = values.tags
         ? values.tags.split(",").map((t: string) => t.trim()).filter(Boolean)
         : null;
-      const body = { ...values, tags, description: values.description ? values.description : null };
+      const documentary_keys =
+        values.documentary_keys && values.documentary_keys.length > 0
+          ? values.documentary_keys
+          : null;
+      const body = {
+        ...values,
+        tags,
+        description: values.description ? values.description : null,
+        documentary_keys,
+      };
 
       const res = id
         ? await fetch("/api/admin/schedule", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, ...body }) })

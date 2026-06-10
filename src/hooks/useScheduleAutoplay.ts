@@ -20,10 +20,25 @@ function checkRmtvActive(slots: ScheduleSlotRow[]): boolean {
   );
 }
 
+function checkDocumentarySlot(slots: ScheduleSlotRow[]): ScheduleSlotRow | null {
+  const now = new Date();
+  const dow = now.getDay();
+  const hour = now.getHours();
+  return slots.find(
+    (s) =>
+      s.is_active &&
+      s.broadcast_type === "documentary" &&
+      s.day_of_week === dow &&
+      s.start_hour <= hour &&
+      hour < s.end_hour
+  ) ?? null;
+}
+
 export function useScheduleAutoplay() {
   const [autoPlayBySchedule, setAutoPlayByScheduleState] = useState(false);
   const [manualMvMode, setManualMvModeState] = useState(false);
   const [isRmtvActive, setIsRmtvActive] = useState(false);
+  const [activeDocumentarySlot, setActiveDocumentarySlot] = useState<ScheduleSlotRow | null>(null);
 
   // Read localStorage after hydration to avoid SSR mismatch
   useEffect(() => {
@@ -66,6 +81,7 @@ export function useScheduleAutoplay() {
         const data = (await res.json()) as { slots: ScheduleSlotRow[] };
         if (!cancelled) {
           setIsRmtvActive(checkRmtvActive(data.slots));
+          setActiveDocumentarySlot(checkDocumentarySlot(data.slots));
         }
       } catch {
         // fail silently — schedule polling is best-effort
@@ -84,6 +100,7 @@ export function useScheduleAutoplay() {
     autoPlayBySchedule,
     setAutoPlayBySchedule,
     isRmtvActive,
+    activeDocumentarySlot,
     manualMvMode,
     setManualMvMode,
   };

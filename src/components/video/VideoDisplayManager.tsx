@@ -13,6 +13,7 @@ import StreamGrid from "../stream/StreamGrid";
 import { OfflineFallback } from "./OfflineFallback";
 import { MusicVideoPlayer } from "./MusicVideoPlayer";
 import { AdminMusicVideoDrawer } from "./AdminMusicVideoDrawer";
+import { DocumentaryPlayer } from "./DocumentaryPlayer";
 import { useVideoMode } from "@/hooks/useVideoMode";
 import { useScheduleAutoplay } from "@/hooks/useScheduleAutoplay";
 import { useSyncedMusicVideo } from "@/hooks/useSyncedMusicVideo";
@@ -48,7 +49,7 @@ export const VideoDisplayManager = ({
   const { currentMode: hookMode, switchMode, updatePrimaryVideo, updateStreamWall } = useVideoMode();
   // Use the override when provided (admin preview); otherwise use the live hook value
   const currentMode = overrideMode !== undefined ? overrideMode : hookMode;
-  const { autoPlayBySchedule, setAutoPlayBySchedule, isRmtvActive } = useScheduleAutoplay();
+  const { autoPlayBySchedule, setAutoPlayBySchedule, isRmtvActive, activeDocumentarySlot } = useScheduleAutoplay();
   const { refresh: refreshSync } = useSyncedMusicVideo();
   const { state: userState } = useUser();
 
@@ -139,9 +140,41 @@ export const VideoDisplayManager = ({
           </div>
         );
 
+      case "scheduler":
+        // When a documentary slot is currently active, play the documentary queue
+        if (activeDocumentarySlot?.documentary_keys?.length) {
+          return (
+            <DocumentaryPlayer
+              documentaryKeys={activeDocumentarySlot.documentary_keys}
+              className="w-full h-full"
+            />
+          );
+        }
+        // Fall through to PrimaryVideoPlayer for other scheduler content (HLS/RM.tv)
+        if (!currentMode.primaryVideo) {
+          return (
+            <div className="flex items-center justify-center h-full bg-black text-slate-500">
+              <div className="text-center">
+                <div className="w-16 h-16 bg-slate-900 border border-slate-700 flex items-center justify-center mx-auto mb-4">
+                  <Monitor className="w-8 h-8 opacity-40" />
+                </div>
+                <h3 className="text-base font-black uppercase tracking-widest text-slate-300 mb-1">No Stream Configured</h3>
+                <p className="text-sm text-slate-600">Configure the stream source in the admin dashboard</p>
+              </div>
+            </div>
+          );
+        }
+        return (
+          <PrimaryVideoPlayer
+            config={currentMode.primaryVideo}
+            onConfigChange={handlePrimaryVideoConfigChange}
+            onError={handleError}
+            className="w-full h-full"
+          />
+        );
+
       case "primary":
       case "stream-intake":
-      case "scheduler":
         if (!currentMode.primaryVideo) {
           return (
             <div className="flex items-center justify-center h-full bg-black text-slate-500">

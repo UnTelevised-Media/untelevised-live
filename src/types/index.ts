@@ -772,6 +772,13 @@ export interface ScheduleSlotRow {
   tags: string[] | null;
   is_active: boolean;
   sort_order: number | null;
+  documentary_keys: string[] | null;
+}
+
+export interface DocumentaryMetadata {
+  title: string;
+  director?: string;
+  year?: number;
 }
 
 // Electron Composition Engine types

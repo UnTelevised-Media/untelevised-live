@@ -1,7 +1,10 @@
 /**
  * Cloudflare Pages Function — Documentaries API
  * GET /api/documentaries → list R2 Documentaries/ objects with parsed metadata
+ * Returns title, director, and year parsed from "Title [Director] (YYYY)" filenames.
  */
+
+import { parseDocumentaryFilename, isSupportedDocumentaryFile } from "../../src/lib/documentary-parser";
 
 interface Env {
   STORAGE: R2Bucket;
@@ -21,18 +24,6 @@ function json(body: unknown, status = 200) {
   });
 }
 
-function isSupportedVideoFile(key: string): boolean {
-  return /\.(mp4|webm|mov|m4v)$/i.test(key);
-}
-
-function parseVideoFilename(key: string): { title: string; releaseYear?: number } {
-  const filename = (key.split("/").pop() ?? key).replace(/\.(mp4|webm|mov|m4v)$/i, "");
-  const yearMatch = filename.match(/\[(\d{4})\]/);
-  const releaseYear = yearMatch ? parseInt(yearMatch[1]!, 10) : undefined;
-  const title = filename.replace(/\s*\[\d{4}\]\s*/g, "").trim() || filename;
-  return { title, releaseYear };
-}
-
 export async function onRequestOptions() {
   return new Response(null, { status: 204, headers: CORS });
 }
@@ -47,11 +38,11 @@ export async function onRequestGet(context: { request: Request; env: Env }) {
     });
 
     const documentaries = listResult.objects
-      .filter((obj) => isSupportedVideoFile(obj.key))
+      .filter((obj) => isSupportedDocumentaryFile(obj.key))
       .map((obj) => ({
         key: obj.key,
         publicUrl: `${publicBase}/${obj.key.split("/").map(encodeURIComponent).join("/")}`,
-        metadata: parseVideoFilename(obj.key),
+        metadata: parseDocumentaryFilename(obj.key),
         size: obj.size,
       }));
 
