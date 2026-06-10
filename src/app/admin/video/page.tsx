@@ -200,7 +200,13 @@ const AdminVideoPage = () => {
         controls: false,
         muted: false,
       };
+      // Switch mode + file URL in D1
       await switchMode("media-library", { primaryVideo });
+      // Write sync signal to KV so all viewer instances start playing from position 0
+      const syncHeaders: Record<string, string> = { "Content-Type": "application/json" };
+      const token = typeof window !== "undefined" ? localStorage.getItem("authToken") : null;
+      if (token) syncHeaders["Authorization"] = `Bearer ${token}`;
+      await fetch("/api/admin/stream-intake-sync?action=play", { method: "POST", headers: syncHeaders });
       setLastUpdate(new Date());
       setIsEditing(false);
     } catch (err) {
@@ -526,12 +532,15 @@ const AdminVideoPage = () => {
 
         {/* Media Library — on-demand R2 file playback */}
         {displayMode === "media-library" && (
-          <MediaLibraryBrowserPanel
-            currentStreamUrl={effectivePrimaryVideo.streamUrl}
-            isLive={activeMode === "media-library"}
-            isSaving={isSaving}
-            onGoLive={handleMediaLibraryGoLive}
-          />
+          <div className="space-y-4">
+            <MediaLibraryBrowserPanel
+              currentStreamUrl={effectivePrimaryVideo.streamUrl}
+              isLive={activeMode === "media-library"}
+              isSaving={isSaving}
+              onGoLive={handleMediaLibraryGoLive}
+            />
+            <StreamIntakeSyncPanel />
+          </div>
         )}
 
       </div>

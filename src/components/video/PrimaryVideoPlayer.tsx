@@ -66,12 +66,13 @@ const PrimaryVideoPlayer = ({
   useEffect(() => {
     const prev = prevSyncRef.current;
     const curr = fileSyncState;
-    // Seek all already-loaded viewers when a sync session starts or restarts
+    // Seek + play all already-loaded viewers when a sync session starts or restarts
     const justActivated =
       curr?.isActive &&
       (!prev?.isActive || prev.videoStartedAt !== curr.videoStartedAt);
     if (justActivated) {
       filePlayerRef.current?.seek(curr.seekTo);
+      filePlayerRef.current?.play();
     }
     prevSyncRef.current = curr;
   }, [fileSyncState]);
