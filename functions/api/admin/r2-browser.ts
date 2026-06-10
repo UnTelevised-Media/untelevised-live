@@ -25,8 +25,9 @@ export interface R2BrowserItem {
 
 // Known top-level R2 "buckets" (prefixes)
 const BUCKETS = [
-  { prefix: "Music Videos/", label: "Music Videos" },
+  { prefix: "Music Videos/",  label: "Music Videos"  },
   { prefix: "Documentaries/", label: "Documentaries" },
+  { prefix: "Trouble/",       label: "Trouble"       },
 ];
 
 const CORS = {

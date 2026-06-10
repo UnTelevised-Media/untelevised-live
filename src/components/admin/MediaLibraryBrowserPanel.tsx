@@ -22,14 +22,15 @@ interface MediaLibraryBrowserPanelProps {
   onGoLive: (url: string, title: string) => Promise<void>;
 }
 
-type BucketTab = "All Files" | "Music Videos" | "Documentaries";
+type BucketTab = "All Files" | "Music Videos" | "Documentaries" | "Trouble";
 
-const TABS: BucketTab[] = ["All Files", "Music Videos", "Documentaries"];
+const TABS: BucketTab[] = ["All Files", "Music Videos", "Documentaries", "Trouble"];
 
 const BUCKET_PREFIX: Record<BucketTab, string | null> = {
   "All Files":      null,
   "Music Videos":   "Music Videos/",
   "Documentaries":  "Documentaries/",
+  "Trouble":        "Trouble/",
 };
 
 function formatBytes(bytes: number): string {
@@ -171,6 +172,7 @@ export function MediaLibraryBrowserPanel({
           >
             {tab === "Music Videos" && <Music className="w-3 h-3" />}
             {tab === "Documentaries" && <Film className="w-3 h-3" />}
+            {tab === "Trouble" && <Radio className="w-3 h-3" />}
             {tab === "All Files" && <Library className="w-3 h-3" />}
             {tab}
             {cache[tab] && (
