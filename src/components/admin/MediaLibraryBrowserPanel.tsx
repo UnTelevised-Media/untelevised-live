@@ -78,10 +78,10 @@ export function MediaLibraryBrowserPanel({
       const qs = prefix ? `?prefix=${encodeURIComponent(prefix)}` : "";
       const res = await fetch(`/api/admin/r2-browser${qs}`, { headers: authHeaders() });
       if (!res.ok) {
-        const data = await res.json() as { error?: string };
+        const data = (await res.json()) as { error?: string };
         throw new Error(data.error ?? `HTTP ${res.status}`);
       }
-      const data = await res.json() as { items: R2BrowserItem[] };
+      const data = (await res.json()) as { items: R2BrowserItem[] };
       setCache((prev) => ({ ...prev, [tab]: data.items }));
     } catch (e) {
       setFetchError(e instanceof Error ? e.message : "Failed to load files");

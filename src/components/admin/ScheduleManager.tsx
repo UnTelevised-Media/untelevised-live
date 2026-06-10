@@ -71,8 +71,8 @@ function DocumentaryPicker({
     setLoading(true);
     setFetchError(null);
     fetch("/api/documentaries")
-      .then((r) => r.json())
-      .then((data: { documentaries?: DocItem[]; error?: string }) => {
+      .then((r) => r.json() as Promise<{ documentaries?: DocItem[]; error?: string }>)
+      .then((data) => {
         if (data.error) throw new Error(data.error);
         setDocs(data.documentaries ?? []);
       })
