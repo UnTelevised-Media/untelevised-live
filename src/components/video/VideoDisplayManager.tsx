@@ -16,7 +16,6 @@ import { AdminMusicVideoDrawer } from "./AdminMusicVideoDrawer";
 import { DocumentaryPlayer } from "./DocumentaryPlayer";
 import { useVideoMode } from "@/hooks/useVideoMode";
 import { useScheduleAutoplay } from "@/hooks/useScheduleAutoplay";
-import { useSyncedMusicVideo } from "@/hooks/useSyncedMusicVideo";
 import { useUser } from "@/stores/user-store";
 import { cn } from "@/lib/utils";
 import { AlertTriangle, Monitor, Grid3X3, Tv2, CalendarClock, WifiOff, Music, Library } from "lucide-react";
@@ -31,14 +30,6 @@ interface VideoDisplayManagerProps {
   overrideMode?: VideoModeConfig | null;
 }
 
-function getAuthHeaders(): Record<string, string> {
-  const h: Record<string, string> = { "Content-Type": "application/json" };
-  if (typeof window !== "undefined") {
-    const t = localStorage.getItem("authToken");
-    if (t) { h["Authorization"] = `Bearer ${t}`; }
-  }
-  return h;
-}
 
 export const VideoDisplayManager = ({
   className,
@@ -49,27 +40,15 @@ export const VideoDisplayManager = ({
   const { currentMode: hookMode, switchMode, updatePrimaryVideo, updateStreamWall } = useVideoMode();
   // Use the override when provided (admin preview); otherwise use the live hook value
   const currentMode = overrideMode !== undefined ? overrideMode : hookMode;
-  const { autoPlayBySchedule, setAutoPlayBySchedule, isRmtvActive, activeDocumentarySlot } = useScheduleAutoplay();
-  const { refresh: refreshSync } = useSyncedMusicVideo();
+  const { autoPlayBySchedule, setAutoPlayBySchedule, activeSchedulerSlot } = useScheduleAutoplay();
   const { state: userState } = useUser();
 
   const isAdminOrMod = ["admin", "owner", "streamer", "moderator"].includes(
     userState.currentUser?.role ?? ""
   );
-  const isAdmin = ["admin", "owner"].includes(userState.currentUser?.role ?? "");
 
   // Mode is server-authoritative; syncState.isActive alone (stale poll) must not override it
   const isMusicVideoActive = currentMode?.mode === "music-video";
-
-  // Schedule-triggered start — only admins can write to the server session
-  useEffect(() => {
-    if (!isAdmin) { return; }
-    if (autoPlayBySchedule && isRmtvActive && !isMusicVideoActive) {
-      fetch("/api/admin/rmtv?action=start", { method: "POST", headers: getAuthHeaders() })
-        .then(() => refreshSync())
-        .catch(() => {/* silent */});
-    }
-  }, [autoPlayBySchedule, isRmtvActive, isMusicVideoActive, isAdmin, refreshSync]);
 
   const handlePrimaryVideoConfigChange = useCallback(
     async (config: Partial<PrimaryVideoConfig>) => {
@@ -140,38 +119,32 @@ export const VideoDisplayManager = ({
           </div>
         );
 
-      case "scheduler":
-        // When a documentary slot is currently active, play the documentary queue
-        if (activeDocumentarySlot?.documentary_keys?.length) {
+      case "scheduler": {
+        // No active slot right now → off the air
+        if (!activeSchedulerSlot) {
+          return <OfflineFallback className="w-full h-full" showControls={false} intentional />;
+        }
+
+        const { broadcast_type } = activeSchedulerSlot;
+
+        // Documentary slot with files attached
+        if (broadcast_type === "documentary" && activeSchedulerSlot.documentary_keys?.length) {
           return (
             <DocumentaryPlayer
-              documentaryKeys={activeDocumentarySlot.documentary_keys}
+              documentaryKeys={activeSchedulerSlot.documentary_keys}
               className="w-full h-full"
             />
           );
         }
-        // Fall through to PrimaryVideoPlayer for other scheduler content (HLS/RM.tv)
-        if (!currentMode.primaryVideo) {
-          return (
-            <div className="flex items-center justify-center h-full bg-black text-slate-500">
-              <div className="text-center">
-                <div className="w-16 h-16 bg-slate-900 border border-slate-700 flex items-center justify-center mx-auto mb-4">
-                  <Monitor className="w-8 h-8 opacity-40" />
-                </div>
-                <h3 className="text-base font-black uppercase tracking-widest text-slate-300 mb-1">No Stream Configured</h3>
-                <p className="text-sm text-slate-600">Configure the stream source in the admin dashboard</p>
-              </div>
-            </div>
-          );
+
+        // RM.tv music video rotation
+        if (broadcast_type === "rmtv") {
+          return <MusicVideoPlayer className="w-full h-full" />;
         }
-        return (
-          <PrimaryVideoPlayer
-            config={currentMode.primaryVideo}
-            onConfigChange={handlePrimaryVideoConfigChange}
-            onError={handleError}
-            className="w-full h-full"
-          />
-        );
+
+        // All other broadcast types have no pipeline yet → offline
+        return <OfflineFallback className="w-full h-full" showControls={false} intentional />;
+      }
 
       case "media-library":
         if (!currentMode.primaryVideo?.streamUrl) {

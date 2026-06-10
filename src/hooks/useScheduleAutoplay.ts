@@ -34,11 +34,22 @@ function checkDocumentarySlot(slots: ScheduleSlotRow[]): ScheduleSlotRow | null 
   ) ?? null;
 }
 
+// Returns the first active slot of any broadcast type at the current day/hour
+function checkActiveSlot(slots: ScheduleSlotRow[]): ScheduleSlotRow | null {
+  const now = new Date();
+  const dow = now.getDay();
+  const hour = now.getHours();
+  return slots.find(
+    (s) => s.is_active && s.day_of_week === dow && s.start_hour <= hour && hour < s.end_hour
+  ) ?? null;
+}
+
 export function useScheduleAutoplay() {
   const [autoPlayBySchedule, setAutoPlayByScheduleState] = useState(false);
   const [manualMvMode, setManualMvModeState] = useState(false);
   const [isRmtvActive, setIsRmtvActive] = useState(false);
   const [activeDocumentarySlot, setActiveDocumentarySlot] = useState<ScheduleSlotRow | null>(null);
+  const [activeSchedulerSlot, setActiveSchedulerSlot] = useState<ScheduleSlotRow | null>(null);
 
   // Read localStorage after hydration to avoid SSR mismatch
   useEffect(() => {
@@ -82,6 +93,7 @@ export function useScheduleAutoplay() {
         if (!cancelled) {
           setIsRmtvActive(checkRmtvActive(data.slots));
           setActiveDocumentarySlot(checkDocumentarySlot(data.slots));
+          setActiveSchedulerSlot(checkActiveSlot(data.slots));
         }
       } catch {
         // fail silently — schedule polling is best-effort
@@ -101,6 +113,7 @@ export function useScheduleAutoplay() {
     setAutoPlayBySchedule,
     isRmtvActive,
     activeDocumentarySlot,
+    activeSchedulerSlot,
     manualMvMode,
     setManualMvMode,
   };
