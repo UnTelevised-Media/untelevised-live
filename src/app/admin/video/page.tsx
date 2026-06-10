@@ -9,6 +9,7 @@ import PrimaryVideoControls from "@/components/admin/PrimaryVideoControls";
 import StreamWallControls from "@/components/admin/StreamWallControls";
 import { BroadcastSchedulerPanel } from "@/components/admin/BroadcastSchedulerPanel";
 import { RmtvControlPanel } from "@/components/admin/RmtvControlPanel";
+import { StreamIntakeSyncPanel } from "@/components/admin/StreamIntakeSyncPanel";
 const VideoDisplayManager = dynamic(
   () =>
     import("@/components/video/VideoDisplayManager").then((m) => ({
@@ -453,11 +454,14 @@ const AdminVideoPage = () => {
 
         {/* Stream Intake */}
         {(displayMode === "stream-intake" || displayMode === "primary") && (
-          <PrimaryVideoControls
-            config={effectivePrimaryVideo}
-            isEditing={isEditing}
-            onChange={handlePrimaryVideoChange}
-          />
+          <div className="space-y-4">
+            <PrimaryVideoControls
+              config={effectivePrimaryVideo}
+              isEditing={isEditing}
+              onChange={handlePrimaryVideoChange}
+            />
+            <StreamIntakeSyncPanel />
+          </div>
         )}
 
         {/* Stream Wall */}

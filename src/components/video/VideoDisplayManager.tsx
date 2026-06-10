@@ -161,8 +161,6 @@ export const VideoDisplayManager = ({
             onConfigChange={handlePrimaryVideoConfigChange}
             onError={handleError}
             className="w-full h-full"
-            autoPlayBySchedule={autoPlayBySchedule}
-            onAutoPlayToggle={setAutoPlayBySchedule}
           />
         );
 

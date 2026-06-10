@@ -37,6 +37,7 @@ interface FileUrlPlayerProps {
 export interface FileUrlPlayerHandle {
   play: () => void;
   pause: () => void;
+  seek: (time: number) => void;
   setVolume: (v: number) => void;
   getIsPlaying: () => boolean;
 }
@@ -65,6 +66,7 @@ const FileUrlPlayer = forwardRef<FileUrlPlayerHandle, FileUrlPlayerProps>(({
   useImperativeHandle(ref, () => ({
     play: () => { videoRef.current?.play(); },
     pause: () => { videoRef.current?.pause(); },
+    seek: (time: number) => { if (videoRef.current) videoRef.current.currentTime = time; },
     setVolume: (v: number) => {
       if (!videoRef.current) { return; }
       videoRef.current.volume = v;

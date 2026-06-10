@@ -4,8 +4,9 @@ import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { PrimaryVideoConfig, Stream, StreamQuality } from "@/types";
 import VideoPlayer from "./VideoPlayer";
 import { EmbedPlayer } from "./EmbedPlayer";
-import FileUrlPlayer from "./FileUrlPlayer";
+import FileUrlPlayer, { FileUrlPlayerHandle } from "./FileUrlPlayer";
 import { OfflineFallback, useOfflineFallback } from "./OfflineFallback";
+import { useSyncedFilePlayer, SyncedFilePlayerState } from "@/hooks/useSyncedFilePlayer";
 import { StreamAnalytics, checkStreamHealth } from "@/lib/stream-utils";
 import { cn } from "@/lib/utils";
 import {
@@ -29,9 +30,6 @@ interface PrimaryVideoPlayerProps {
   onStreamEnd?: () => void;
   showControls?: boolean;
   showHealthIndicator?: boolean;
-  // Music video mode controls
-  autoPlayBySchedule?: boolean;
-  onAutoPlayToggle?: (value: boolean) => void;
 }
 
 const PrimaryVideoPlayer = ({
@@ -43,8 +41,6 @@ const PrimaryVideoPlayer = ({
   onStreamEnd,
   showControls = true,
   showHealthIndicator: _showHealthIndicator = true,
-  autoPlayBySchedule = false,
-  onAutoPlayToggle,
 }: PrimaryVideoPlayerProps) => {
   const [isPlaying, setIsPlaying] = useState(false);
   const [isMuted, setIsMuted] = useState(config.muted);
@@ -61,6 +57,24 @@ const PrimaryVideoPlayer = ({
 
   const containerRef = useRef<HTMLDivElement>(null);
   const [analytics] = useState(() => new StreamAnalytics());
+
+  // Synchronized file-URL playback: all viewers join at the same position
+  const { state: fileSyncState, refresh: _refreshFileSync } = useSyncedFilePlayer();
+  const filePlayerRef = useRef<FileUrlPlayerHandle>(null);
+  const prevSyncRef = useRef<SyncedFilePlayerState | null>(null);
+
+  useEffect(() => {
+    const prev = prevSyncRef.current;
+    const curr = fileSyncState;
+    // Seek all already-loaded viewers when a sync session starts or restarts
+    const justActivated =
+      curr?.isActive &&
+      (!prev?.isActive || prev.videoStartedAt !== curr.videoStartedAt);
+    if (justActivated) {
+      filePlayerRef.current?.seek(curr.seekTo);
+    }
+    prevSyncRef.current = curr;
+  }, [fileSyncState]);
 
   // Offline fallback management
   const { isOffline, retry } = useOfflineFallback(config.streamUrl);
@@ -320,11 +334,13 @@ const PrimaryVideoPlayer = ({
       case "file-url":
         return (
           <FileUrlPlayer
+            ref={filePlayerRef}
             stream={stream}
-            autoplay={config.autoplay}
+            autoplay={fileSyncState?.isActive ? true : config.autoplay}
             muted={isMuted}
             volume={isMuted ? 0 : volume}
-            controls={false} // We'll use custom controls
+            controls={false}
+            startTime={fileSyncState?.seekTo}
             onPlay={handlePlay}
             onPause={handlePause}
             onError={handleError}
@@ -576,31 +592,6 @@ const PrimaryVideoPlayer = ({
                   </div>
                 )}
 
-                {/* Auto Play by Schedule toggle */}
-                {onAutoPlayToggle && (
-                  <div className='pt-2 border-t border-slate-700 space-y-3'>
-                    <div className='text-xs text-slate-400 font-semibold uppercase tracking-wider'>
-                      RM.tv Scheduler
-                    </div>
-                    <div className='flex items-center justify-between'>
-                      <span className='text-sm'>Auto Play by Schedule</span>
-                      <button
-                        onClick={() => onAutoPlayToggle(!autoPlayBySchedule)}
-                        className={cn(
-                          'relative inline-flex h-5 w-9 items-center rounded-full transition-colors',
-                          autoPlayBySchedule ? 'bg-orange-500' : 'bg-slate-800'
-                        )}
-                      >
-                        <span
-                          className={cn(
-                            'inline-block h-3 w-3 transform rounded-full bg-white transition-transform',
-                            autoPlayBySchedule ? 'translate-x-5' : 'translate-x-1'
-                          )}
-                        />
-                      </button>
-                    </div>
-                  </div>
-                )}
               </>
             )}
           </div>
