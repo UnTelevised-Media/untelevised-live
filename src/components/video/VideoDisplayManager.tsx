@@ -49,7 +49,7 @@ export const VideoDisplayManager = ({
   // Use the override when provided (admin preview); otherwise use the live hook value
   const currentMode = overrideMode !== undefined ? overrideMode : hookMode;
   const { autoPlayBySchedule, setAutoPlayBySchedule, isRmtvActive } = useScheduleAutoplay();
-  const { state: syncState, refresh: refreshSync } = useSyncedMusicVideo();
+  const { refresh: refreshSync } = useSyncedMusicVideo();
   const { state: userState } = useUser();
 
   const isAdminOrMod = ["admin", "owner", "streamer", "moderator"].includes(
@@ -57,9 +57,8 @@ export const VideoDisplayManager = ({
   );
   const isAdmin = ["admin", "owner"].includes(userState.currentUser?.role ?? "");
 
-  // Music video is active when the server KV session is running OR the mode is explicitly set
-  const isMusicVideoActive =
-    syncState?.isActive === true || currentMode?.mode === "music-video";
+  // Mode is server-authoritative; syncState.isActive alone (stale poll) must not override it
+  const isMusicVideoActive = currentMode?.mode === "music-video";
 
   // Schedule-triggered start — only admins can write to the server session
   useEffect(() => {
