@@ -72,7 +72,9 @@ const PrimaryVideoPlayer = ({
       (!prev?.isActive || prev.videoStartedAt !== curr.videoStartedAt);
     if (justActivated) {
       filePlayerRef.current?.seek(curr.seekTo);
-      filePlayerRef.current?.play();
+      filePlayerRef.current?.play().catch((err) => {
+        console.error("Failed to play synced file:", err);
+      });
     }
     prevSyncRef.current = curr;
   }, [fileSyncState]);

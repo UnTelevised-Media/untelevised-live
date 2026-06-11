@@ -64,7 +64,24 @@ const FileUrlPlayer = forwardRef<FileUrlPlayerHandle, FileUrlPlayerProps>(({
   const isPlayingRef = useRef(false);
 
   useImperativeHandle(ref, () => ({
-    play: () => { videoRef.current?.play(); },
+    play: async () => {
+      const video = videoRef.current;
+      if (!video) return;
+      try {
+        setUserInteracted(true);
+        await video.play();
+      } catch (error) {
+        console.error("Failed to play video:", error);
+        // Try muted fallback
+        video.muted = true;
+        setIsMuted(true);
+        try {
+          await video.play();
+        } catch (e) {
+          console.error("Failed to play video even when muted:", e);
+        }
+      }
+    },
     pause: () => { videoRef.current?.pause(); },
     seek: (time: number) => { if (videoRef.current) videoRef.current.currentTime = time; },
     setVolume: (v: number) => {
@@ -267,7 +284,7 @@ const FileUrlPlayer = forwardRef<FileUrlPlayerHandle, FileUrlPlayerProps>(({
 
     const handleLoadStart = () => setIsLoading(true);
 
-    const handleCanPlay = () => {
+    const handleCanPlay = async () => {
       setIsLoading(false);
       // Seek to live-sync position on first load only
       if (!startTimeAppliedRef.current && startTimeRef.current > 0) {
@@ -276,11 +293,20 @@ const FileUrlPlayer = forwardRef<FileUrlPlayerHandle, FileUrlPlayerProps>(({
       }
       if (!autoplayRef.current) { return; }
       // Try unmuted first; fall back to muted if the browser blocks it
-      video.play().catch(() => {
+      try {
+        setUserInteracted(true);
+        await video.play();
+      } catch (error) {
+        console.debug("Unmuted autoplay blocked, trying muted:", error);
         video.muted = true;
         setIsMuted(true);
-        video.play().catch(() => setAutoplayFailed(true));
-      });
+        try {
+          await video.play();
+        } catch (mutedError) {
+          console.debug("Muted autoplay also failed:", mutedError);
+          setAutoplayFailed(true);
+        }
+      }
     };
 
     const handleLoadedMetadata = () => {

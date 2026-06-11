@@ -200,8 +200,13 @@ const AdminVideoPage = () => {
         controls: false,
         muted: false,
       };
+      // Optimistic UI: immediately update local state to show media-library mode
+      setPendingMode("media-library");
+      setLocalConfig((prev) => prev ? { ...prev, mode: "media-library", primaryVideo } : null);
+
       // Switch mode + file URL in D1
       await switchMode("media-library", { primaryVideo });
+
       // Write sync signal to KV so all viewer instances start playing from position 0
       const syncHeaders: Record<string, string> = { "Content-Type": "application/json" };
       const token = typeof window !== "undefined" ? localStorage.getItem("authToken") : null;
