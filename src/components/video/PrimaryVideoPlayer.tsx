@@ -72,9 +72,12 @@ const PrimaryVideoPlayer = ({
       (!prev?.isActive || prev.videoStartedAt !== curr.videoStartedAt);
     if (justActivated) {
       filePlayerRef.current?.seek(curr.seekTo);
-      filePlayerRef.current?.play().catch((err) => {
-        console.error("Failed to play synced file:", err);
-      });
+      const playPromise = filePlayerRef.current?.play();
+      if (playPromise instanceof Promise) {
+        playPromise.catch((err) => {
+          console.error("Failed to play synced file:", err);
+        });
+      }
     }
     prevSyncRef.current = curr;
   }, [fileSyncState]);
