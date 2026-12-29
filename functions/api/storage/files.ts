@@ -7,6 +7,7 @@ interface Env {
   CACHE: KVNamespace;
   "UNTELEVISED-LIVE": AnalyticsEngineDataset;
   STORAGE: R2Bucket;
+  R2_PUBLIC_URL?: string;
 }
 
 interface FileInfo {
@@ -44,8 +45,8 @@ function createErrorResponse(message: string, details?: any, status = 500) {
   });
 }
 
-function getPublicUrl(key: string): string {
-  const baseUrl = process.env.NEXT_PUBLIC_R2_PUBLIC_URL || "https://pub-your-bucket.r2.dev";
+function getPublicUrl(env: Env, key: string): string {
+  const baseUrl = env.R2_PUBLIC_URL ?? "https://pub-4a8241ce12974c76a04af4ecce3c0863.r2.dev";
   return `${baseUrl}/${key}`;
 }
 
@@ -99,7 +100,7 @@ export async function onRequestGet(context: { request: Request; env: Env }) {
       size: obj.size,
       lastModified: obj.uploaded.toISOString(),
       etag: obj.etag,
-      url: getPublicUrl(obj.key),
+      url: getPublicUrl(context.env, obj.key),
       folder: obj.key.split("/").slice(0, -1).join("/"),
       filename: obj.key.split("/").pop() || obj.key,
       type: getFileType(obj.key),

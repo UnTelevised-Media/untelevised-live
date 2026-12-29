@@ -1,5 +1,6 @@
 "use client";
 
+import { getTokenHeader } from "@/lib/auth-api";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Upload, Trash2, Loader2, CheckCircle2, AlertTriangle, X, Siren } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -95,7 +96,7 @@ export function TroubleUploader() {
     const name = key.replace("Trouble/", "");
     if (!confirm(`Delete "${name}"?`)) { return; }
     try {
-      const res = await fetch(`/api/admin/trouble?key=${encodeURIComponent(key)}`, { method: "DELETE" });
+      const res = await fetch(`/api/admin/trouble?key=${encodeURIComponent(key)}`, { method: "DELETE", headers: getTokenHeader() });
       if (!res.ok) { throw new Error("Delete failed"); }
       setVideos((prev) => prev.filter((v) => v.key !== key));
     } catch {

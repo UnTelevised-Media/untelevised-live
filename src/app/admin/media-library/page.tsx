@@ -1,5 +1,6 @@
 "use client";
 
+import { getTokenHeader } from "@/lib/auth-api";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useUser } from "@/stores/user-store";
@@ -142,8 +143,11 @@ const MediaLibraryPage = () => {
     const hasToken = typeof window !== "undefined" && localStorage.getItem("authToken");
     if (!user && !hasToken) return;
 
-    fetch("/api/admin/media-stats")
-      .then((r) => r.json() as Promise<MediaStats>)
+    fetch("/api/admin/media-stats", { headers: getTokenHeader() })
+      .then((r) => {
+        if (!r.ok) { throw new Error("Failed to load stats"); }
+        return r.json() as Promise<MediaStats>;
+      })
       .then((data) => setStats(data))
       .catch(() => setError("Failed to load stats"))
       .finally(() => setLoading(false));

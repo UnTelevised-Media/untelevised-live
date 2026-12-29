@@ -188,9 +188,12 @@ export class MessageFormatter {
    * Render formatted message to HTML
    */
   static renderToHtml(message: FormattedMessage): string {
-    let html = this.escapeHtml(message.content);
+    // Walk the raw text once, escaping every piece as it is written out, so
+    // nothing a user typed can reach the page as markup.
+    const raw = message.content;
+    let html = "";
+    let cursor = 0;
 
-    // Apply formatting in reverse order to maintain indices
     const allRanges = [
       ...message.formatting.spoiler.map((r) => ({ ...r, type: "spoiler" })),
       ...message.formatting.links.map((r) => ({ ...r, type: "link" })),
@@ -204,13 +207,16 @@ export class MessageFormatter {
         type: "mention",
         mention: m,
       })),
-    ].sort((a, b) => b.start - a.start);
+    ].sort((a, b) => a.start - b.start || b.end - a.end);
 
     // Apply formatting
     for (const range of allRanges) {
-      const before = html.substring(0, range.start);
-      const content = html.substring(range.start, range.end);
-      const after = html.substring(range.end);
+      // Skip ranges nested inside one that has already been written
+      if (range.start < cursor) { continue; }
+      html += this.escapeHtml(raw.substring(cursor, range.start));
+      cursor = range.end;
+
+      const content = this.escapeHtml(raw.substring(range.start, range.end));
 
       let replacement = content;
 
@@ -225,7 +231,7 @@ export class MessageFormatter {
           replacement = `<code>${content.slice(1, -1)}</code>`;
           break;
         case "codeBlock":
-          const lang = (range as { language?: string }).language ?? "";
+          const lang = ((range as { language?: string }).language ?? "").replace(/\W/g, "");
           const code = content.replace(/```\w*\n/, "").replace(/```$/, "");
           replacement = `<pre><code class="language-${lang}">${code}</code></pre>`;
           break;
@@ -238,14 +244,15 @@ export class MessageFormatter {
         case "mention":
           if ("mention" in range) {
             const mention = range.mention as UserMention;
-            replacement = `<span class="mention" data-user-id="${mention.userId}">@${mention.username}</span>`;
+            replacement = `<span class="mention" data-user-id="${this.escapeHtml(String(mention.userId))}">@${this.escapeHtml(String(mention.username))}</span>`;
           }
           break;
       }
 
-      html = before + replacement + after;
+      html += replacement;
     }
 
+    html += this.escapeHtml(raw.substring(cursor));
     return html;
   }
 
@@ -336,12 +343,7 @@ export class MessageFormatter {
    * Escape HTML characters
    */
   private static escapeHtml(text: string): string {
-    if (typeof document !== "undefined") {
-      const div = document.createElement("div");
-      div.textContent = text;
-      return div.innerHTML;
-    }
-    // Server-side fallback
+    // Quotes must be escaped too: this text is also placed inside href="...".
     return text
       .replace(/&/g, "&amp;")
       .replace(/</g, "&lt;")

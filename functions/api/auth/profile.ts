@@ -26,6 +26,8 @@ function err(error: string, details?: unknown, status = 400) {
   });
 }
 
+const ROLE_RANK: Record<string, number> = { viewer: 1, trusted: 2, curator: 3, moderator: 4, streamer: 5, admin: 6, owner: 7 };
+
 export async function onRequestGet(context: { request: Request; env: Env }) {
   const auth = await authenticate(context.request, context.env);
   if (!auth.success) return auth.response;
@@ -72,6 +74,11 @@ export async function onRequestPut(context: { request: Request; env: Env }) {
 
       const target = await getUserById(env.DB, userId);
       if (!target) return err("User not found", null, 404);
+
+      const ownRank = ROLE_RANK[adminAuth.auth.user.role] ?? 0;
+      if ((ROLE_RANK[target.role] ?? 0) > ownRank || (ROLE_RANK[role] ?? 0) > ownRank) {
+        return err("You can't change or assign a role above your own", null, 403);
+      }
 
       // Sync permissions column so the stored value matches the role
       const newPermissions = getUserPermissions(role);

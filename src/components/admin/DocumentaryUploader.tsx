@@ -1,5 +1,6 @@
 "use client";
 
+import { getTokenHeader } from "@/lib/auth-api";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Upload, Trash2, Film, Loader2, CheckCircle2, AlertTriangle, X } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -95,7 +96,7 @@ export function DocumentaryUploader() {
     const name = key.replace("Documentaries/", "");
     if (!confirm(`Delete "${name}"?`)) { return; }
     try {
-      const res = await fetch(`/api/admin/documentaries?key=${encodeURIComponent(key)}`, { method: "DELETE" });
+      const res = await fetch(`/api/admin/documentaries?key=${encodeURIComponent(key)}`, { method: "DELETE", headers: getTokenHeader() });
       if (!res.ok) { throw new Error("Delete failed"); }
       setDocumentaries((prev) => prev.filter((d) => d.key !== key));
     } catch {

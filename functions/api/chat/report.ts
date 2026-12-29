@@ -2,7 +2,7 @@
  * POST /api/chat/report – user-level message report (no mod permission required)
  */
 
-import { verifyJWT } from "../../lib/jwt";
+import { authenticate } from "../../lib/auth-middleware";
 import { insertMessageReport, hasUserReportedMessage } from "../../lib/db";
 
 interface Env {
@@ -26,14 +26,9 @@ function generateId() { return `rpt_${Date.now()}_${Math.random().toString(36).s
 export async function onRequestPost(context: { request: Request; env: Env }) {
   const { request, env } = context;
 
-  const authHeader = request.headers.get("Authorization") ?? "";
-  if (!authHeader.startsWith("Bearer ")) return err("Authentication required", 401);
-  const token = authHeader.substring(7);
-
-  const payload = token.startsWith("gst_")
-    ? null
-    : await verifyJWT(token, env.JWT_SECRET);
-  if (!payload) return err("Authentication required", 401);
+  const auth = await authenticate(request, env);
+  if (!auth.success || auth.auth.user.isGuest) return err("Authentication required", 401);
+  const reporter = auth.auth.user;
 
   const body = await request.json() as {
     messageId?: string;
@@ -48,8 +43,8 @@ export async function onRequestPost(context: { request: Request; env: Env }) {
     return err("messageId, messageContent, and messageAuthorId are required");
   }
 
-  const reporterId = payload.sub;
-  const reporterUsername = payload.username as string;
+  const reporterId = reporter.id;
+  const reporterUsername = reporter.username;
 
   if (reporterId === messageAuthorId) return err("Cannot report your own message");
 

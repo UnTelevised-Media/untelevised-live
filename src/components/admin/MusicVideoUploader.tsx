@@ -1,5 +1,6 @@
 "use client";
 
+import { getTokenHeader } from "@/lib/auth-api";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Upload, Trash2, Music, Loader2, CheckCircle2, AlertTriangle, X } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -77,7 +78,8 @@ export function MusicVideoUploader() {
   const handleDelete = async (key: string) => {
     if (!confirm(`Delete ${key.replace("music-videos/", "")}?`)) { return; }
     try {
-      await fetch(`/api/admin/music-videos?key=${encodeURIComponent(key)}`, { method: "DELETE" });
+      const res = await fetch(`/api/admin/music-videos?key=${encodeURIComponent(key)}`, { method: "DELETE", headers: getTokenHeader() });
+      if (!res.ok) { throw new Error("Delete failed"); }
       setVideos((prev) => prev.filter((v) => v.key !== key));
     } catch {
       alert("Delete failed");

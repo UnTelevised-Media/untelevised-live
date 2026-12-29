@@ -53,7 +53,7 @@ export const OfflineFallback = ({
   const [isHovered, setIsHovered] = useState(false);
   const [currentVideoSrc, setCurrentVideoSrc] = useState(() => {
     if (backgroundVideoPath) { return backgroundVideoPath; }
-    const r2Url = `${process.env.NEXT_PUBLIC_R2_PUBLIC_URL ?? "https://untelevised-live.r2.dev"}/Static-Loop.mp4`;
+    const r2Url = `${process.env.NEXT_PUBLIC_R2_PUBLIC_URL ?? "https://pub-4a8241ce12974c76a04af4ecce3c0863.r2.dev"}/Static-Loop.mp4`;
     return r2Url;
   });
   const [videoError, setVideoError] = useState(!backgroundVideoPath);
@@ -70,7 +70,7 @@ export const OfflineFallback = ({
 
     const handleError = () => {
       if (currentVideoSrc === "/Static-Loop.mp4") {
-        const r2Url = `${process.env.NEXT_PUBLIC_R2_PUBLIC_URL ?? "https://untelevised-live.r2.dev"}/Static-Loop.mp4`;
+        const r2Url = `${process.env.NEXT_PUBLIC_R2_PUBLIC_URL ?? "https://pub-4a8241ce12974c76a04af4ecce3c0863.r2.dev"}/Static-Loop.mp4`;
         setCurrentVideoSrc(r2Url);
         return;
       }

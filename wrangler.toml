@@ -6,7 +6,7 @@ pages_build_output_dir = "dist"
 # Environment variables
 [vars]
 ENVIRONMENT = "production"
-JWT_SECRET = "09ed3fdc1a9ea1717c088718bed6ecc44065e8c2ad8aa356e71827d840fb5077"
+# JWT_SECRET is a Pages secret. Never put it in this file: the repo is public.
 NEXT_PUBLIC_APP_URL = "https://untelevised.live"
 NEXT_PUBLIC_R2_PUBLIC_URL = "https://pub-4a8241ce12974c76a04af4ecce3c0863.r2.dev"
 R2_PUBLIC_URL = "https://pub-4a8241ce12974c76a04af4ecce3c0863.r2.dev"

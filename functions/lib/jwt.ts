@@ -16,7 +16,13 @@ function decode(str: string): Uint8Array<ArrayBuffer> {
   return bytes;
 }
 
-async function importKey(secret: string): Promise<CryptoKey> {
+const MIN_SECRET_LENGTH = 32;
+
+async function importKey(secret: string | undefined): Promise<CryptoKey> {
+  // Fail closed: a missing or short secret would make tokens easy to forge.
+  if (!secret || secret.length < MIN_SECRET_LENGTH) {
+    throw new Error("JWT_SECRET is missing or too short");
+  }
   return crypto.subtle.importKey(
     "raw",
     new TextEncoder().encode(secret),

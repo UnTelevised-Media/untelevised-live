@@ -1,5 +1,6 @@
 "use client";
 
+import { getTokenHeader } from "@/lib/auth-api";
 import { useState, useEffect, useCallback } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -576,8 +577,8 @@ export const ScheduleManager = () => {
       };
 
       const res = id
-        ? await fetch("/api/admin/schedule", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, ...body }) })
-        : await fetch("/api/admin/schedule", { method: "POST",  headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+        ? await fetch("/api/admin/schedule", { method: "PATCH", headers: { "Content-Type": "application/json", ...getTokenHeader() }, body: JSON.stringify({ id, ...body }) })
+        : await fetch("/api/admin/schedule", { method: "POST",  headers: { "Content-Type": "application/json", ...getTokenHeader() }, body: JSON.stringify(body) });
 
       const text = await res.text();
       if (!res.ok) {
@@ -600,7 +601,7 @@ export const ScheduleManager = () => {
     try {
       const res = await fetch("/api/admin/schedule", {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...getTokenHeader() },
         body: JSON.stringify({ id, is_active: active }),
       });
       if (!res.ok) { throw new Error("Failed to update"); }
@@ -615,7 +616,7 @@ export const ScheduleManager = () => {
   const handleDelete = async (id: string) => {
     setIsMutating(true);
     try {
-      const res = await fetch(`/api/admin/schedule?id=${id}`, { method: "DELETE" });
+      const res = await fetch(`/api/admin/schedule?id=${id}`, { method: "DELETE", headers: getTokenHeader() });
       if (!res.ok) { throw new Error("Failed to delete"); }
       setSlots(prev => prev.filter(s => s.id !== id));
     } catch (e) {

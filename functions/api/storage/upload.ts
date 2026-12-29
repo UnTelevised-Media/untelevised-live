@@ -7,6 +7,7 @@ interface Env {
   CACHE: KVNamespace;
   "UNTELEVISED-LIVE": AnalyticsEngineDataset;
   STORAGE: R2Bucket;
+  R2_PUBLIC_URL?: string;
 }
 
 const MAX_FILE_SIZE = 100 * 1024 * 1024; // 100MB
@@ -53,12 +54,22 @@ function createErrorResponse(message: string, details?: any, status = 500) {
   });
 }
 
+// Keep uploads out of the video library folders and avoid odd key characters
+function cleanFolder(folder: string | null): string {
+  const name = (folder ?? "").replace(/[^a-zA-Z0-9_-]/g, "");
+  return name && name !== "uploads" ? `uploads/${name}` : "uploads";
+}
+
+function cleanExtension(filename: string): string {
+  return (filename.split(".").pop() ?? "").replace(/[^a-zA-Z0-9]/g, "").slice(0, 8) || "bin";
+}
+
 function generateUniqueId(): string {
   return `${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
 }
 
-function getPublicUrl(key: string): string {
-  const baseUrl = process.env.NEXT_PUBLIC_R2_PUBLIC_URL || "https://pub-your-bucket.r2.dev";
+function getPublicUrl(env: Env, key: string): string {
+  const baseUrl = env.R2_PUBLIC_URL ?? "https://pub-4a8241ce12974c76a04af4ecce3c0863.r2.dev";
   return `${baseUrl}/${key}`;
 }
 
@@ -68,7 +79,7 @@ export async function onRequestPost(context: { request: Request; env: Env }) {
     const formData = await context.request.formData();
     const file = formData.get("file") as File;
     const type = (formData.get("type") as string) ?? "general";
-    const folder = (formData.get("folder") as string) ?? "uploads";
+    const folder = cleanFolder(formData.get("folder") as string | null);
 
     if (!file) {
       return createErrorResponse("No file provided", null, 400);
@@ -95,7 +106,7 @@ export async function onRequestPost(context: { request: Request; env: Env }) {
     }
 
     // Generate unique filename
-    const fileExtension = file.name.split(".").pop();
+    const fileExtension = cleanExtension(file.name);
     const uniqueId = generateUniqueId();
     const timestamp = new Date().toISOString().split("T")[0];
     const key = `${folder}/${timestamp}/${uniqueId}.${fileExtension}`;
@@ -110,14 +121,14 @@ export async function onRequestPost(context: { request: Request; env: Env }) {
       },
       customMetadata: {
         originalName: file.name,
-        uploadedBy: "anonymous",
+        uploadedBy: "admin",
         uploadedAt: new Date().toISOString(),
         type,
         size: file.size.toString(),
       },
     });
 
-    const publicUrl = getPublicUrl(key);
+    const publicUrl = getPublicUrl(context.env, key);
 
     // Log analytics event
     try {
@@ -153,7 +164,7 @@ export async function onRequestGet(context: { request: Request; env: Env }) {
   try {
     const url = new URL(context.request.url);
     const contentType = url.searchParams.get("contentType");
-    const folder = url.searchParams.get("folder") ?? "uploads";
+    const folder = cleanFolder(url.searchParams.get("folder"));
     const filename = url.searchParams.get("filename");
 
     if (!contentType || !filename) {
@@ -176,14 +187,14 @@ export async function onRequestGet(context: { request: Request; env: Env }) {
     }
 
     // Generate unique key
-    const fileExtension = filename.split(".").pop();
+    const fileExtension = cleanExtension(filename);
     const uniqueId = generateUniqueId();
     const timestamp = new Date().toISOString().split("T")[0];
     const key = `${folder}/${timestamp}/${uniqueId}.${fileExtension}`;
 
     // For Cloudflare R2, we'll return a presigned URL
     // Note: R2 presigned URLs require additional setup
-    const publicUrl = getPublicUrl(key);
+    const publicUrl = getPublicUrl(context.env, key);
 
     // Log analytics event
     try {

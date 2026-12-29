@@ -4,6 +4,7 @@
  */
 
 import { verifyJWT } from "./jwt";
+import { getUserById } from "./db";
 
 interface Env {
   CACHE?: KVNamespace;
@@ -69,31 +70,35 @@ function extractToken(request: Request): string | null {
 
 // Validate session token and get user data
 async function validateSessionToken(
-  kv: KVNamespace | undefined,
-  token: string,
-  jwtSecret: string
+  env: Env,
+  token: string
 ): Promise<AuthUser | null> {
   try {
     // Guest tokens are still KV-stored (low-volume, short-lived)
     if (token.startsWith("gst_")) {
-      if (!kv) { return null; }
-      return await validateGuestToken(kv, token);
+      if (!env.CACHE) { return null; }
+      return await validateGuestToken(env.CACHE, token);
     }
 
-    // User tokens are signed JWTs — no KV lookup needed
-    const payload = await verifyJWT(token, jwtSecret);
-    if (!payload) return null;
+    // User tokens are signed JWTs
+    const payload = await verifyJWT(token, env.JWT_SECRET);
+    if (!payload || !env.DB) return null;
+
+    // The token only proves who the user is. Role and profile come from the
+    // database, so a demoted or deleted account loses access straight away.
+    const user = await getUserById(env.DB, payload.sub);
+    if (!user) return null;
 
     return {
-      id: payload.sub,
-      username: payload.username,
-      displayName: payload.displayName,
-      email: payload.email,
-      role: payload.role as AuthUser["role"],
-      permissions: payload.permissions,
-      isGuest: payload.isGuest,
-      avatar: payload.avatar,
-      createdAt: "",
+      id: user.id,
+      username: user.username,
+      displayName: user.display_name,
+      email: user.email ?? undefined,
+      role: user.role as AuthUser["role"],
+      permissions: getUserPermissions(user.role),
+      isGuest: user.is_guest === 1,
+      avatar: user.avatar ?? undefined,
+      createdAt: user.created_at,
       lastActiveAt: new Date().toISOString(),
     };
   } catch (error) {
@@ -180,7 +185,7 @@ export async function authenticate(
     };
   }
 
-  const user = await validateSessionToken(env.CACHE, token, env.JWT_SECRET);
+  const user = await validateSessionToken(env, token);
 
   if (!user) {
     return {
@@ -269,7 +274,7 @@ export async function optionalAuth(
     return { auth: null };
   }
 
-  const user = await validateSessionToken(env.CACHE, token, env.JWT_SECRET);
+  const user = await validateSessionToken(env, token);
 
   if (!user) {
     return { auth: null };

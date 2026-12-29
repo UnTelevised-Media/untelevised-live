@@ -1,5 +1,6 @@
 "use client";
 
+import { getTokenHeader } from "@/lib/auth-api";
 import { useEffect, useCallback } from "react";
 import { useChat } from "@/stores/chat-store";
 import { useUser } from "@/stores/user-store";
@@ -170,6 +171,7 @@ export function useChatModeration(roomId: string = "main") {
           method: "PUT",
           headers: {
             "Content-Type": "application/json",
+            ...getTokenHeader(),
           },
           body: JSON.stringify(settings),
         });

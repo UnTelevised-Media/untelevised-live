@@ -7,6 +7,8 @@
  * single request body exceeds Cloudflare's 100 MB limit.
  */
 
+import { getTokenHeader } from "@/lib/auth-api";
+
 export const CHUNK_SIZE = 50 * 1024 * 1024;         // 50 MB per part
 export const MULTIPART_THRESHOLD = 95 * 1024 * 1024; // switch at 95 MB
 
@@ -63,6 +65,7 @@ async function uploadSimple(
         : reject(new Error(`HTTP ${xhr.status}: ${xhr.responseText}`));
     xhr.onerror = () => reject(new Error("Network error"));
     xhr.open("POST", endpoint);
+    for (const [name, value] of Object.entries(getTokenHeader())) { xhr.setRequestHeader(name, value); }
     xhr.send(form);
   });
 }
@@ -98,6 +101,7 @@ async function uploadPart(
     xhr.onerror = () => reject(new Error(`Part ${partNumber} network error`));
     xhr.open("PUT", `/api/admin/upload-multipart?${params}`);
     xhr.setRequestHeader("Content-Type", "application/octet-stream");
+    for (const [name, value] of Object.entries(getTokenHeader())) { xhr.setRequestHeader(name, value); }
     xhr.send(chunk);
   });
 }
@@ -113,7 +117,7 @@ async function uploadMultipart(
   // 1. Initiate
   const initRes = await fetch(`/api/admin/upload-multipart${libParam}`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...getTokenHeader() },
     body: JSON.stringify({
       filename: file.name,
       contentType: file.type || "video/mp4",
@@ -147,7 +151,7 @@ async function uploadMultipart(
     // Abort to free orphaned R2 storage
     await fetch(
       `/api/admin/upload-multipart?uploadId=${encodeURIComponent(uploadId)}&key=${encodeURIComponent(key)}&library=${library}`,
-      { method: "DELETE" },
+      { method: "DELETE", headers: getTokenHeader() },
     ).catch(() => {/* best-effort */});
     throw err;
   }
@@ -155,7 +159,7 @@ async function uploadMultipart(
   // 3. Complete
   const completeRes = await fetch(`/api/admin/upload-multipart?action=complete&library=${library}`, {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...getTokenHeader() },
     body: JSON.stringify({ uploadId, key, parts }),
   });
   if (!completeRes.ok) throw new Error(`Complete failed: HTTP ${completeRes.status}`);

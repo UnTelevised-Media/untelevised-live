@@ -1,5 +1,6 @@
 "use client";
 
+import { getTokenHeader } from "@/lib/auth-api";
 import { useState, useEffect } from "react";
 import { useUser } from "@/stores/user-store";
 import { isSuccessResponse } from "@/lib/validation/utils";
@@ -90,7 +91,7 @@ const AdminDashboard = () => {
     try {
       setLoading(true);
 
-      const pendingResponse = await fetch("/api/admin/streams?type=pending");
+      const pendingResponse = await fetch("/api/admin/streams?type=pending", { headers: getTokenHeader() });
       if (pendingResponse.ok) {
         const pendingData: unknown = await pendingResponse.json();
         if (
@@ -103,7 +104,7 @@ const AdminDashboard = () => {
         }
       }
 
-      const approvedResponse = await fetch("/api/admin/streams?type=approved");
+      const approvedResponse = await fetch("/api/admin/streams?type=approved", { headers: getTokenHeader() });
       if (approvedResponse.ok) {
         const approvedData: unknown = await approvedResponse.json();
         if (
@@ -116,7 +117,7 @@ const AdminDashboard = () => {
         }
       }
 
-      const wallResponse = await fetch("/api/admin/streams?type=stream-wall");
+      const wallResponse = await fetch("/api/admin/streams?type=stream-wall", { headers: getTokenHeader() });
       if (wallResponse.ok) {
         const wallData: unknown = await wallResponse.json();
         if (
@@ -143,7 +144,7 @@ const AdminDashboard = () => {
     try {
       const response = await fetch("/api/admin/streams?action=review", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...getTokenHeader() },
         body: JSON.stringify({ submissionId, action, rejectionReason }),
       });
 
@@ -165,7 +166,7 @@ const AdminDashboard = () => {
     try {
       const response = await fetch("/api/admin/streams?action=stream-wall", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", ...getTokenHeader() },
         body: JSON.stringify({ streamId, action, position }),
       });
 

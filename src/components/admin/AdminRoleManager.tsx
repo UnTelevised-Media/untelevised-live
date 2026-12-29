@@ -109,9 +109,8 @@ const AdminRoleManager = () => {
               <p className="text-yellow-200 font-medium">Admin access required to change roles</p>
               <p className="text-yellow-300/80 text-sm mt-1">
                 If your account should be admin, click <strong>Resync</strong> above — your session
-                may be using a stale token. If that doesn&apos;t fix it, ask an owner to run
-                <code className="mx-1 px-1 bg-black/40 text-yellow-200 text-xs">POST /api/auth/init</code>
-                to restore seed admin accounts.
+                may be using a stale token. If that doesn&apos;t fix it, ask another
+                admin to restore your role.
               </p>
             </div>
           </div>

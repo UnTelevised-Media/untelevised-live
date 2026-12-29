@@ -41,6 +41,12 @@ export function getAuthHeaders(): Record<string, string> {
   return headers;
 }
 
+// Authorization header only, for uploads and requests without a JSON body
+export function getTokenHeader(): Record<string, string> {
+  const token = typeof window !== "undefined" ? localStorage.getItem("authToken") : null;
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
 // Check if user is authenticated
 export function isAuthenticated(): boolean {
   return !!localStorage.getItem("authToken");

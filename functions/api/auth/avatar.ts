@@ -39,7 +39,7 @@ export async function onRequestPost(context: { request: Request; env: Env }) {
       customMetadata: { userId: auth.auth.user.id, uploadedAt: new Date().toISOString() },
     });
 
-    const baseUrl = env.R2_PUBLIC_URL ?? "https://untelevised-live.r2.dev";
+    const baseUrl = env.R2_PUBLIC_URL ?? "https://pub-4a8241ce12974c76a04af4ecce3c0863.r2.dev";
     const avatarUrl = `${baseUrl}/${filename}`;
 
     await updateUser(env.DB, auth.auth.user.id, { avatar: avatarUrl, last_active_at: new Date().toISOString() });
